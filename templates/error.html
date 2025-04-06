@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+
+{% block title %}
+    {% if error_code == 404 %}
+        Page Not Found - SolarHub
+    {% elif error_code == 500 %}
+        Server Error - SolarHub
+    {% else %}
+        Error - SolarHub
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+<section class="py-16">
+    <div class="container mx-auto px-4">
+        <div class="max-w-lg mx-auto bg-white rounded-lg shadow-md overflow-hidden">
+            <div class="p-6 bg-solar-gray border-b border-gray-200">
+                <h1 class="text-2xl font-bold text-solar-dark-blue">
+                    {% if error_code == 404 %}
+                        Page Not Found
+                    {% elif error_code == 500 %}
+                        Server Error
+                    {% else %}
+                        Something Went Wrong
+                    {% endif %}
+                </h1>
+            </div>
+            
+            <div class="p-8 text-center">
+                <div class="mb-6">
+                    {% if error_code == 404 %}
+                        <svg class="h-24 w-24 text-solar-blue mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                    {% elif error_code == 500 %}
+                        <svg class="h-24 w-24 text-solar-blue mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+                        </svg>
+                    {% else %}
+                        <svg class="h-24 w-24 text-solar-blue mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                    {% endif %}
+                </div>
+                
+                <h2 class="text-6xl font-bold text-solar-dark-blue mb-4">{{ error_code }}</h2>
+                
+                <p class="text-xl text-gray-600 mb-8">{{ error_message }}</p>
+                
+                <div class="mb-6">
+                    {% if error_code == 404 %}
+                        <p class="text-gray-500">The page you're looking for doesn't exist or has been moved.</p>
+                    {% elif error_code == 500 %}
+                        <p class="text-gray-500">We're experiencing some issues on our end. Please try again later.</p>
+                    {% else %}
+                        <p class="text-gray-500">Something unexpected happened. Please try again or contact support if the issue persists.</p>
+                    {% endif %}
+                </div>
+                
+                <div class="flex flex-col sm:flex-row justify-center space-y-4 sm:space-y-0 sm:space-x-4">
+                    <a href="{{ url_for('index') }}" class="btn-primary">
+                        <i class="fas fa-home mr-2"></i>
+                        Back to Home
+                    </a>
+                    <a href="{{ url_for('contact') }}" class="border border-solar-blue text-solar-blue hover:bg-solar-blue hover:text-white font-bold py-2 px-4 rounded-lg transition duration-300 ease-in-out flex items-center justify-center">
+                        <i class="fas fa-envelope mr-2"></i>
+                        Contact Support
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,169 @@
+{% extends 'base.html' %}
+
+{% block title %}Shopping Cart - SolarHub{% endblock %}
+
+{% block content %}
+<section class="py-8">
+    <div class="container mx-auto px-4">
+        <!-- Breadcrumb -->
+        <div class="text-sm mb-6 text-gray-600">
+            <a href="{{ url_for('index') }}" class="hover:text-solar-blue">Home</a>
+            <span class="mx-2">/</span>
+            <span>Shopping Cart</span>
+        </div>
+
+        <h1 class="text-3xl font-bold text-solar-dark-blue mb-8">Shopping Cart</h1>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- Cart Items -->
+            <div class="lg:col-span-2">
+                <div class="bg-white rounded-lg shadow-md overflow-hidden">
+                    {% if cart_items %}
+                        <div class="cart-items-container">
+                            <div class="hidden md:grid grid-cols-12 gap-4 p-4 bg-gray-50 border-b border-gray-200 text-sm font-medium text-gray-600">
+                                <div class="col-span-6">Product</div>
+                                <div class="col-span-2 text-center">Price</div>
+                                <div class="col-span-2 text-center">Quantity</div>
+                                <div class="col-span-2 text-center">Total</div>
+                            </div>
+                            
+                            {% for item in cart_items %}
+                                <div class="cart-item p-4 border-b border-gray-200 last:border-b-0">
+                                    <div class="md:grid md:grid-cols-12 md:gap-4 md:items-center">
+                                        <!-- Product -->
+                                        <div class="col-span-6 flex items-center mb-4 md:mb-0">
+                                            <!-- Product Image -->
+                                            <div class="w-20 h-20 bg-gray-100 rounded-md overflow-hidden mr-4 flex-shrink-0">
+                                                {% if item.product.image_url %}
+                                                    <img src="{{ item.product.image_url }}" alt="{{ item.product.name }}" class="w-full h-full object-cover">
+                                                {% else %}
+                                                    <div class="w-full h-full flex items-center justify-center">
+                                                        <svg class="h-8 w-8 text-gray-400" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                                                            <path fill-rule="evenodd" d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 12H4l4-8 3 6 2-4 3 6z" clip-rule="evenodd"></path>
+                                                        </svg>
+                                                    </div>
+                                                {% endif %}
+                                            </div>
+                                            
+                                            <!-- Product Info -->
+                                            <div>
+                                                <a href="{{ url_for('product_detail', slug=item.product.slug) }}" class="font-semibold text-solar-dark-blue hover:text-solar-blue transition-colors duration-200">
+                                                    {{ item.product.name }}
+                                                </a>
+                                                <p class="text-sm text-gray-500">{{ item.product.category.name }}</p>
+                                            </div>
+                                        </div>
+                                        
+                                        <!-- Price -->
+                                        <div class="col-span-2 text-center mb-2 md:mb-0">
+                                            <div class="md:hidden text-sm text-gray-500 mb-1">Price:</div>
+                                            <div class="font-medium unit-price" data-price="{{ item.product.price }}">${{ item.product.price }}</div>
+                                        </div>
+                                        
+                                        <!-- Quantity -->
+                                        <div class="col-span-2 text-center mb-2 md:mb-0">
+                                            <div class="md:hidden text-sm text-gray-500 mb-1">Quantity:</div>
+                                            <form class="update-cart-form flex justify-center" action="{{ url_for('update_cart') }}" method="post">
+                                                <div class="quantity-selector flex">
+                                                    <input type="hidden" name="item_id" value="{{ item.id }}">
+                                                    {% if not current_user.is_authenticated %}
+                                                        <input type="hidden" name="product_id" value="{{ item.product_id }}">
+                                                    {% endif %}
+                                                    <button type="button" class="decrement bg-gray-200 hover:bg-gray-300 text-gray-600 px-2 py-1 rounded-l-md transition-colors duration-200">
+                                                        <i class="fas fa-minus"></i>
+                                                    </button>
+                                                    <input type="number" name="quantity" value="{{ item.quantity }}" min="1" max="{{ item.product.stock }}" class="form-input border-l-0 border-r-0 rounded-none w-12 text-center">
+                                                    <button type="button" class="increment bg-gray-200 hover:bg-gray-300 text-gray-600 px-2 py-1 rounded-r-md transition-colors duration-200">
+                                                        <i class="fas fa-plus"></i>
+                                                    </button>
+                                                </div>
+                                            </form>
+                                        </div>
+                                        
+                                        <!-- Subtotal -->
+                                        <div class="col-span-2 text-center mb-4 md:mb-0">
+                                            <div class="md:hidden text-sm text-gray-500 mb-1">Total:</div>
+                                            <div class="font-medium text-solar-blue subtotal" data-subtotal="{{ item.subtotal }}">
+                                                ${{ item.subtotal }}
+                                            </div>
+                                        </div>
+                                        
+                                        <!-- Remove Button (Visible on All Sizes) -->
+                                        <div class="flex justify-center md:justify-end col-start-1 md:col-start-auto col-span-12 md:col-span-12 mt-2 md:mt-0">
+                                            <form action="{{ url_for('remove_from_cart', item_id=item.id) }}" method="post">
+                                                {% if not current_user.is_authenticated %}
+                                                    <input type="hidden" name="product_id" value="{{ item.product_id }}">
+                                                {% endif %}
+                                                <button type="submit" class="remove-from-cart-btn text-red-500 hover:text-red-700 transition-colors duration-200" data-item-id="{{ item.id }}">
+                                                    <i class="fas fa-trash-alt mr-1"></i> Remove
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <!-- Empty Cart -->
+                        <div class="text-center py-16">
+                            <div class="text-gray-400 mb-4">
+                                <i class="fas fa-shopping-cart text-6xl"></i>
+                            </div>
+                            <h3 class="text-xl font-bold text-gray-700 mb-2">Your cart is empty</h3>
+                            <p class="text-gray-600 mb-6">Looks like you haven't added any products to your cart yet.</p>
+                            <a href="{{ url_for('products') }}" class="btn-primary">Continue Shopping</a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Cart Summary -->
+            <div class="lg:col-span-1">
+                <div class="bg-white rounded-lg shadow-md p-6 sticky top-24">
+                    <h2 class="text-xl font-bold text-solar-dark-blue mb-4">Order Summary</h2>
+                    
+                    {% if cart_items %}
+                        <div class="space-y-4 mb-6">
+                            <div class="flex justify-between border-b border-gray-200 pb-4">
+                                <span class="text-gray-600">Subtotal</span>
+                                <span class="font-medium" id="cart-total">
+                                    ${{ cart_items[0].cart.total if current_user.is_authenticated and cart_items else '0.00' }}
+                                </span>
+                            </div>
+                            <div class="flex justify-between border-b border-gray-200 pb-4">
+                                <span class="text-gray-600">Shipping</span>
+                                <span class="font-medium text-green-600">Free</span>
+                            </div>
+                            <div class="flex justify-between text-lg font-bold">
+                                <span class="text-solar-dark-blue">Total</span>
+                                <span class="text-solar-blue" id="order-total">
+                                    ${{ cart_items[0].cart.total if current_user.is_authenticated and cart_items else '0.00' }}
+                                </span>
+                            </div>
+                        </div>
+                        
+                        <a href="{{ url_for('checkout') }}" class="block w-full bg-solar-blue hover:bg-solar-dark-blue text-white text-center font-bold py-3 px-4 rounded-md transition-colors duration-200 mb-4">
+                            Proceed to Checkout
+                        </a>
+                        <a href="{{ url_for('products') }}" class="block w-full border border-solar-blue text-solar-blue hover:bg-solar-blue hover:text-white text-center font-bold py-3 px-4 rounded-md transition-colors duration-200">
+                            Continue Shopping
+                        </a>
+                    {% else %}
+                        <div class="text-center py-4">
+                            <p class="text-gray-600 mb-4">Add products to your cart to see the order summary</p>
+                            <a href="{{ url_for('products') }}" class="block w-full bg-solar-blue hover:bg-solar-dark-blue text-white text-center font-bold py-3 px-4 rounded-md transition-colors duration-200">
+                                Browse Products
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<!-- Load cart specific JS -->
+<script src="{{ url_for('static', filename='js/cart.js') }}"></script>
+{% endblock %}

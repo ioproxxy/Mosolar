@@ -1,0 +1,243 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Custom styles on top of Tailwind */
+
+/* Solar theme colors */
+:root {
+    --solar-yellow: #f9d71c;
+    --solar-orange: #f9a51a;
+    --solar-blue: #0a4da6;
+    --solar-dark-blue: #072b5f;
+    --solar-gray: #f0f4f8;
+}
+
+/* Apply solar theme */
+.bg-solar-yellow {
+    background-color: var(--solar-yellow);
+}
+
+.bg-solar-orange {
+    background-color: var(--solar-orange);
+}
+
+.bg-solar-blue {
+    background-color: var(--solar-blue);
+}
+
+.bg-solar-dark-blue {
+    background-color: var(--solar-dark-blue);
+}
+
+.bg-solar-gray {
+    background-color: var(--solar-gray);
+}
+
+.text-solar-yellow {
+    color: var(--solar-yellow);
+}
+
+.text-solar-orange {
+    color: var(--solar-orange);
+}
+
+.text-solar-blue {
+    color: var(--solar-blue);
+}
+
+.text-solar-dark-blue {
+    color: var(--solar-dark-blue);
+}
+
+/* Hero section animation */
+.hero-shine {
+    position: relative;
+    overflow: hidden;
+}
+
+.hero-shine::after {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: linear-gradient(
+        to bottom right,
+        rgba(255, 255, 255, 0) 0%,
+        rgba(255, 255, 255, 0.1) 50%,
+        rgba(255, 255, 255, 0) 100%
+    );
+    transform: rotate(30deg);
+    animation: shine 8s infinite;
+}
+
+@keyframes shine {
+    0% {
+        transform: translateX(-100%) rotate(30deg);
+    }
+    100% {
+        transform: translateX(100%) rotate(30deg);
+    }
+}
+
+/* Product card hover effect */
+.product-card {
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.product-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+}
+
+/* Button styles */
+.btn-primary {
+    @apply bg-solar-blue text-white font-bold py-2 px-4 rounded-lg transition duration-300 ease-in-out;
+}
+
+.btn-primary:hover {
+    @apply bg-solar-dark-blue transform scale-105;
+}
+
+.btn-secondary {
+    @apply bg-solar-yellow text-solar-dark-blue font-bold py-2 px-4 rounded-lg transition duration-300 ease-in-out;
+}
+
+.btn-secondary:hover {
+    @apply bg-solar-orange transform scale-105;
+}
+
+/* Form styles */
+.form-input {
+    @apply border border-gray-300 rounded-md py-2 px-3 focus:outline-none focus:ring-2 focus:ring-solar-blue focus:border-transparent;
+}
+
+.form-label {
+    @apply block text-gray-700 font-semibold mb-2;
+}
+
+/* Custom pagination */
+.pagination-link {
+    @apply inline-flex items-center px-3 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white;
+}
+
+.pagination-link.active {
+    @apply bg-solar-blue text-white border-solar-blue;
+}
+
+.pagination-link:hover {
+    @apply bg-gray-50;
+}
+
+.pagination-link.active:hover {
+    @apply bg-solar-dark-blue;
+}
+
+/* Loading spinner */
+.spinner {
+    border: 4px solid rgba(0, 0, 0, 0.1);
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border-left-color: var(--solar-blue);
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    0% {
+        transform: rotate(0deg);
+    }
+    100% {
+        transform: rotate(360deg);
+    }
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+    width: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: #f1f1f1;
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--solar-blue);
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: var(--solar-dark-blue);
+}
+
+/* Animations */
+.fade-in {
+    animation: fadeIn 0.5s ease-in;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+/* Rating stars */
+.star-rating {
+    color: #d1d5db;
+}
+
+.star-rating .filled {
+    color: var(--solar-yellow);
+}
+
+/* Toast notifications */
+.toast {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    z-index: 9999;
+    padding: 1rem;
+    border-radius: 0.5rem;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+    max-width: 24rem;
+    animation: slideIn 0.3s, fadeOut 0.5s 2.5s forwards;
+}
+
+.toast-success {
+    background-color: #10b981;
+    color: white;
+}
+
+.toast-error {
+    background-color: #ef4444;
+    color: white;
+}
+
+.toast-warning {
+    background-color: #f59e0b;
+    color: white;
+}
+
+@keyframes slideIn {
+    from {
+        transform: translateX(100%);
+    }
+    to {
+        transform: translateX(0);
+    }
+}
+
+@keyframes fadeOut {
+    from {
+        opacity: 1;
+    }
+    to {
+        opacity: 0;
+        visibility: hidden;
+    }
+}

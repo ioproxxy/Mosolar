@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Solar Energy Solutions{% endblock %}</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+    
+    <!-- Favicon -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>☀️</text></svg>">
+    
+    <!-- Additional styles -->
+    <style>
+        /* Tailwind configuration */
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'solar-yellow': '#f9d71c',
+                        'solar-orange': '#f9a51a',
+                        'solar-blue': '#0a4da6',
+                        'solar-dark-blue': '#072b5f',
+                        'solar-gray': '#f0f4f8'
+                    }
+                }
+            }
+        }
+    </style>
+    
+    {% block head_extra %}{% endblock %}
+</head>
+<body class="bg-gray-50 flex flex-col min-h-screen">
+    <!-- Header -->
+    {% include 'includes/header.html' %}
+    
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="flash-messages container mx-auto px-4 pt-4">
+                {% for category, message in messages %}
+                    <div class="flash-message bg-{{ 'green' if category == 'success' else 'red' if category == 'danger' else 'yellow' }}-100 border-l-4 border-{{ 'green' if category == 'success' else 'red' if category == 'danger' else 'yellow' }}-500 text-{{ 'green' if category == 'success' else 'red' if category == 'danger' else 'yellow' }}-700 p-4 mb-4 relative transition-opacity duration-300">
+                        <div class="flex items-center">
+                            <div class="py-1">
+                                {% if category == 'success' %}
+                                    <i class="fas fa-check-circle mr-2"></i>
+                                {% elif category == 'danger' %}
+                                    <i class="fas fa-exclamation-circle mr-2"></i>
+                                {% else %}
+                                    <i class="fas fa-info-circle mr-2"></i>
+                                {% endif %}
+                            </div>
+                            <div>{{ message }}</div>
+                            <button class="dismiss-button absolute top-0 right-0 mt-4 mr-4 text-{{ 'green' if category == 'success' else 'red' if category == 'danger' else 'yellow' }}-500 hover:text-{{ 'green' if category == 'success' else 'red' if category == 'danger' else 'yellow' }}-700">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+    
+    <!-- Main Content -->
+    <main class="flex-grow">
+        {% block content %}{% endblock %}
+    </main>
+    
+    <!-- Footer -->
+    {% include 'includes/footer.html' %}
+    
+    <!-- JavaScript -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,196 @@
+{% extends 'base.html' %}
+
+{% block title %}Checkout - SolarHub{% endblock %}
+
+{% block content %}
+<section class="py-8">
+    <div class="container mx-auto px-4">
+        <!-- Breadcrumb -->
+        <div class="text-sm mb-6 text-gray-600">
+            <a href="{{ url_for('index') }}" class="hover:text-solar-blue">Home</a>
+            <span class="mx-2">/</span>
+            <a href="{{ url_for('cart') }}" class="hover:text-solar-blue">Cart</a>
+            <span class="mx-2">/</span>
+            <span>Checkout</span>
+        </div>
+
+        <h1 class="text-3xl font-bold text-solar-dark-blue mb-8">Checkout</h1>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- Checkout Form -->
+            <div class="lg:col-span-2">
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <form id="checkout-form" action="{{ url_for('checkout') }}" method="post" data-validate="true">
+                        <!-- Shipping Information -->
+                        <div class="mb-8">
+                            <h2 class="text-xl font-bold text-solar-dark-blue mb-4">Shipping Information</h2>
+                            
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label for="shipping_address" class="form-label">Street Address*</label>
+                                    <input type="text" id="shipping_address" name="shipping_address" required class="form-input w-full" value="{{ user.address or '' }}">
+                                    <div id="shipping_address-error" class="text-red-500 text-sm mt-1 hidden"></div>
+                                </div>
+                                
+                                <div>
+                                    <label for="shipping_city" class="form-label">City*</label>
+                                    <input type="text" id="shipping_city" name="shipping_city" required class="form-input w-full" value="{{ user.city or '' }}">
+                                    <div id="shipping_city-error" class="text-red-500 text-sm mt-1 hidden"></div>
+                                </div>
+                                
+                                <div>
+                                    <label for="shipping_postal_code" class="form-label">Postal Code*</label>
+                                    <input type="text" id="shipping_postal_code" name="shipping_postal_code" required class="form-input w-full" value="{{ user.postal_code or '' }}">
+                                    <div id="shipping_postal_code-error" class="text-red-500 text-sm mt-1 hidden"></div>
+                                </div>
+                                
+                                <div>
+                                    <label for="shipping_country" class="form-label">Country*</label>
+                                    <input type="text" id="shipping_country" name="shipping_country" required class="form-input w-full" value="{{ user.country or '' }}">
+                                    <div id="shipping_country-error" class="text-red-500 text-sm mt-1 hidden"></div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Contact Information -->
+                        <div class="mb-8">
+                            <h2 class="text-xl font-bold text-solar-dark-blue mb-4">Contact Information</h2>
+                            
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label for="contact_phone" class="form-label">Phone Number*</label>
+                                    <input type="tel" id="contact_phone" name="contact_phone" required class="form-input w-full" value="{{ user.phone_number or '' }}">
+                                    <div id="contact_phone-error" class="text-red-500 text-sm mt-1 hidden"></div>
+                                </div>
+                                
+                                <div>
+                                    <label for="contact_email" class="form-label">Email Address*</label>
+                                    <input type="email" id="contact_email" name="contact_email" required class="form-input w-full" value="{{ user.email or '' }}">
+                                    <div id="contact_email-error" class="text-red-500 text-sm mt-1 hidden"></div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Payment Method -->
+                        <div>
+                            <h2 class="text-xl font-bold text-solar-dark-blue mb-4">Payment Method</h2>
+                            
+                            <div class="space-y-4">
+                                {% for method in payment_methods %}
+                                <div class="border border-gray-200 rounded-md p-4 hover:border-solar-blue transition-colors duration-200 cursor-pointer payment-method-option {% if loop.first %}border-solar-blue bg-solar-gray{% endif %}">
+                                    <label class="flex items-center cursor-pointer">
+                                        <input type="radio" name="payment_method_id" value="{{ method.id }}" class="form-radio text-solar-blue focus:ring-solar-blue mr-3" {% if loop.first %}checked{% endif %}>
+                                        <div>
+                                            <span class="font-medium">{{ method.name }}</span>
+                                            {% if method.code == 'mpesa' %}
+                                                <div class="text-sm text-gray-500">Pay with M-Pesa mobile money</div>
+                                            {% elif method.code == 'airtel' %}
+                                                <div class="text-sm text-gray-500">Pay with Airtel Money</div>
+                                            {% elif method.code == 'card' %}
+                                                <div class="text-sm text-gray-500">Pay with Credit/Debit Card</div>
+                                                <div class="mt-2 flex space-x-2">
+                                                    <i class="fab fa-cc-visa text-blue-600 text-2xl"></i>
+                                                    <i class="fab fa-cc-mastercard text-red-500 text-2xl"></i>
+                                                    <i class="fab fa-cc-amex text-blue-400 text-2xl"></i>
+                                                </div>
+                                            {% endif %}
+                                        </div>
+                                    </label>
+                                </div>
+                                {% endfor %}
+                            </div>
+                            <div id="payment_method_id-error" class="text-red-500 text-sm mt-1 hidden"></div>
+                        </div>
+                        
+                        <!-- Submit Order -->
+                        <div class="mt-8 flex flex-col space-y-4 md:flex-row md:space-y-0 md:space-x-4">
+                            <a href="{{ url_for('cart') }}" class="flex-1 border border-solar-blue text-solar-blue hover:bg-solar-blue hover:text-white font-bold py-3 px-4 rounded-md transition-colors duration-200 flex items-center justify-center">
+                                <i class="fas fa-arrow-left mr-2"></i>
+                                Back to Cart
+                            </a>
+                            <button type="submit" class="flex-1 bg-solar-blue hover:bg-solar-dark-blue text-white font-bold py-3 px-4 rounded-md transition-colors duration-200 flex items-center justify-center">
+                                <i class="fas fa-check mr-2"></i>
+                                Place Order
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Order Summary -->
+            <div class="lg:col-span-1">
+                <div class="bg-white rounded-lg shadow-md p-6 sticky top-24">
+                    <h2 class="text-xl font-bold text-solar-dark-blue mb-4">Order Summary</h2>
+                    
+                    <div class="mb-4">
+                        <div class="max-h-60 overflow-y-auto mb-4 pr-2">
+                            {% for item in cart_items %}
+                                <div class="flex items-center py-3 border-b border-gray-200 last:border-b-0">
+                                    <div class="w-12 h-12 bg-gray-100 rounded-md overflow-hidden mr-3 flex-shrink-0">
+                                        {% if item.product.image_url %}
+                                            <img src="{{ item.product.image_url }}" alt="{{ item.product.name }}" class="w-full h-full object-cover">
+                                        {% else %}
+                                            <div class="w-full h-full flex items-center justify-center">
+                                                <svg class="h-6 w-6 text-gray-400" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                                                    <path fill-rule="evenodd" d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 12H4l4-8 3 6 2-4 3 6z" clip-rule="evenodd"></path>
+                                                </svg>
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                    <div class="flex-grow">
+                                        <div class="font-medium text-sm">{{ item.product.name }}</div>
+                                        <div class="flex justify-between text-sm text-gray-500">
+                                            <span>Qty: {{ item.quantity }}</span>
+                                            <span>${{ item.subtotal }}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    
+                    <div class="space-y-4 mb-6">
+                        <div class="flex justify-between border-b border-gray-200 pb-4">
+                            <span class="text-gray-600">Subtotal</span>
+                            <span class="font-medium">${{ cart_total }}</span>
+                        </div>
+                        <div class="flex justify-between border-b border-gray-200 pb-4">
+                            <span class="text-gray-600">Shipping</span>
+                            <span class="font-medium text-green-600">Free</span>
+                        </div>
+                        <div class="flex justify-between text-lg font-bold">
+                            <span class="text-solar-dark-blue">Total</span>
+                            <span class="text-solar-blue">${{ cart_total }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Handle payment method selection
+        const paymentMethodOptions = document.querySelectorAll('.payment-method-option');
+        
+        paymentMethodOptions.forEach(option => {
+            option.addEventListener('click', function() {
+                // Reset all options
+                paymentMethodOptions.forEach(opt => {
+                    opt.classList.remove('border-solar-blue', 'bg-solar-gray');
+                });
+                
+                // Set selected option
+                this.classList.add('border-solar-blue', 'bg-solar-gray');
+                
+                // Check the radio button
+                const radioButton = this.querySelector('input[type="radio"]');
+                radioButton.checked = true;
+            });
+        });
+    });
+</script>
+{% endblock %}

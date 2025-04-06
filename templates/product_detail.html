@@ -1,0 +1,296 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ product.name }} - SolarHub{% endblock %}
+
+{% block content %}
+<section class="py-8">
+    <div class="container mx-auto px-4">
+        <!-- Breadcrumb -->
+        <div class="text-sm mb-6 text-gray-600">
+            <a href="{{ url_for('index') }}" class="hover:text-solar-blue">Home</a>
+            <span class="mx-2">/</span>
+            <a href="{{ url_for('products') }}" class="hover:text-solar-blue">Products</a>
+            <span class="mx-2">/</span>
+            <a href="{{ url_for('products', category=product.category.slug) }}" class="hover:text-solar-blue">{{ product.category.name }}</a>
+            <span class="mx-2">/</span>
+            <span>{{ product.name }}</span>
+        </div>
+
+        <!-- Product Details -->
+        <div class="bg-white rounded-lg shadow-md overflow-hidden">
+            <div class="grid grid-cols-1 md:grid-cols-2">
+                <!-- Product Image -->
+                <div class="p-6 flex items-center justify-center bg-gray-100">
+                    {% if product.image_url %}
+                        <img src="{{ product.image_url }}" alt="{{ product.name }}" class="max-w-full max-h-80 object-contain">
+                    {% else %}
+                        <div class="w-full h-full flex items-center justify-center">
+                            <svg class="h-32 w-32 text-gray-400" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                                <path fill-rule="evenodd" d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 12H4l4-8 3 6 2-4 3 6z" clip-rule="evenodd"></path>
+                            </svg>
+                        </div>
+                    {% endif %}
+                </div>
+
+                <!-- Product Info -->
+                <div class="p-6">
+                    <h1 class="text-2xl md:text-3xl font-bold text-solar-dark-blue mb-2">{{ product.name }}</h1>
+                    
+                    <!-- Rating -->
+                    <div class="flex items-center mb-4">
+                        <div class="flex items-center">
+                            {% set avg_rating = product.average_rating|int %}
+                            {% for i in range(5) %}
+                                {% if i < avg_rating %}
+                                    <svg class="h-5 w-5 text-solar-yellow" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                                        <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path>
+                                    </svg>
+                                {% else %}
+                                    <svg class="h-5 w-5 text-gray-300" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                                        <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path>
+                                    </svg>
+                                {% endif %}
+                            {% endfor %}
+                        </div>
+                        <span class="ml-2 text-sm text-gray-600">{{ product.reviews|length }} reviews</span>
+                    </div>
+                    
+                    <!-- Price and Availability -->
+                    <div class="flex items-center justify-between mb-6">
+                        <span class="text-3xl font-bold text-solar-blue">${{ product.price }}</span>
+                        <span class="px-3 py-1 rounded-full text-sm font-semibold
+                            {% if product.stock > 10 %}
+                                bg-green-100 text-green-800
+                            {% elif product.stock > 0 %}
+                                bg-yellow-100 text-yellow-800
+                            {% else %}
+                                bg-red-100 text-red-800
+                            {% endif %}
+                        ">
+                            {% if product.stock > 10 %}
+                                In Stock
+                            {% elif product.stock > 0 %}
+                                Only {{ product.stock }} left
+                            {% else %}
+                                Out of Stock
+                            {% endif %}
+                        </span>
+                    </div>
+                    
+                    <!-- Description -->
+                    <div class="mb-6">
+                        <h3 class="text-lg font-semibold text-solar-dark-blue mb-2">Description</h3>
+                        <p class="text-gray-600">{{ product.description }}</p>
+                    </div>
+                    
+                    <!-- Add to Cart Form -->
+                    <form class="add-to-cart-form" action="{{ url_for('add_to_cart') }}" method="post">
+                        <input type="hidden" name="product_id" value="{{ product.id }}">
+                        
+                        <div class="mb-6">
+                            <label for="quantity" class="block text-sm font-medium text-gray-700 mb-1">Quantity</label>
+                            <div class="quantity-selector flex">
+                                <button type="button" class="decrement bg-gray-200 hover:bg-gray-300 text-gray-600 px-3 py-2 rounded-l-md transition-colors duration-200">
+                                    <i class="fas fa-minus"></i>
+                                </button>
+                                <input type="number" id="quantity" name="quantity" value="1" min="1" max="{{ product.stock }}" class="form-input border-l-0 border-r-0 rounded-none w-16 text-center" {% if product.stock <= 0 %}disabled{% endif %}>
+                                <button type="button" class="increment bg-gray-200 hover:bg-gray-300 text-gray-600 px-3 py-2 rounded-r-md transition-colors duration-200">
+                                    <i class="fas fa-plus"></i>
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="flex flex-col space-y-3 sm:flex-row sm:space-y-0 sm:space-x-3">
+                            <button type="submit" class="flex-1 bg-solar-blue hover:bg-solar-dark-blue text-white font-bold py-3 px-4 rounded-md transition-colors duration-200 flex items-center justify-center" {% if product.stock <= 0 %}disabled{% endif %}>
+                                <i class="fas fa-shopping-cart mr-2"></i>
+                                Add to Cart
+                            </button>
+                            <a href="{{ url_for('products') }}" class="flex-1 border border-solar-blue text-solar-blue hover:bg-solar-blue hover:text-white font-bold py-3 px-4 rounded-md transition-colors duration-200 flex items-center justify-center">
+                                <i class="fas fa-arrow-left mr-2"></i>
+                                Continue Shopping
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Additional Information -->
+        <div class="mt-8 grid grid-cols-1 md:grid-cols-3 gap-6">
+            <!-- Free Shipping -->
+            <div class="bg-white rounded-lg shadow-md p-4 flex items-center">
+                <div class="w-12 h-12 bg-solar-gray rounded-full flex items-center justify-center text-solar-blue mr-4">
+                    <i class="fas fa-truck text-xl"></i>
+                </div>
+                <div>
+                    <h3 class="font-semibold text-solar-dark-blue">Free Shipping</h3>
+                    <p class="text-sm text-gray-600">On orders over $500</p>
+                </div>
+            </div>
+            
+            <!-- Warranty -->
+            <div class="bg-white rounded-lg shadow-md p-4 flex items-center">
+                <div class="w-12 h-12 bg-solar-gray rounded-full flex items-center justify-center text-solar-blue mr-4">
+                    <i class="fas fa-shield-alt text-xl"></i>
+                </div>
+                <div>
+                    <h3 class="font-semibold text-solar-dark-blue">2-Year Warranty</h3>
+                    <p class="text-sm text-gray-600">With professional support</p>
+                </div>
+            </div>
+            
+            <!-- Secure Payment -->
+            <div class="bg-white rounded-lg shadow-md p-4 flex items-center">
+                <div class="w-12 h-12 bg-solar-gray rounded-full flex items-center justify-center text-solar-blue mr-4">
+                    <i class="fas fa-lock text-xl"></i>
+                </div>
+                <div>
+                    <h3 class="font-semibold text-solar-dark-blue">Secure Payment</h3>
+                    <p class="text-sm text-gray-600">Multiple payment options</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabs for Reviews and Related Products -->
+        <div class="mt-8 bg-white rounded-lg shadow-md overflow-hidden">
+            <div class="border-b border-gray-200">
+                <nav class="flex -mb-px">
+                    <button class="tab-button text-solar-blue border-solar-blue py-4 px-6 font-medium border-b-2 focus:outline-none" data-tab="reviews">
+                        Reviews ({{ product.reviews|length }})
+                    </button>
+                    <button class="tab-button text-gray-500 hover:text-gray-700 py-4 px-6 font-medium border-b border-transparent hover:border-gray-300 focus:outline-none" data-tab="related">
+                        Related Products
+                    </button>
+                </nav>
+            </div>
+
+            <!-- Reviews Tab -->
+            <div id="reviews-tab" class="tab-content p-6">
+                <!-- Add Review Form for authenticated users -->
+                {% if current_user.is_authenticated %}
+                    <div class="mb-8 p-4 bg-solar-gray rounded-lg">
+                        <h3 class="text-lg font-semibold text-solar-dark-blue mb-4">Write a Review</h3>
+                        <form action="{{ url_for('add_review', product_id=product.id) }}" method="post">
+                            <div class="mb-4">
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Rating</label>
+                                <div class="rating-input flex items-center">
+                                    <input type="hidden" name="rating" value="5">
+                                    {% for i in range(5) %}
+                                        <button type="button" class="star w-8 h-8 focus:outline-none text-yellow-500">
+                                            <svg class="w-full h-full" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                                                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path>
+                                            </svg>
+                                        </button>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            <div class="mb-4">
+                                <label for="comment" class="block text-sm font-medium text-gray-700 mb-1">Your Review</label>
+                                <textarea id="comment" name="comment" rows="4" class="form-input w-full" placeholder="Share your experience with this product..."></textarea>
+                            </div>
+                            <button type="submit" class="bg-solar-blue hover:bg-solar-dark-blue text-white font-bold py-2 px-4 rounded-md transition-colors duration-200">
+                                Submit Review
+                            </button>
+                        </form>
+                    </div>
+                {% endif %}
+
+                <!-- Customer Reviews List -->
+                {% if reviews %}
+                    <div class="space-y-6">
+                        {% for review in reviews %}
+                            <div class="border-b border-gray-200 pb-6 last:border-b-0">
+                                <div class="flex items-center justify-between mb-2">
+                                    <div class="flex items-center">
+                                        <div class="w-10 h-10 bg-solar-blue rounded-full flex items-center justify-center text-white font-bold">
+                                            {{ review.user.username[:1] }}
+                                        </div>
+                                        <div class="ml-3">
+                                            <h4 class="font-semibold">{{ review.user.username }}</h4>
+                                            <span class="text-xs text-gray-500">{{ review.created_at.strftime('%B %d, %Y') }}</span>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center">
+                                        {% for i in range(5) %}
+                                            {% if i < review.rating %}
+                                                <svg class="h-4 w-4 text-solar-yellow" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                                                    <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path>
+                                                </svg>
+                                            {% else %}
+                                                <svg class="h-4 w-4 text-gray-300" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                                                    <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path>
+                                                </svg>
+                                            {% endif %}
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                                {% if review.comment %}
+                                    <p class="text-gray-600">{{ review.comment }}</p>
+                                {% else %}
+                                    <p class="text-gray-400 italic">No comment provided</p>
+                                {% endif %}
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="text-center py-8">
+                        <div class="text-gray-400 mb-4">
+                            <i class="fas fa-comment-alt text-5xl"></i>
+                        </div>
+                        <h3 class="text-xl font-bold text-gray-700 mb-2">No Reviews Yet</h3>
+                        <p class="text-gray-600">Be the first to review this product</p>
+                    </div>
+                {% endif %}
+            </div>
+
+            <!-- Related Products Tab -->
+            <div id="related-tab" class="tab-content p-6 hidden">
+                {% if related_products %}
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                        {% for product in related_products %}
+                            {% include 'includes/product_card.html' %}
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="text-center py-8">
+                        <p class="text-gray-600">No related products found</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</section>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Tab switching functionality
+        const tabButtons = document.querySelectorAll('.tab-button');
+        const tabContents = document.querySelectorAll('.tab-content');
+        
+        tabButtons.forEach(button => {
+            button.addEventListener('click', function() {
+                const tabName = this.dataset.tab;
+                
+                // Update button styles
+                tabButtons.forEach(btn => {
+                    btn.classList.remove('text-solar-blue', 'border-solar-blue', 'border-b-2');
+                    btn.classList.add('text-gray-500', 'hover:text-gray-700', 'border-transparent', 'hover:border-gray-300');
+                });
+                
+                this.classList.remove('text-gray-500', 'hover:text-gray-700', 'border-transparent', 'hover:border-gray-300');
+                this.classList.add('text-solar-blue', 'border-solar-blue', 'border-b-2');
+                
+                // Show the selected tab content
+                tabContents.forEach(content => {
+                    content.classList.add('hidden');
+                });
+                
+                document.getElementById(`${tabName}-tab`).classList.remove('hidden');
+            });
+        });
+    });
+</script>
+{% endblock %}

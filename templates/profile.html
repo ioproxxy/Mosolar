@@ -1,0 +1,258 @@
+{% extends 'base.html' %}
+
+{% block title %}My Profile - SolarHub{% endblock %}
+
+{% block content %}
+<section class="py-8">
+    <div class="container mx-auto px-4">
+        <!-- Breadcrumb -->
+        <div class="text-sm mb-6 text-gray-600">
+            <a href="{{ url_for('index') }}" class="hover:text-solar-blue">Home</a>
+            <span class="mx-2">/</span>
+            <span>My Profile</span>
+        </div>
+
+        <h1 class="text-3xl font-bold text-solar-dark-blue mb-8">My Account</h1>
+
+        <div class="grid grid-cols-1 lg:grid-cols-4 gap-8">
+            <!-- Sidebar -->
+            <div class="lg:col-span-1">
+                <div class="bg-white rounded-lg shadow-md overflow-hidden sticky top-24">
+                    <div class="p-6 bg-solar-gray border-b border-gray-200">
+                        <div class="flex items-center">
+                            <div class="w-12 h-12 bg-solar-blue rounded-full flex items-center justify-center text-white font-bold text-xl">
+                                {{ user.username[:1]|upper }}
+                            </div>
+                            <div class="ml-4">
+                                <h2 class="font-bold text-solar-dark-blue">{{ user.username }}</h2>
+                                <p class="text-sm text-gray-600">{{ user.email }}</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="p-4">
+                        <nav>
+                            <ul class="space-y-1">
+                                <li>
+                                    <a href="#profile" class="nav-link block px-4 py-2 rounded-md text-solar-dark-blue hover:bg-solar-gray transition-colors duration-200 active">
+                                        <i class="fas fa-user mr-2"></i>
+                                        Personal Info
+                                    </a>
+                                </li>
+                                <li>
+                                    <a href="#orders" class="nav-link block px-4 py-2 rounded-md text-solar-dark-blue hover:bg-solar-gray transition-colors duration-200">
+                                        <i class="fas fa-shopping-bag mr-2"></i>
+                                        My Orders
+                                    </a>
+                                </li>
+                                <li>
+                                    <a href="{{ url_for('logout') }}" class="block px-4 py-2 rounded-md text-red-600 hover:bg-red-50 transition-colors duration-200">
+                                        <i class="fas fa-sign-out-alt mr-2"></i>
+                                        Logout
+                                    </a>
+                                </li>
+                            </ul>
+                        </nav>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main Content -->
+            <div class="lg:col-span-3">
+                <!-- Profile Section -->
+                <div id="profile-section" class="tab-section">
+                    <div class="bg-white rounded-lg shadow-md overflow-hidden mb-8">
+                        <div class="p-6 bg-solar-gray border-b border-gray-200">
+                            <h2 class="text-xl font-bold text-solar-dark-blue">Personal Information</h2>
+                        </div>
+                        
+                        <div class="p-6">
+                            <form action="{{ url_for('profile') }}" method="post">
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                                    <div>
+                                        <label for="first_name" class="form-label">First Name</label>
+                                        <input type="text" id="first_name" name="first_name" class="form-input w-full" value="{{ user.first_name or '' }}">
+                                    </div>
+                                    
+                                    <div>
+                                        <label for="last_name" class="form-label">Last Name</label>
+                                        <input type="text" id="last_name" name="last_name" class="form-input w-full" value="{{ user.last_name or '' }}">
+                                    </div>
+                                    
+                                    <div>
+                                        <label for="email" class="form-label">Email Address</label>
+                                        <input type="email" id="email" class="form-input w-full bg-gray-100" value="{{ user.email }}" disabled>
+                                        <p class="text-xs text-gray-500 mt-1">Email cannot be changed</p>
+                                    </div>
+                                    
+                                    <div>
+                                        <label for="phone_number" class="form-label">Phone Number</label>
+                                        <input type="tel" id="phone_number" name="phone_number" class="form-input w-full" value="{{ user.phone_number or '' }}">
+                                    </div>
+                                </div>
+                                
+                                <div class="mb-6">
+                                    <h3 class="text-lg font-semibold text-solar-dark-blue mb-4">Shipping Address</h3>
+                                    
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                        <div class="md:col-span-2">
+                                            <label for="address" class="form-label">Street Address</label>
+                                            <input type="text" id="address" name="address" class="form-input w-full" value="{{ user.address or '' }}">
+                                        </div>
+                                        
+                                        <div>
+                                            <label for="city" class="form-label">City</label>
+                                            <input type="text" id="city" name="city" class="form-input w-full" value="{{ user.city or '' }}">
+                                        </div>
+                                        
+                                        <div>
+                                            <label for="postal_code" class="form-label">Postal Code</label>
+                                            <input type="text" id="postal_code" name="postal_code" class="form-input w-full" value="{{ user.postal_code or '' }}">
+                                        </div>
+                                        
+                                        <div class="md:col-span-2">
+                                            <label for="country" class="form-label">Country</label>
+                                            <input type="text" id="country" name="country" class="form-input w-full" value="{{ user.country or '' }}">
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <button type="submit" class="bg-solar-blue hover:bg-solar-dark-blue text-white font-bold py-2 px-6 rounded-md transition-colors duration-200 flex items-center">
+                                    <i class="fas fa-save mr-2"></i>
+                                    Save Changes
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Orders Section -->
+                <div id="orders-section" class="tab-section hidden">
+                    <div class="bg-white rounded-lg shadow-md overflow-hidden">
+                        <div class="p-6 bg-solar-gray border-b border-gray-200">
+                            <h2 class="text-xl font-bold text-solar-dark-blue">My Orders</h2>
+                        </div>
+                        
+                        <div class="p-6">
+                            {% if orders %}
+                                <div class="overflow-x-auto">
+                                    <table class="min-w-full divide-y divide-gray-200">
+                                        <thead class="bg-gray-50">
+                                            <tr>
+                                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Order #</th>
+                                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
+                                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Total</th>
+                                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="bg-white divide-y divide-gray-200">
+                                            {% for order in orders %}
+                                                <tr>
+                                                    <td class="px-6 py-4 whitespace-nowrap">
+                                                        <span class="font-medium text-solar-dark-blue">#{{ order.id }}</span>
+                                                    </td>
+                                                    <td class="px-6 py-4 whitespace-nowrap">
+                                                        <span class="text-gray-600">{{ order.created_at.strftime('%b %d, %Y') }}</span>
+                                                    </td>
+                                                    <td class="px-6 py-4 whitespace-nowrap">
+                                                        <span class="font-medium">${{ order.total_amount }}</span>
+                                                    </td>
+                                                    <td class="px-6 py-4 whitespace-nowrap">
+                                                        <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full 
+                                                            {% if order.status == 'paid' %}
+                                                                bg-green-100 text-green-800
+                                                            {% elif order.status == 'shipped' %}
+                                                                bg-blue-100 text-blue-800
+                                                            {% elif order.status == 'delivered' %}
+                                                                bg-purple-100 text-purple-800
+                                                            {% elif order.status == 'cancelled' %}
+                                                                bg-red-100 text-red-800
+                                                            {% else %}
+                                                                bg-yellow-100 text-yellow-800
+                                                            {% endif %}
+                                                        ">
+                                                            {{ order.status|capitalize }}
+                                                        </span>
+                                                    </td>
+                                                    <td class="px-6 py-4 whitespace-nowrap text-sm">
+                                                        <a href="{{ url_for('order_confirmation', order_id=order.id) }}" class="text-solar-blue hover:text-solar-dark-blue transition-colors duration-200">
+                                                            View Details
+                                                        </a>
+                                                    </td>
+                                                </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            {% else %}
+                                <div class="text-center py-8">
+                                    <div class="text-gray-400 mb-4">
+                                        <i class="fas fa-shopping-bag text-5xl"></i>
+                                    </div>
+                                    <h3 class="text-xl font-bold text-gray-700 mb-2">No orders yet</h3>
+                                    <p class="text-gray-600 mb-6">You haven't placed any orders yet.</p>
+                                    <a href="{{ url_for('products') }}" class="btn-primary">
+                                        Start Shopping
+                                    </a>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Tab switching functionality
+        const navLinks = document.querySelectorAll('.nav-link');
+        const tabSections = document.querySelectorAll('.tab-section');
+        
+        // Check for hash in URL to activate corresponding tab
+        const activateTabFromHash = function() {
+            const hash = window.location.hash || '#profile';
+            const targetId = hash.replace('#', '') + '-section';
+            
+            // Hide all tab sections and deactivate all nav links
+            tabSections.forEach(section => {
+                section.classList.add('hidden');
+            });
+            
+            navLinks.forEach(link => {
+                link.classList.remove('bg-solar-gray', 'font-semibold');
+            });
+            
+            // Show the active tab section
+            const activeSection = document.getElementById(targetId);
+            if (activeSection) {
+                activeSection.classList.remove('hidden');
+            }
+            
+            // Highlight the active nav link
+            const activeNavLink = document.querySelector(`.nav-link[href="${hash}"]`);
+            if (activeNavLink) {
+                activeNavLink.classList.add('bg-solar-gray', 'font-semibold');
+            }
+        };
+        
+        // Set up click handlers for the nav links
+        navLinks.forEach(link => {
+            link.addEventListener('click', function(event) {
+                window.location.hash = this.getAttribute('href');
+                activateTabFromHash();
+            });
+        });
+        
+        // Initial tab activation
+        activateTabFromHash();
+        
+        // Handle hash changes
+        window.addEventListener('hashchange', activateTabFromHash);
+    });
+</script>
+{% endblock %}

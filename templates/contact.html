@@ -1,0 +1,180 @@
+{% extends 'base.html' %}
+
+{% block title %}Contact Us - SolarHub{% endblock %}
+
+{% block content %}
+<section class="py-8">
+    <div class="container mx-auto px-4">
+        <!-- Breadcrumb -->
+        <div class="text-sm mb-6 text-gray-600">
+            <a href="{{ url_for('index') }}" class="hover:text-solar-blue">Home</a>
+            <span class="mx-2">/</span>
+            <span>Contact Us</span>
+        </div>
+
+        <h1 class="text-3xl font-bold text-solar-dark-blue mb-8 text-center">Contact Us</h1>
+        
+        <div class="max-w-6xl mx-auto">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <!-- Contact Form -->
+                <div class="bg-white rounded-lg shadow-md overflow-hidden">
+                    <div class="p-6 bg-solar-gray border-b border-gray-200">
+                        <h2 class="text-xl font-bold text-solar-dark-blue">Send Us a Message</h2>
+                    </div>
+                    
+                    <div class="p-6">
+                        <form action="{{ url_for('contact') }}" method="post" data-validate="true">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                                <div>
+                                    <label for="name" class="form-label">Your Name*</label>
+                                    <input type="text" id="name" name="name" class="form-input w-full" required>
+                                    <div id="name-error" class="text-red-500 text-sm mt-1 hidden"></div>
+                                </div>
+                                
+                                <div>
+                                    <label for="email" class="form-label">Email Address*</label>
+                                    <input type="email" id="email" name="email" class="form-input w-full" required>
+                                    <div id="email-error" class="text-red-500 text-sm mt-1 hidden"></div>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-4">
+                                <label for="subject" class="form-label">Subject*</label>
+                                <input type="text" id="subject" name="subject" class="form-input w-full" required>
+                                <div id="subject-error" class="text-red-500 text-sm mt-1 hidden"></div>
+                            </div>
+                            
+                            <div class="mb-6">
+                                <label for="message" class="form-label">Message*</label>
+                                <textarea id="message" name="message" rows="6" class="form-input w-full" required></textarea>
+                                <div id="message-error" class="text-red-500 text-sm mt-1 hidden"></div>
+                            </div>
+                            
+                            <button type="submit" class="bg-solar-blue hover:bg-solar-dark-blue text-white font-bold py-3 px-6 rounded-md transition-colors duration-200 flex items-center justify-center">
+                                <i class="fas fa-paper-plane mr-2"></i>
+                                Send Message
+                            </button>
+                        </form>
+                    </div>
+                </div>
+                
+                <!-- Contact Information -->
+                <div>
+                    <div class="bg-white rounded-lg shadow-md overflow-hidden mb-8">
+                        <div class="p-6 bg-solar-gray border-b border-gray-200">
+                            <h2 class="text-xl font-bold text-solar-dark-blue">Our Contact Information</h2>
+                        </div>
+                        
+                        <div class="p-6">
+                            <div class="space-y-6">
+                                <div class="flex items-start">
+                                    <div class="w-12 h-12 bg-solar-blue rounded-full flex items-center justify-center text-white flex-shrink-0">
+                                        <i class="fas fa-map-marker-alt text-lg"></i>
+                                    </div>
+                                    <div class="ml-4">
+                                        <h3 class="font-semibold text-solar-dark-blue mb-1">Address</h3>
+                                        <p class="text-gray-600">
+                                            123 Solar Street<br>
+                                            Green City, Country<br>
+                                            Postal Code: 12345
+                                        </p>
+                                    </div>
+                                </div>
+                                
+                                <div class="flex items-start">
+                                    <div class="w-12 h-12 bg-solar-blue rounded-full flex items-center justify-center text-white flex-shrink-0">
+                                        <i class="fas fa-phone-alt text-lg"></i>
+                                    </div>
+                                    <div class="ml-4">
+                                        <h3 class="font-semibold text-solar-dark-blue mb-1">Phone</h3>
+                                        <p class="text-gray-600">
+                                            Sales: +1 234 567 8900<br>
+                                            Support: +1 234 567 8901
+                                        </p>
+                                    </div>
+                                </div>
+                                
+                                <div class="flex items-start">
+                                    <div class="w-12 h-12 bg-solar-blue rounded-full flex items-center justify-center text-white flex-shrink-0">
+                                        <i class="fas fa-envelope text-lg"></i>
+                                    </div>
+                                    <div class="ml-4">
+                                        <h3 class="font-semibold text-solar-dark-blue mb-1">Email</h3>
+                                        <p class="text-gray-600">
+                                            Info: info@solarhub.com<br>
+                                            Support: support@solarhub.com
+                                        </p>
+                                    </div>
+                                </div>
+                                
+                                <div class="flex items-start">
+                                    <div class="w-12 h-12 bg-solar-blue rounded-full flex items-center justify-center text-white flex-shrink-0">
+                                        <i class="fas fa-clock text-lg"></i>
+                                    </div>
+                                    <div class="ml-4">
+                                        <h3 class="font-semibold text-solar-dark-blue mb-1">Hours</h3>
+                                        <p class="text-gray-600">
+                                            Monday - Friday: 9am - 5pm<br>
+                                            Saturday: 10am - 2pm<br>
+                                            Sunday: Closed
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Social Media -->
+                    <div class="bg-white rounded-lg shadow-md overflow-hidden">
+                        <div class="p-6 bg-solar-gray border-b border-gray-200">
+                            <h2 class="text-xl font-bold text-solar-dark-blue">Follow Us</h2>
+                        </div>
+                        
+                        <div class="p-6">
+                            <p class="text-gray-600 mb-4">Stay connected with us on social media for updates, tips, and special offers.</p>
+                            
+                            <div class="flex space-x-4">
+                                <a href="#" class="w-12 h-12 bg-blue-600 rounded-full flex items-center justify-center text-white hover:bg-blue-700 transition-colors duration-200">
+                                    <i class="fab fa-facebook-f text-lg"></i>
+                                </a>
+                                <a href="#" class="w-12 h-12 bg-blue-400 rounded-full flex items-center justify-center text-white hover:bg-blue-500 transition-colors duration-200">
+                                    <i class="fab fa-twitter text-lg"></i>
+                                </a>
+                                <a href="#" class="w-12 h-12 bg-gradient-to-br from-purple-600 to-pink-500 rounded-full flex items-center justify-center text-white hover:from-purple-700 hover:to-pink-600 transition-colors duration-200">
+                                    <i class="fab fa-instagram text-lg"></i>
+                                </a>
+                                <a href="#" class="w-12 h-12 bg-red-600 rounded-full flex items-center justify-center text-white hover:bg-red-700 transition-colors duration-200">
+                                    <i class="fab fa-youtube text-lg"></i>
+                                </a>
+                                <a href="#" class="w-12 h-12 bg-blue-700 rounded-full flex items-center justify-center text-white hover:bg-blue-800 transition-colors duration-200">
+                                    <i class="fab fa-linkedin-in text-lg"></i>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Map Section -->
+            <div class="mt-8 bg-white rounded-lg shadow-md overflow-hidden">
+                <div class="p-6 bg-solar-gray border-b border-gray-200">
+                    <h2 class="text-xl font-bold text-solar-dark-blue">Our Location</h2>
+                </div>
+                
+                <div class="h-96 bg-gray-200 w-full">
+                    <!-- Placeholder for the map -->
+                    <div class="h-full w-full flex items-center justify-center bg-gray-100">
+                        <div class="text-center p-8">
+                            <svg class="h-16 w-16 text-gray-400 mx-auto mb-4" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                                <path fill-rule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clip-rule="evenodd"></path>
+                            </svg>
+                            <h3 class="text-lg font-bold text-gray-700 mb-2">Interactive Map</h3>
+                            <p class="text-gray-500">A map would be displayed here showing our location.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
