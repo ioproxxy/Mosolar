@@ -1,11 +1,11 @@
-<div class="product-card bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow duration-300">
+<div class="product-card solar-card">
     <!-- Product Image -->
     <a href="{{ url_for('product_detail', slug=product.slug) }}">
         <div class="h-48 bg-gray-200 overflow-hidden relative">
             {% if product.image_url %}
-                <img src="{{ product.image_url }}" alt="{{ product.name }}" class="w-full h-full object-cover">
+                <img src="{{ product.image_url }}" alt="{{ product.name }}" class="w-full h-full object-cover product-image">
             {% else %}
-                <div class="w-full h-full flex items-center justify-center bg-gray-100">
+                <div class="w-full h-full flex items-center justify-center bg-gray-100 product-image">
                     <svg class="h-16 w-16 text-gray-400" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
                         <path fill-rule="evenodd" d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 12H4l4-8 3 6 2-4 3 6z" clip-rule="evenodd"></path>
                     </svg>
@@ -13,7 +13,7 @@
             {% endif %}
             
             {% if product.featured %}
-                <span class="absolute top-2 right-2 bg-solar-yellow text-solar-dark-blue text-xs font-bold px-2 py-1 rounded">Featured</span>
+                <span class="absolute top-2 right-2 bg-solar-yellow text-solar-black text-xs font-bold px-2 py-1 rounded">Featured</span>
             {% endif %}
         </div>
     </a>
@@ -21,7 +21,7 @@
     <!-- Product Info -->
     <div class="p-4">
         <a href="{{ url_for('product_detail', slug=product.slug) }}" class="block">
-            <h3 class="text-lg font-semibold text-gray-800 hover:text-solar-blue transition-colors duration-200 line-clamp-2">{{ product.name }}</h3>
+            <h3 class="text-lg font-semibold text-gray-800 hover:text-solar-purple transition-colors duration-300 line-clamp-2">{{ product.name }}</h3>
         </a>
         
         <div class="mt-2 flex items-center">
@@ -43,14 +43,14 @@
         </div>
         
         <div class="mt-2 flex justify-between items-center">
-            <span class="text-xl font-bold text-solar-blue">${{ product.price }}</span>
-            <span class="text-sm text-gray-600">
+            <span class="text-xl font-bold text-solar-purple">KSh {{ product.price }}</span>
+            <span class="text-sm">
                 {% if product.stock > 10 %}
-                    <span class="text-green-600">In Stock</span>
+                    <span class="text-green-600 font-medium">In Stock</span>
                 {% elif product.stock > 0 %}
-                    <span class="text-orange-600">Low Stock</span>
+                    <span class="text-yellow-600 font-medium">Low Stock</span>
                 {% else %}
-                    <span class="text-red-600">Out of Stock</span>
+                    <span class="text-red-600 font-medium">Out of Stock</span>
                 {% endif %}
             </span>
         </div>
@@ -60,7 +60,7 @@
             <form class="add-to-cart-form" action="{{ url_for('add_to_cart') }}" method="post">
                 <input type="hidden" name="product_id" value="{{ product.id }}">
                 <input type="hidden" name="quantity" value="1">
-                <button type="submit" class="w-full bg-solar-blue hover:bg-solar-dark-blue text-white font-bold py-2 px-4 rounded-md transition-colors duration-200 flex items-center justify-center" {% if product.stock <= 0 %}disabled{% endif %}>
+                <button type="submit" class="btn-solar-primary w-full" {% if product.stock <= 0 %}disabled class="opacity-50 cursor-not-allowed"{% endif %}>
                     <i class="fas fa-shopping-cart mr-2"></i>
                     Add to Cart
                 </button>
