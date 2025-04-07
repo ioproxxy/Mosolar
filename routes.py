@@ -582,6 +582,33 @@ def register_routes(app):
             if request.method == 'POST':
                 # Process card payment
                 card_number = request.form.get('card_number')
+
+    @app.route('/mpesa/callback', methods=['POST'])
+    def mpesa_callback():
+        """Handle M-Pesa payment callback"""
+        data = request.get_json()
+        
+        if "Body" in data and "stkCallback" in data["Body"]:
+            result = data["Body"]["stkCallback"]
+            
+            if result["ResultCode"] == 0:
+                # Payment successful
+                merchant_request_id = result["MerchantRequestID"]
+                checkout_request_id = result["CheckoutRequestID"]
+                
+                # Find order by checkout request ID and update its status
+                # You'll need to store the checkout_request_id when initiating payment
+                order = Order.query.filter_by(payment_reference=checkout_request_id).first()
+                
+                if order:
+                    order.status = 'paid'
+                    db.session.commit()
+                    
+            return jsonify({'success': True}), 200
+            
+        return jsonify({'success': False, 'message': 'Invalid callback data'}), 400
+
+
                 expiry = request.form.get('expiry')
                 cvv = request.form.get('cvv')
                 card_holder = request.form.get('card_holder')

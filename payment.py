@@ -1,55 +1,139 @@
+import os
+import base64
+import json
+import requests
+from datetime import datetime
+from dotenv import load_dotenv
 import random
 import string
 import time
-from datetime import datetime
+
+load_dotenv()
+
+class MPesa:
+    def __init__(self):
+        self.business_shortcode = os.getenv("MPESA_BUSINESS_SHORTCODE")
+        self.consumer_key = os.getenv("MPESA_CONSUMER_KEY") 
+        self.consumer_secret = os.getenv("MPESA_CONSUMER_SECRET")
+        self.passkey = os.getenv("MPESA_PASSKEY")
+        self.callback_url = os.getenv("MPESA_CALLBACK_URL")
+
+        if not all([self.business_shortcode, self.consumer_key, self.consumer_secret, self.passkey]):
+            raise ValueError("Missing required M-Pesa configuration")
+
+        self.base_url = "https://sandbox.safaricom.co.ke" # Change to production URL when going live
+
+    def get_auth_token(self):
+        """Get OAuth token"""
+        auth_string = f"{self.consumer_key}:{self.consumer_secret}"
+        auth_bytes = auth_string.encode("ascii")
+        auth_base64 = base64.b64encode(auth_bytes).decode("ascii")
+
+        headers = {
+            "Authorization": f"Basic {auth_base64}",
+            "Content-Type": "application/json"
+        }
+
+        response = requests.get(
+            f"{self.base_url}/oauth/v1/generate?grant_type=client_credentials",
+            headers=headers
+        )
+
+        if response.status_code != 200:
+            raise Exception("Failed to get auth token")
+
+        return response.json()["access_token"]
+
+    def generate_password(self):
+        """Generate transaction password"""
+        timestamp = datetime.now().strftime("%Y%m%d%H%M%S")
+        password_string = f"{self.business_shortcode}{self.passkey}{timestamp}"
+        password_bytes = password_string.encode("ascii")
+        return base64.b64encode(password_bytes).decode("ascii"), timestamp
+
+    def initiate_stk_push(self, phone_number, amount, order_id):
+        """Initiate STK Push transaction"""
+        # Format phone number
+        if phone_number.startswith("+"):
+            phone_number = phone_number[1:]
+        elif phone_number.startswith("0"):
+            phone_number = "254" + phone_number[1:]
+
+        token = self.get_auth_token()
+        password, timestamp = self.generate_password()
+
+        headers = {
+            "Authorization": f"Bearer {token}",
+            "Content-Type": "application/json"
+        }
+
+        payload = {
+            "BusinessShortCode": self.business_shortcode,
+            "Password": password,
+            "Timestamp": timestamp,
+            "TransactionType": "CustomerPayBillOnline",
+            "Amount": int(amount),
+            "PartyA": phone_number,
+            "PartyB": self.business_shortcode,
+            "PhoneNumber": phone_number,
+            "CallBackURL": f"{self.callback_url}/mpesa/callback",
+            "AccountReference": f"Order #{order_id}",
+            "TransactionDesc": f"Payment for Order #{order_id}"
+        }
+
+        response = requests.post(
+            f"{self.base_url}/mpesa/stkpush/v1/processrequest",
+            json=payload,
+            headers=headers
+        )
+
+        return response.json()
+
+def process_mpesa_payment(order, phone_number):
+    """
+    Process M-Pesa payment for an order using Daraja API.
+
+    Args:
+        order: The Order object
+        phone_number: Customer's phone number for M-Pesa payment
+
+    Returns:
+        dict: Result of the payment processing
+    """
+    try:
+        mpesa = MPesa()
+        result = mpesa.initiate_stk_push(
+            phone_number=phone_number,
+            amount=float(order.total_amount),
+            order_id=order.id
+        )
+
+        if "CheckoutRequestID" in result:
+            return {
+                'success': True,
+                'message': 'Please check your phone for the STK push prompt',
+                'transaction_id': result["CheckoutRequestID"],
+                'timestamp': datetime.utcnow().isoformat(),
+                'phone_number': phone_number,
+                'amount': float(order.total_amount)
+            }
+        else:
+            return {
+                'success': False,
+                'message': result.get('errorMessage', 'Failed to initiate payment')
+            }
+
+    except Exception as e:
+        return {
+            'success': False,
+            'message': str(e)
+        }
 
 def generate_transaction_id():
     """Generate a unique transaction ID"""
     timestamp = int(time.time())
     random_string = ''.join(random.choices(string.ascii_uppercase + string.digits, k=8))
     return f"TX-{timestamp}-{random_string}"
-
-def process_mpesa_payment(order, phone_number):
-    """
-    Process M-Pesa payment for an order.
-    This is a simulation of the M-Pesa payment process.
-    In a production environment, this would integrate with the Daraja API.
-    
-    Args:
-        order: The Order object
-        phone_number: Customer's phone number for M-Pesa payment
-        
-    Returns:
-        dict: Result of the payment processing
-    """
-    # Validate phone number (simple Kenya format check)
-    if not phone_number.startswith('+254') and not phone_number.startswith('254') and not phone_number.startswith('0'):
-        return {
-            'success': False,
-            'message': 'Invalid phone number format. Please use +254XXXXXXXXX, 254XXXXXXXXX, or 07XXXXXXXX format.'
-        }
-    
-    # Normalize phone number to international format if needed
-    if phone_number.startswith('0'):
-        phone_number = '+254' + phone_number[1:]
-    elif not phone_number.startswith('+'):
-        phone_number = '+' + phone_number
-    
-    # Simulate payment processing delay
-    time.sleep(2)
-    
-    # Generate transaction ID
-    transaction_id = f"MPESA-{generate_transaction_id()}"
-    
-    # Simulate successful payment (in production would call M-Pesa API)
-    return {
-        'success': True,
-        'message': 'Payment completed successfully via M-Pesa',
-        'transaction_id': transaction_id,
-        'timestamp': datetime.utcnow().isoformat(),
-        'phone_number': phone_number,
-        'amount': float(order.total_amount)
-    }
 
 def process_airtel_payment(order, phone_number):
     """
