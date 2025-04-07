@@ -1,48 +1,48 @@
 {% extends 'base.html' %}
 
-{% block title %}Login - SolarHub{% endblock %}
+{% block title %}Login - MoSolar Technologies{% endblock %}
 
 {% block content %}
 <section class="py-16">
     <div class="container mx-auto px-4">
         <div class="max-w-md mx-auto bg-white rounded-lg shadow-md overflow-hidden">
-            <div class="p-6 bg-solar-gray border-b border-gray-200">
-                <h1 class="text-2xl font-bold text-solar-dark-blue">Login to Your Account</h1>
+            <div class="p-6 bg-solar-green-light text-white border-b border-gray-200">
+                <h1 class="text-2xl font-bold">Login to Your Account</h1>
             </div>
             
             <div class="p-6">
                 <form action="{{ url_for('login') }}" method="post" data-validate="true">
                     <div class="mb-4">
-                        <label for="email" class="form-label">Email Address</label>
+                        <label for="email" class="form-label text-gray-700">Email Address</label>
                         <div class="relative">
                             <div class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
                                 <i class="fas fa-envelope text-gray-400"></i>
                             </div>
-                            <input type="email" id="email" name="email" class="form-input pl-10 w-full" placeholder="Enter your email" required>
+                            <input type="email" id="email" name="email" class="border border-gray-300 focus:ring-2 focus:ring-solar-green focus:border-solar-green rounded-md pl-10 w-full p-2.5" placeholder="Enter your email" required>
                             <div id="email-error" class="text-red-500 text-sm mt-1 hidden"></div>
                         </div>
                     </div>
                     
                     <div class="mb-6">
                         <div class="flex justify-between items-center">
-                            <label for="password" class="form-label">Password</label>
-                            <a href="#" class="text-sm text-solar-blue hover:text-solar-dark-blue transition-colors duration-200">Forgot Password?</a>
+                            <label for="password" class="form-label text-gray-700">Password</label>
+                            <a href="#" class="text-sm text-solar-green hover:text-solar-green-dark transition-colors duration-200">Forgot Password?</a>
                         </div>
                         <div class="relative">
                             <div class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
                                 <i class="fas fa-lock text-gray-400"></i>
                             </div>
-                            <input type="password" id="password" name="password" class="form-input pl-10 w-full" placeholder="Enter your password" required>
+                            <input type="password" id="password" name="password" class="border border-gray-300 focus:ring-2 focus:ring-solar-green focus:border-solar-green rounded-md pl-10 w-full p-2.5" placeholder="Enter your password" required>
                             <div id="password-error" class="text-red-500 text-sm mt-1 hidden"></div>
                         </div>
                     </div>
                     
                     <div class="flex items-center mb-6">
-                        <input type="checkbox" id="remember" name="remember" class="text-solar-blue focus:ring-solar-blue rounded">
+                        <input type="checkbox" id="remember" name="remember" class="text-solar-green focus:ring-solar-green rounded">
                         <label for="remember" class="ml-2 text-gray-600">Remember me</label>
                     </div>
                     
-                    <button type="submit" class="w-full bg-solar-blue hover:bg-solar-dark-blue text-white font-bold py-3 px-4 rounded-md transition-colors duration-200 flex items-center justify-center">
+                    <button type="submit" class="w-full bg-solar-green hover:bg-solar-green-dark text-white font-bold py-3 px-4 rounded-md transition-colors duration-200 flex items-center justify-center transform hover:scale-105">
                         <i class="fas fa-sign-in-alt mr-2"></i>
                         Login
                     </button>
@@ -51,7 +51,7 @@
                 <div class="mt-6 text-center">
                     <p class="text-gray-600">
                         Don't have an account?
-                        <a href="{{ url_for('register') }}" class="text-solar-blue hover:text-solar-dark-blue transition-colors duration-200 font-semibold">
+                        <a href="{{ url_for('register') }}" class="text-solar-green hover:text-solar-green-dark transition-colors duration-200 font-semibold">
                             Register Now
                         </a>
                     </p>

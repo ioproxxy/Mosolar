@@ -1,12 +1,12 @@
-<header class="bg-solar-black text-white shadow-md sticky top-0 z-50">
+<header class="bg-solar-green-dark text-white shadow-md sticky top-0 z-50">
     <div class="container mx-auto px-4">
         <div class="flex items-center justify-between py-3">
             <!-- Logo and Brand -->
             <a href="{{ url_for('index') }}" class="flex items-center">
-                <img src="{{ url_for('static', filename='images/mosolar-logo.jpg') }}" alt="MoSolar Technologies Logo" class="h-12 mr-3">
+                <img src="{{ url_for('static', filename='images/mosolar-logo.jpg') }}" alt="MoSolar Technologies Logo" class="h-12 mr-3 rounded-full">
                 <div>
-                    <h1 class="text-xl font-bold text-solar-yellow">MoSolar Technologies</h1>
-                    <p class="text-xs text-gray-300 italic">We brighten your world one panel at a time</p>
+                    <h1 class="text-xl font-bold text-solar-orange">MoSolar Technologies</h1>
+                    <p class="text-xs text-black italic">We brighten your world one panel at a time</p>
                 </div>
             </a>
             
@@ -17,52 +17,57 @@
             
             <!-- Desktop Navigation -->
             <nav class="hidden md:flex items-center space-x-6">
-                <a href="{{ url_for('index') }}" class="text-white hover:text-solar-yellow transition-colors duration-300">Home</a>
-                <a href="{{ url_for('products') }}" class="text-white hover:text-solar-yellow transition-colors duration-300">Products</a>
+                <a href="{{ url_for('index') }}" class="text-white hover:text-solar-orange transition-colors duration-300 hover:scale-105 transform">Home</a>
+                <a href="{{ url_for('products') }}" class="text-white hover:text-solar-orange transition-colors duration-300 hover:scale-105 transform">Products</a>
                 <div class="relative group">
-                    <button class="text-white hover:text-solar-yellow transition-colors duration-300 flex items-center">
+                    <button class="text-white hover:text-solar-orange transition-colors duration-300 hover:scale-105 transform flex items-center">
                         Categories
                         <i class="fas fa-chevron-down ml-1 text-xs"></i>
                     </button>
                     <div class="absolute left-0 mt-2 w-48 bg-white shadow-lg rounded-lg py-2 z-50 hidden group-hover:block">
                         {% for category in categories %}
-                        <a href="{{ url_for('products', category=category.slug) }}" class="block px-4 py-2 text-gray-800 hover:bg-solar-yellow hover:text-white transition-colors duration-300">
+                        <a href="{{ url_for('products', category=category.slug) }}" class="block px-4 py-2 text-gray-800 hover:bg-solar-green hover:text-white transition-colors duration-300">
                             {{ category.name }}
                         </a>
                         {% endfor %}
                     </div>
                 </div>
-                <a href="{{ url_for('about') }}" class="text-white hover:text-solar-yellow transition-colors duration-300">About</a>
-                <a href="{{ url_for('contact') }}" class="text-white hover:text-solar-yellow transition-colors duration-300">Contact</a>
+                <a href="{{ url_for('about') }}" class="text-white hover:text-solar-orange transition-colors duration-300 hover:scale-105 transform">About</a>
+                <a href="{{ url_for('contact') }}" class="text-white hover:text-solar-orange transition-colors duration-300 hover:scale-105 transform">Contact</a>
             </nav>
             
             <!-- User and Cart -->
             <div class="hidden md:flex items-center space-x-4">
                 <div class="relative group">
-                    <button class="text-white hover:text-solar-yellow transition-colors duration-300">
+                    <button class="text-white hover:text-solar-orange transition-colors duration-300 hover:scale-105 transform">
                         <i class="fas fa-user"></i>
                     </button>
                     <div class="absolute right-0 mt-2 w-48 bg-white shadow-lg rounded-lg py-2 z-50 hidden group-hover:block">
                         {% if current_user.is_authenticated %}
-                        <a href="{{ url_for('profile') }}" class="block px-4 py-2 text-gray-800 hover:bg-solar-yellow hover:text-white transition-colors duration-300">
+                        <a href="{{ url_for('profile') }}" class="block px-4 py-2 text-gray-800 hover:bg-solar-green hover:text-white transition-colors duration-300">
                             <i class="fas fa-user-circle mr-2"></i> My Profile
                         </a>
-                        <a href="{{ url_for('logout') }}" class="block px-4 py-2 text-gray-800 hover:bg-solar-yellow hover:text-white transition-colors duration-300">
+                        {% if current_user.username == 'admin' %}
+                        <a href="{{ url_for('inventory') }}" class="block px-4 py-2 text-gray-800 hover:bg-solar-green hover:text-white transition-colors duration-300">
+                            <i class="fas fa-boxes mr-2"></i> Manage Inventory
+                        </a>
+                        {% endif %}
+                        <a href="{{ url_for('logout') }}" class="block px-4 py-2 text-gray-800 hover:bg-solar-green hover:text-white transition-colors duration-300">
                             <i class="fas fa-sign-out-alt mr-2"></i> Logout
                         </a>
                         {% else %}
-                        <a href="{{ url_for('login') }}" class="block px-4 py-2 text-gray-800 hover:bg-solar-yellow hover:text-white transition-colors duration-300">
+                        <a href="{{ url_for('login') }}" class="block px-4 py-2 text-gray-800 hover:bg-solar-green hover:text-white transition-colors duration-300">
                             <i class="fas fa-sign-in-alt mr-2"></i> Login
                         </a>
-                        <a href="{{ url_for('register') }}" class="block px-4 py-2 text-gray-800 hover:bg-solar-yellow hover:text-white transition-colors duration-300">
+                        <a href="{{ url_for('register') }}" class="block px-4 py-2 text-gray-800 hover:bg-solar-green hover:text-white transition-colors duration-300">
                             <i class="fas fa-user-plus mr-2"></i> Register
                         </a>
                         {% endif %}
                     </div>
                 </div>
-                <a href="{{ url_for('cart') }}" class="text-white hover:text-solar-yellow transition-colors duration-300 relative">
+                <a href="{{ url_for('cart') }}" class="text-white hover:text-solar-orange transition-colors duration-300 hover:scale-105 transform relative">
                     <i class="fas fa-shopping-cart"></i>
-                    <span id="cart-count" class="absolute -top-2 -right-2 bg-solar-yellow text-solar-black rounded-full text-xs w-5 h-5 flex items-center justify-center">
+                    <span id="cart-count" class="absolute -top-2 -right-2 bg-solar-orange text-white rounded-full text-xs w-5 h-5 flex items-center justify-center">
                         {% if current_user.is_authenticated and current_user.cart %}
                             {{ current_user.cart.items|length }}
                         {% else %}
@@ -76,46 +81,51 @@
         <!-- Mobile Navigation Menu -->
         <div id="mobile-menu" class="md:hidden hidden pb-4">
             <nav class="flex flex-col space-y-3">
-                <a href="{{ url_for('index') }}" class="text-white hover:text-solar-yellow transition-colors duration-300">Home</a>
-                <a href="{{ url_for('products') }}" class="text-white hover:text-solar-yellow transition-colors duration-300">Products</a>
+                <a href="{{ url_for('index') }}" class="text-white hover:text-solar-orange transition-colors duration-300">Home</a>
+                <a href="{{ url_for('products') }}" class="text-white hover:text-solar-orange transition-colors duration-300">Products</a>
                 <div class="relative" id="mobile-categories">
-                    <button class="text-white hover:text-solar-yellow transition-colors duration-300 flex items-center justify-between w-full">
+                    <button class="text-white hover:text-solar-orange transition-colors duration-300 flex items-center justify-between w-full">
                         Categories
                         <i class="fas fa-chevron-down text-xs"></i>
                     </button>
-                    <div class="hidden mt-2 ml-4 border-l-2 border-solar-yellow pl-4 space-y-2">
+                    <div class="hidden mt-2 ml-4 border-l-2 border-solar-orange pl-4 space-y-2">
                         {% for category in categories %}
-                        <a href="{{ url_for('products', category=category.slug) }}" class="block text-gray-300 hover:text-solar-yellow transition-colors duration-300">
+                        <a href="{{ url_for('products', category=category.slug) }}" class="block text-gray-300 hover:text-solar-orange transition-colors duration-300">
                             {{ category.name }}
                         </a>
                         {% endfor %}
                     </div>
                 </div>
-                <a href="{{ url_for('about') }}" class="text-white hover:text-solar-yellow transition-colors duration-300">About</a>
-                <a href="{{ url_for('contact') }}" class="text-white hover:text-solar-yellow transition-colors duration-300">Contact</a>
+                <a href="{{ url_for('about') }}" class="text-white hover:text-solar-orange transition-colors duration-300">About</a>
+                <a href="{{ url_for('contact') }}" class="text-white hover:text-solar-orange transition-colors duration-300">Contact</a>
                 
                 <!-- User Options -->
                 <div class="pt-4 border-t border-gray-700">
                     {% if current_user.is_authenticated %}
-                    <a href="{{ url_for('profile') }}" class="flex items-center text-white hover:text-solar-yellow transition-colors duration-300 mb-2">
+                    <a href="{{ url_for('profile') }}" class="flex items-center text-white hover:text-solar-orange transition-colors duration-300 mb-2">
                         <i class="fas fa-user-circle mr-2"></i> My Profile
                     </a>
-                    <a href="{{ url_for('logout') }}" class="flex items-center text-white hover:text-solar-yellow transition-colors duration-300">
+                    {% if current_user.username == 'admin' %}
+                    <a href="{{ url_for('inventory') }}" class="flex items-center text-white hover:text-solar-orange transition-colors duration-300 mb-2">
+                        <i class="fas fa-boxes mr-2"></i> Manage Inventory
+                    </a>
+                    {% endif %}
+                    <a href="{{ url_for('logout') }}" class="flex items-center text-white hover:text-solar-orange transition-colors duration-300">
                         <i class="fas fa-sign-out-alt mr-2"></i> Logout
                     </a>
                     {% else %}
-                    <a href="{{ url_for('login') }}" class="flex items-center text-white hover:text-solar-yellow transition-colors duration-300 mb-2">
+                    <a href="{{ url_for('login') }}" class="flex items-center text-white hover:text-solar-orange transition-colors duration-300 mb-2">
                         <i class="fas fa-sign-in-alt mr-2"></i> Login
                     </a>
-                    <a href="{{ url_for('register') }}" class="flex items-center text-white hover:text-solar-yellow transition-colors duration-300">
+                    <a href="{{ url_for('register') }}" class="flex items-center text-white hover:text-solar-orange transition-colors duration-300">
                         <i class="fas fa-user-plus mr-2"></i> Register
                     </a>
                     {% endif %}
                     
                     <!-- Cart -->
-                    <a href="{{ url_for('cart') }}" class="flex items-center text-white hover:text-solar-yellow transition-colors duration-300 mt-4">
+                    <a href="{{ url_for('cart') }}" class="flex items-center text-white hover:text-solar-orange transition-colors duration-300 mt-4">
                         <i class="fas fa-shopping-cart mr-2"></i> Cart
-                        <span class="ml-1 bg-solar-yellow text-solar-black rounded-full text-xs px-2">
+                        <span class="ml-1 bg-solar-orange text-white rounded-full text-xs px-2">
                             {% if current_user.is_authenticated and current_user.cart %}
                                 {{ current_user.cart.items|length }}
                             {% else %}

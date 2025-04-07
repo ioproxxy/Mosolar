@@ -772,3 +772,170 @@ def register_routes(app):
     # Initialize payment methods on startup
     with app.app_context():
         initialize_payment_methods()
+    @app.route('/inventory')
+    @login_required
+    def inventory():
+        """
+        Display inventory management page (admin only)
+        """
+        # Check if user is admin
+        if current_user.username != 'admin':
+            flash('Access denied. Admin privileges required.', 'danger')
+            return redirect(url_for('index'))
+            
+        # Get all products with pagination
+        page = request.args.get('page', 1, type=int)
+        per_page = 10
+        products = Product.query.paginate(page=page, per_page=per_page, error_out=False)
+        
+        # Get all categories for filtering
+        categories = Category.query.all()
+        
+        return render_template('inventory.html', products=products.items, categories=categories)
+        
+    @app.route('/inventory/product', methods=['POST'])
+    @login_required
+    def add_product():
+        """
+        Add a new product or update an existing one
+        """
+        # Check if user is admin
+        if current_user.username != 'admin':
+            return jsonify({'success': False, 'message': 'Access denied. Admin privileges required.'}), 403
+            
+        # Get form data
+        product_id = request.form.get('product_id')
+        name = request.form.get('name')
+        category_id = request.form.get('category_id')
+        price = request.form.get('price')
+        stock = request.form.get('stock')
+        description = request.form.get('description')
+        image_url = request.form.get('image_url')
+        slug = request.form.get('slug')
+        featured = 'featured' in request.form
+        
+        # Validate data
+        if not name or not category_id or not price or not slug:
+            return jsonify({'success': False, 'message': 'Required fields are missing'}), 400
+            
+        # Check if category exists
+        category = Category.query.get(category_id)
+        if not category:
+            return jsonify({'success': False, 'message': 'Invalid category'}), 400
+            
+        # Check if slug is unique (unless updating)
+        existing_product = Product.query.filter_by(slug=slug).first()
+        if existing_product and (not product_id or int(product_id) != existing_product.id):
+            return jsonify({'success': False, 'message': 'Slug already exists. Please choose a different one.'}), 400
+            
+        if product_id:  # Update existing product
+            product = Product.query.get(product_id)
+            if not product:
+                return jsonify({'success': False, 'message': 'Product not found'}), 404
+                
+            product.name = name
+            product.category_id = category_id
+            product.price = price
+            product.description = description
+            product.image_url = image_url
+            product.slug = slug
+            product.featured = featured
+            product.updated_at = datetime.utcnow()
+            
+            # Only update stock if it's different
+            if int(stock) != product.stock:
+                product.stock = stock
+                
+            db.session.commit()
+            message = 'Product updated successfully'
+        else:  # Add new product
+            product = Product(
+                name=name,
+                category_id=category_id,
+                price=price,
+                stock=stock,
+                description=description,
+                image_url=image_url,
+                slug=slug,
+                featured=featured
+            )
+            
+            db.session.add(product)
+            db.session.commit()
+            message = 'Product added successfully'
+            
+        return jsonify({'success': True, 'message': message, 'product_id': product.id})
+    
+    @app.route('/inventory/product/<int:product_id>', methods=['DELETE'])
+    @login_required
+    def delete_product(product_id):
+        """
+        Delete a product
+        """
+        # Check if user is admin
+        if current_user.username != 'admin':
+            return jsonify({'success': False, 'message': 'Access denied. Admin privileges required.'}), 403
+            
+        product = Product.query.get_or_404(product_id)
+        
+        # Check if product is in any orders
+        order_items = OrderItem.query.filter_by(product_id=product_id).first()
+        if order_items:
+            # Don't allow deletion if product is in orders
+            return jsonify({'success': False, 'message': 'Cannot delete product that has been ordered. Consider marking it as out of stock instead.'}), 400
+            
+        # Remove from any carts
+        cart_items = CartItem.query.filter_by(product_id=product_id).all()
+        for item in cart_items:
+            db.session.delete(item)
+            
+        # Delete reviews
+        reviews = Review.query.filter_by(product_id=product_id).all()
+        for review in reviews:
+            db.session.delete(review)
+            
+        db.session.delete(product)
+        db.session.commit()
+        
+        return jsonify({'success': True, 'message': 'Product deleted successfully'})
+        
+    @app.route('/inventory/stock', methods=['POST'])
+    @login_required
+    def update_stock():
+        """
+        Update product stock
+        """
+        # Check if user is admin
+        if current_user.username != 'admin':
+            return jsonify({'success': False, 'message': 'Access denied. Admin privileges required.'}), 403
+            
+        # Get form data
+        product_id = request.form.get('product_id')
+        action = request.form.get('action')
+        quantity = request.form.get('quantity', type=int)
+        note = request.form.get('note', '')
+        
+        # Validate data
+        if not product_id or not action or quantity is None:
+            return jsonify({'success': False, 'message': 'Required fields are missing'}), 400
+            
+        product = Product.query.get_or_404(product_id)
+        
+        # Update stock based on action
+        if action == 'add':
+            product.stock += quantity
+        elif action == 'remove':
+            product.stock = max(0, product.stock - quantity)
+        elif action == 'set':
+            product.stock = max(0, quantity)
+        else:
+            return jsonify({'success': False, 'message': 'Invalid action'}), 400
+            
+        product.updated_at = datetime.utcnow()
+        db.session.commit()
+        
+        return jsonify({
+            'success': True, 
+            'message': 'Stock updated successfully',
+            'new_stock': product.stock
+        })
