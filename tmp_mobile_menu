@@ -1,0 +1,38 @@
+                <a href="{{ url_for('index') }}" class="py-2 px-3 text-solar-black hover:bg-gray-100 rounded-md">Home</a>
+                
+                <!-- Mobile Products Menu -->
+                <div class="py-2 px-3">
+                    <button id="mobile-products-toggle" class="flex justify-between items-center w-full text-solar-black hover:bg-gray-100 rounded-md px-0">
+                        <span>Products</span>
+                        <i class="fas fa-chevron-down"></i>
+                    </button>
+                    <div id="mobile-products-menu" class="hidden mt-2 pl-4 border-l-2 border-solar-green space-y-2">
+                        <a href="{{ url_for('products') }}" class="block py-2 text-solar-black hover:text-solar-green">
+                            <i class="fas fa-solar-panel mr-2"></i> All Products
+                        </a>
+                        <a href="{{ url_for('products', category='solar-panels') }}" class="block py-2 text-solar-black hover:text-solar-green">
+                            <i class="fas fa-solar-panel mr-2"></i> Solar Panels
+                        </a>
+                        <a href="{{ url_for('products', category='batteries') }}" class="block py-2 text-solar-black hover:text-solar-green">
+                            <i class="fas fa-car-battery mr-2"></i> Batteries
+                        </a>
+                        <a href="{{ url_for('products', category='inverters') }}" class="block py-2 text-solar-black hover:text-solar-green">
+                            <i class="fas fa-plug mr-2"></i> Inverters
+                        </a>
+                        <a href="{{ url_for('products', category='solar-water-heaters') }}" class="block py-2 text-solar-black hover:text-solar-green">
+                            <i class="fas fa-hot-tub mr-2"></i> Solar Water Heaters
+                        </a>
+                        <a href="{{ url_for('products', category='cctv') }}" class="block py-2 text-solar-black hover:text-solar-green">
+                            <i class="fas fa-video mr-2"></i> CCTV
+                        </a>
+                        <a href="{{ url_for('products', category='electronics') }}" class="block py-2 text-solar-black hover:text-solar-green">
+                            <i class="fas fa-microchip mr-2"></i> Electronics
+                        </a>
+                        <a href="{{ url_for('products', category='electricals') }}" class="block py-2 text-solar-black hover:text-solar-green">
+                            <i class="fas fa-bolt mr-2"></i> Electricals
+                        </a>
+                    </div>
+                </div>
+                
+                <a href="{{ url_for('about') }}" class="py-2 px-3 text-solar-black hover:bg-gray-100 rounded-md">About</a>
+                <a href="{{ url_for('contact') }}" class="py-2 px-3 text-solar-black hover:bg-gray-100 rounded-md">Contact</a>
