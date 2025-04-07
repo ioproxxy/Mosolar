@@ -1165,6 +1165,44 @@ def register_routes(app):
                 'error': str(e)
             })
 
+    @app.route('/test-mpesa', methods=['GET'])
+    def test_mpesa():
+        """Test endpoint for Mpesa integration"""
+        try:
+            # Get M-Pesa credentials from environment
+            business_shortcode = os.getenv("MPESA_BUSINESS_SHORTCODE")
+            consumer_key = os.getenv("MPESA_CONSUMER_KEY")
+            consumer_secret = os.getenv("MPESA_CONSUMER_SECRET")
+            
+            if not all([business_shortcode, consumer_key, consumer_secret]):
+                return jsonify({
+                    'success': False,
+                    'error': 'Missing required M-Pesa credentials in environment variables'
+                })
+
+            mpesa = MPesa()
+            
+            # Test authentication
+            token = mpesa.get_auth_token()
+            
+            # Test STK push with sample data
+            result = mpesa.initiate_stk_push(
+                phone_number="254712345678",  # Test phone number
+                amount=1,  # Minimal amount for testing
+                order_id="TEST001"
+            )
+            
+            return jsonify({
+                'success': True,
+                'token': token,
+                'stk_push_result': result
+            })
+        except Exception as e:
+            return jsonify({
+                'success': False,
+                'error': str(e)
+            })
+
     @app.route('/mpesa/callback', methods=['POST'])
     def mpesa_callback():
         """Handle M-Pesa payment callback"""
