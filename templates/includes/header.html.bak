@@ -1,0 +1,136 @@
+<header class="bg-white border-b border-gray-200 shadow-sm">
+    <!-- Top Bar -->
+    <div class="bg-solar-green text-white py-2">
+        <div class="container mx-auto px-4 flex justify-between items-center">
+            <div class="flex items-center space-x-4">
+                <span class="flex items-center text-sm">
+                    <i class="fas fa-phone-alt mr-2"></i> 0727811269 | 0716550586
+                </span>
+                <span class="flex items-center text-sm">
+                    <i class="fas fa-envelope mr-2"></i> info@mo-solar-technologies.co.ke
+                </span>
+            </div>
+            <div class="hidden md:flex items-center space-x-4">
+                <a href="#" class="text-white hover:text-solar-orange-light transition-colors duration-200">
+                    <i class="fab fa-facebook-f"></i>
+                </a>
+                <a href="#" class="text-white hover:text-solar-orange-light transition-colors duration-200">
+                    <i class="fab fa-twitter"></i>
+                </a>
+                <a href="#" class="text-white hover:text-solar-orange-light transition-colors duration-200">
+                    <i class="fab fa-instagram"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Main Navigation -->
+    <div class="container mx-auto px-4 py-4">
+        <div class="flex flex-wrap justify-between items-center">
+            <!-- Logo -->
+            <div class="flex items-center">
+                <a href="{{ url_for('index') }}" class="flex items-center">
+                    <img src="{{ url_for('static', filename='images/mo-solar-logo.jpg') }}" alt="Mo Solar Technologies Logo" class="h-14 mr-3 rounded">
+                    <div>
+                        <h1 class="text-2xl font-bold text-solar-green font-heading">Mo Solar Technologies</h1>
+                        <p class="text-sm text-solar-black font-medium">We brighten your world one panel at a time</p>
+                    </div>
+                </a>
+            </div>
+            
+            <!-- Mobile menu button -->
+            <button id="mobile-menu-toggle" class="md:hidden text-solar-black p-2 focus:outline-none">
+                <i class="fas fa-bars text-2xl"></i>
+            </button>
+            
+            <!-- Desktop Navigation -->
+            <nav class="hidden md:flex items-center space-x-6">
+                <a href="{{ url_for('index') }}" class="nav-item text-solar-black hover:text-solar-green font-medium">Home</a>
+                <a href="{{ url_for('products') }}" class="nav-item text-solar-black hover:text-solar-green font-medium">Products</a>
+                <a href="{{ url_for('about') }}" class="nav-item text-solar-black hover:text-solar-green font-medium">About</a>
+                <a href="{{ url_for('contact') }}" class="nav-item text-solar-black hover:text-solar-green font-medium">Contact</a>
+                
+                <!-- Shopping Cart -->
+                <a href="{{ url_for('cart') }}" class="flex items-center relative">
+                    <div class="bg-solar-green text-white p-2 rounded-full relative transition-all duration-300 hover:bg-solar-green-dark hover:shadow-md transform hover:-translate-y-1">
+                        <i class="fas fa-shopping-cart"></i>
+                        <span id="cart-count" class="absolute -top-2 -right-2 bg-solar-orange text-white text-xs font-semibold rounded-full h-5 w-5 flex items-center justify-center">0</span>
+                    </div>
+                </a>
+                
+                <!-- User Account -->
+                {% if current_user.is_authenticated %}
+                    <div class="relative group">
+                        <button class="flex items-center text-solar-black hover:text-solar-green focus:outline-none">
+                            <i class="fas fa-user-circle mr-1 text-lg"></i>
+                            <span class="font-medium">{{ current_user.email }}</span>
+                            <i class="fas fa-chevron-down ml-1 text-xs"></i>
+                        </button>
+                        <div class="absolute right-0 w-48 mt-2 bg-white rounded-md shadow-lg py-1 z-20 invisible group-hover:visible transition-all duration-300 opacity-0 group-hover:opacity-100 transform group-hover:translate-y-0 translate-y-2">
+                            {% if current_user.email == 'admin@mo-solar-technologies.co.ke' %}
+                                <a href="{{ url_for('inventory') }}" class="block px-4 py-2 text-sm text-solar-black hover:bg-gray-100">
+                                    <i class="fas fa-boxes mr-2"></i> Inventory
+                                </a>
+                            {% endif %}
+                            <a href="{{ url_for('profile') }}" class="block px-4 py-2 text-sm text-solar-black hover:bg-gray-100">
+                                <i class="fas fa-user mr-2"></i> My Profile
+                            </a>
+                            <a href="{{ url_for('logout') }}" class="block px-4 py-2 text-sm text-solar-black hover:bg-gray-100">
+                                <i class="fas fa-sign-out-alt mr-2"></i> Logout
+                            </a>
+                        </div>
+                    </div>
+                {% else %}
+                    <div class="flex items-center space-x-2">
+                        <a href="{{ url_for('login') }}" class="px-4 py-2 text-solar-black hover:text-solar-green font-medium">
+                            <i class="fas fa-sign-in-alt mr-1"></i> Login
+                        </a>
+                        <a href="{{ url_for('register') }}" class="btn-primary">
+                            <i class="fas fa-user-plus mr-1"></i> Register
+                        </a>
+                    </div>
+                {% endif %}
+            </nav>
+        </div>
+        
+        <!-- Mobile Navigation Menu -->
+        <div id="mobile-menu" class="md:hidden mt-4 hidden">
+            <nav class="flex flex-col space-y-3 pb-3">
+                <a href="{{ url_for('index') }}" class="py-2 px-3 text-solar-black hover:bg-gray-100 rounded-md">Home</a>
+                <a href="{{ url_for('products') }}" class="py-2 px-3 text-solar-black hover:bg-gray-100 rounded-md">Products</a>
+                <a href="{{ url_for('about') }}" class="py-2 px-3 text-solar-black hover:bg-gray-100 rounded-md">About</a>
+                <a href="{{ url_for('contact') }}" class="py-2 px-3 text-solar-black hover:bg-gray-100 rounded-md">Contact</a>
+                
+                <a href="{{ url_for('cart') }}" class="py-2 px-3 text-solar-black hover:bg-gray-100 rounded-md flex items-center">
+                    <i class="fas fa-shopping-cart mr-2"></i> 
+                    Cart <span id="mobile-cart-count" class="ml-2 bg-solar-orange text-white rounded-full px-2 py-1 text-xs">0</span>
+                </a>
+                
+                {% if current_user.is_authenticated %}
+                    {% if current_user.username == 'admin' %}
+                        <a href="{{ url_for('inventory') }}" class="py-2 px-3 text-solar-black hover:bg-gray-100 rounded-md">
+                            <i class="fas fa-boxes mr-2"></i> Inventory
+                        </a>
+                    {% endif %}
+                    <a href="{{ url_for('profile') }}" class="py-2 px-3 text-solar-black hover:bg-gray-100 rounded-md">
+                        <i class="fas fa-user mr-2"></i> My Profile
+                    </a>
+                    <a href="{{ url_for('logout') }}" class="py-2 px-3 text-solar-black hover:bg-gray-100 rounded-md">
+                        <i class="fas fa-sign-out-alt mr-2"></i> Logout
+                    </a>
+                {% else %}
+                    <div class="grid grid-cols-2 gap-2 mt-2">
+                        <a href="{{ url_for('login') }}" class="py-2 px-3 text-center bg-gray-100 text-solar-black rounded-md hover:bg-gray-200">
+                            <i class="fas fa-sign-in-alt mr-1"></i> Login
+                        </a>
+                        <a href="{{ url_for('register') }}" class="py-2 px-3 text-center bg-solar-green text-white rounded-md hover:bg-solar-green-dark">
+                            <i class="fas fa-user-plus mr-1"></i> Register
+                        </a>
+                    </div>
+                {% endif %}
+            </nav>
+        </div>
+    </div>
+</header>
+
+

@@ -125,21 +125,38 @@ def login():
                 
                 # Transfer items
                 for product_id, item in session['cart'].items():
-                    product_id = int(product_id)
-                    quantity = item.get('quantity', 1)
-                    
-                    # Check if product exists in user's cart
-                    cart_item = CartItem.query.filter_by(cart_id=cart.id, product_id=product_id).first()
-                    
-                    if cart_item:
-                        # Update quantity
-                        cart_item.quantity += quantity
-                    else:
-                        # Add new item
-                        cart_item = CartItem(cart_id=cart.id, product_id=product_id, quantity=quantity)
-                        db.session.add(cart_item)
-                    
-                db.session.commit()
+                    try:
+                        product_id = int(product_id)
+                        quantity = item.get('quantity', 1)
+                        
+                        # Verify the product exists in the database
+                        product = Product.query.get(product_id)
+                        if not product:
+                            continue  # Skip this item if product doesn't exist
+                        
+                        # Check if product exists in user's cart
+                        cart_item = CartItem.query.filter_by(cart_id=cart.id, product_id=product_id).first()
+                        
+                        if cart_item:
+                            # Update quantity
+                            cart_item.quantity += quantity
+                        else:
+                            # Add new item
+                            cart_item = CartItem(cart_id=cart.id, product_id=product_id, quantity=quantity)
+                            db.session.add(cart_item)
+                    except Exception as e:
+                        # Log the error but continue processing other items
+                        print(f"Error adding cart item: {e}")
+                        # Rollback the current transaction
+                        db.session.rollback()
+                
+                try:
+                    # Commit all valid cart items
+                    db.session.commit()
+                except Exception as e:
+                    # If there's an error during commit, rollback
+                    print(f"Error committing cart items: {e}")
+                    db.session.rollback()
                 
                 # Clear session cart
                 session.pop('cart', None)
@@ -389,8 +406,11 @@ def update_cart():
             
             # Get cart total
             cart = Cart.query.filter_by(user_id=current_user.id).first()
-            total = sum(float(Product.query.get(item.product_id).price) * item.quantity 
-                        for item in cart.items)
+            total = 0
+            for item in cart.items:
+                product = Product.query.get(item.product_id)
+                if product:
+                    total += float(product.price) * item.quantity
             
             return jsonify({
                 'success': True,
@@ -419,8 +439,11 @@ def update_cart():
                 subtotal = float(product.price) * quantity
                 
                 # Get cart total
-                total = sum(float(Product.query.get(int(pid)).price) * item.get('quantity', 1) 
-                            for pid, item in cart.items())
+                total = 0
+                for pid, item in cart.items():
+                    product = Product.query.get(int(pid))
+                    if product:
+                        total += float(product.price) * item.get('quantity', 1)
                 
                 return jsonify({
                     'success': True,
@@ -783,7 +806,12 @@ def cart_count():
     else:
         # Get cart from session for non-authenticated user
         cart_data = session.get('cart', {})
-        count = sum(item.get('quantity', 0) for item in cart_data.values())
+        count = 0
+        for product_id, item in cart_data.items():
+            # Verify product exists
+            product = Product.query.get(int(product_id))
+            if product:
+                count += item.get('quantity', 0)
     
     return jsonify({'count': count})
 
@@ -989,7 +1017,7 @@ def inventory():
     Display inventory management page (admin only)
     """
     # Check if user is admin
-    if current_user.username != 'admin':
+    if current_user.email != 'admin@mo-solar-technologies.co.ke':
         flash('Access denied. Admin privileges required.', 'danger')
         return redirect(url_for('index'))
         
@@ -1011,7 +1039,7 @@ def add_product():
     Add a new product or update an existing one
     """
     # Check if user is admin
-    if current_user.username != 'admin':
+    if current_user.email != 'admin@mo-solar-technologies.co.ke':
         return jsonify({'success': False, 'message': 'Access denied. Admin privileges required.'}), 403
         
     # Get form data
@@ -1085,7 +1113,7 @@ def delete_product(product_id):
     Delete a product
     """
     # Check if user is admin
-    if current_user.username != 'admin':
+    if current_user.email != 'admin@mo-solar-technologies.co.ke':
         return jsonify({'success': False, 'message': 'Access denied. Admin privileges required.'}), 403
         
     product = Product.query.get_or_404(product_id)
@@ -1119,7 +1147,7 @@ def update_stock():
     Update product stock
     """
     # Check if user is admin
-    if current_user.username != 'admin':
+    if current_user.email != 'admin@mo-solar-technologies.co.ke':
         return jsonify({'success': False, 'message': 'Access denied. Admin privileges required.'}), 403
         
     # Get form data

@@ -63,11 +63,11 @@
                     <div class="relative group">
                         <button class="flex items-center text-solar-black hover:text-solar-green focus:outline-none">
                             <i class="fas fa-user-circle mr-1 text-lg"></i>
-                            <span class="font-medium">{{ current_user.username }}</span>
+                            <span class="font-medium">{{ current_user.email }}</span>
                             <i class="fas fa-chevron-down ml-1 text-xs"></i>
                         </button>
                         <div class="absolute right-0 w-48 mt-2 bg-white rounded-md shadow-lg py-1 z-20 invisible group-hover:visible transition-all duration-300 opacity-0 group-hover:opacity-100 transform group-hover:translate-y-0 translate-y-2">
-                            {% if current_user.username == 'admin' %}
+                            {% if current_user.email == 'admin@mo-solar-technologies.co.ke' %}
                                 <a href="{{ url_for('inventory') }}" class="block px-4 py-2 text-sm text-solar-black hover:bg-gray-100">
                                     <i class="fas fa-boxes mr-2"></i> Inventory
                                 </a>
@@ -107,7 +107,7 @@
                 </a>
                 
                 {% if current_user.is_authenticated %}
-                    {% if current_user.username == 'admin' %}
+                    {% if current_user.email == 'admin@mo-solar-technologies.co.ke' %}
                         <a href="{{ url_for('inventory') }}" class="py-2 px-3 text-solar-black hover:bg-gray-100 rounded-md">
                             <i class="fas fa-boxes mr-2"></i> Inventory
                         </a>
