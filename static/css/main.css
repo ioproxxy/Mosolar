@@ -1,87 +1,147 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+/* Main Styles for MoSolar Technologies */
 
-/* Custom styles on top of Tailwind */
-
-/* Solar theme colors - Black, Yellow, Purple */
-:root {
-    --solar-black: #121212;
-    --solar-yellow: #FFC107;
-    --solar-purple: #9C27B0;
-    --solar-purple-light: #CE93D8;
-    --solar-purple-dark: #6A1B9A;
-    --solar-gray: #f0f4f8;
-}
-
-/* Apply solar theme */
-.bg-solar-black {
-    background-color: var(--solar-black);
-}
-
-.bg-solar-yellow {
-    background-color: var(--solar-yellow);
-}
-
-.bg-solar-purple {
-    background-color: var(--solar-purple);
-}
-
-.bg-solar-purple-light {
-    background-color: var(--solar-purple-light);
-}
-
-.bg-solar-purple-dark {
-    background-color: var(--solar-purple-dark);
-}
-
-.bg-solar-gray {
-    background-color: var(--solar-gray);
-}
-
-.text-solar-black {
-    color: var(--solar-black);
-}
-
-.text-solar-yellow {
-    color: var(--solar-yellow);
-}
-
-.text-solar-purple {
-    color: var(--solar-purple);
-}
-
-.text-solar-purple-light {
-    color: var(--solar-purple-light);
-}
-
-.text-solar-purple-dark {
-    color: var(--solar-purple-dark);
-}
-
-/* Enhanced Button Styles */
+/* Button Styles */
 .btn-solar-primary {
-    @apply bg-solar-purple text-white font-medium py-2 px-4 rounded-lg shadow-md transition-all duration-300 hover:bg-solar-purple-dark hover:shadow-lg transform hover:-translate-y-1;
+    @apply bg-solar-purple text-white hover:bg-solar-purple-dark font-bold py-2 px-6 rounded-lg transition-all duration-300 flex items-center justify-center transform hover:-translate-y-1;
 }
 
 .btn-solar-secondary {
-    @apply bg-solar-yellow text-solar-black font-medium py-2 px-4 rounded-lg shadow-md transition-all duration-300 hover:bg-yellow-600 hover:text-white hover:shadow-lg transform hover:-translate-y-1;
+    @apply bg-solar-yellow text-solar-black hover:bg-yellow-500 font-bold py-2 px-6 rounded-lg transition-all duration-300 flex items-center justify-center transform hover:-translate-y-1;
 }
 
 .btn-solar-outline {
-    @apply border-2 border-solar-purple text-solar-purple font-medium py-2 px-4 rounded-lg transition-all duration-300 hover:bg-solar-purple hover:text-white transform hover:-translate-y-1;
+    @apply bg-transparent border-2 border-solar-yellow text-solar-yellow hover:bg-solar-yellow hover:text-solar-black font-bold py-2 px-6 rounded-lg transition-all duration-300 flex items-center justify-center transform hover:-translate-y-1;
 }
 
-/* Card hover effects */
-.solar-card {
-    @apply bg-white rounded-lg shadow-md overflow-hidden transition-all duration-300 hover:shadow-xl transform hover:-translate-y-2;
+/* Product Card */
+.product-card {
+    @apply bg-white rounded-lg shadow-md overflow-hidden transform transition-all duration-300 hover:-translate-y-2 hover:shadow-xl;
 }
 
-/* Product hover effects */
-.product-card:hover .product-image {
-    @apply scale-105;
+.product-card-image {
+    @apply h-64 bg-gray-200 overflow-hidden;
 }
 
-.product-card .product-image {
-    @apply transition-transform duration-500;
+.product-card-image img {
+    @apply w-full h-full object-cover transition-transform duration-500 transform hover:scale-110;
+}
+
+.product-card-content {
+    @apply p-4;
+}
+
+.product-card-title {
+    @apply text-lg font-bold text-solar-black hover:text-solar-purple transition-colors duration-300;
+}
+
+.product-card-price {
+    @apply text-lg font-bold text-solar-purple mt-2;
+}
+
+.product-card-rating {
+    @apply flex items-center text-solar-yellow mb-2;
+}
+
+/* Form Styles */
+.form-input {
+    @apply w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-solar-purple focus:border-transparent;
+}
+
+.form-label {
+    @apply block text-gray-700 font-semibold mb-2;
+}
+
+.form-group {
+    @apply mb-4;
+}
+
+.form-error {
+    @apply text-red-500 text-sm mt-1;
+}
+
+/* Table Styles */
+.table-solar {
+    @apply w-full bg-white shadow-md rounded-lg overflow-hidden;
+}
+
+.table-solar thead {
+    @apply bg-solar-purple text-white;
+}
+
+.table-solar th {
+    @apply text-left py-3 px-4 font-semibold;
+}
+
+.table-solar tbody tr {
+    @apply border-b border-gray-200 hover:bg-gray-50 transition-colors duration-200;
+}
+
+.table-solar td {
+    @apply py-3 px-4;
+}
+
+/* Badge Styles */
+.badge {
+    @apply px-2 py-1 rounded-full text-xs font-semibold;
+}
+
+.badge-success {
+    @apply bg-green-100 text-green-800;
+}
+
+.badge-warning {
+    @apply bg-yellow-100 text-yellow-800;
+}
+
+.badge-danger {
+    @apply bg-red-100 text-red-800;
+}
+
+.badge-info {
+    @apply bg-blue-100 text-blue-800;
+}
+
+/* Progress Bar */
+.progress-container {
+    @apply w-full bg-gray-200 rounded-full h-2.5 overflow-hidden;
+}
+
+.progress-bar {
+    @apply h-2.5 rounded-full;
+}
+
+/* Custom animations */
+@keyframes pulse-solar {
+    0%, 100% {
+        opacity: 1;
+    }
+    50% {
+        opacity: 0.6;
+    }
+}
+
+.animate-pulse-solar {
+    animation: pulse-solar 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+/* Responsive utilities */
+@media (max-width: 768px) {
+    .mobile-hide {
+        display: none;
+    }
+}
+
+/* Line clamp for product descriptions */
+.line-clamp-2 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.line-clamp-3 {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
 }

@@ -1,8 +1,8 @@
 from datetime import datetime
-from app import db
-from flask_login import UserMixin
 from werkzeug.security import generate_password_hash, check_password_hash
-
+from flask_login import UserMixin
+from app import db
+from decimal import Decimal
 
 class User(UserMixin, db.Model):
     __tablename__ = 'users'
@@ -21,7 +21,6 @@ class User(UserMixin, db.Model):
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     
-    # Relationships
     orders = db.relationship('Order', backref='user', lazy=True)
     cart = db.relationship('Cart', backref='user', uselist=False, lazy=True, cascade="all, delete-orphan")
     reviews = db.relationship('Review', backref='user', lazy=True)
@@ -35,7 +34,6 @@ class User(UserMixin, db.Model):
     def __repr__(self):
         return f'<User {self.username}>'
 
-
 class Category(db.Model):
     __tablename__ = 'categories'
     
@@ -44,12 +42,10 @@ class Category(db.Model):
     description = db.Column(db.Text, nullable=True)
     slug = db.Column(db.String(64), unique=True, nullable=False)
     
-    # Relationships
     products = db.relationship('Product', backref='category', lazy=True)
     
     def __repr__(self):
         return f'<Category {self.name}>'
-
 
 class Product(db.Model):
     __tablename__ = 'products'
@@ -66,7 +62,6 @@ class Product(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     
-    # Relationships
     order_items = db.relationship('OrderItem', backref='product', lazy=True)
     cart_items = db.relationship('CartItem', backref='product', lazy=True)
     reviews = db.relationship('Review', backref='product', lazy=True)
@@ -74,12 +69,12 @@ class Product(db.Model):
     def __repr__(self):
         return f'<Product {self.name}>'
     
-    @property
     def average_rating(self):
         if not self.reviews:
             return 0
-        return sum(review.rating for review in self.reviews) / len(self.reviews)
-
+        
+        total = sum(review.rating for review in self.reviews)
+        return total / len(self.reviews)
 
 class Cart(db.Model):
     __tablename__ = 'carts'
@@ -89,16 +84,14 @@ class Cart(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     
-    # Relationships
     items = db.relationship('CartItem', backref='cart', lazy=True, cascade="all, delete-orphan")
     
     def __repr__(self):
-        return f'<Cart {self.id}>'
+        return f'<Cart {self.id} for User {self.user_id}>'
     
-    @property
     def total(self):
-        return sum(item.subtotal for item in self.items)
-
+        total = sum(item.subtotal() for item in self.items)
+        return total
 
 class CartItem(db.Model):
     __tablename__ = 'cart_items'
@@ -109,12 +102,10 @@ class CartItem(db.Model):
     quantity = db.Column(db.Integer, default=1, nullable=False)
     
     def __repr__(self):
-        return f'<CartItem {self.id}>'
+        return f'<CartItem {self.id} - {self.quantity} x Product {self.product_id}>'
     
-    @property
     def subtotal(self):
-        return self.product.price * self.quantity
-
+        return Decimal(self.product.price) * self.quantity
 
 class PaymentMethod(db.Model):
     __tablename__ = 'payment_methods'
@@ -124,12 +115,10 @@ class PaymentMethod(db.Model):
     code = db.Column(db.String(32), unique=True, nullable=False)
     is_active = db.Column(db.Boolean, default=True)
     
-    # Relationships
     orders = db.relationship('Order', backref='payment_method', lazy=True)
     
     def __repr__(self):
         return f'<PaymentMethod {self.name}>'
-
 
 class Order(db.Model):
     __tablename__ = 'orders'
@@ -149,12 +138,10 @@ class Order(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     
-    # Relationships
     items = db.relationship('OrderItem', backref='order', lazy=True, cascade="all, delete-orphan")
     
     def __repr__(self):
         return f'<Order {self.id}>'
-
 
 class OrderItem(db.Model):
     __tablename__ = 'order_items'
@@ -168,10 +155,8 @@ class OrderItem(db.Model):
     def __repr__(self):
         return f'<OrderItem {self.id}>'
     
-    @property
     def subtotal(self):
         return self.price * self.quantity
-
 
 class Review(db.Model):
     __tablename__ = 'reviews'
@@ -184,4 +169,4 @@ class Review(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     
     def __repr__(self):
-        return f'<Review {self.id}>'
+        return f'<Review {self.id} - {self.rating} stars>'

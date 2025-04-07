@@ -1,38 +1,18 @@
+import random
+import string
+import re
+from datetime import datetime
 import os
 import logging
-import requests
-import uuid
-import random
-import time
-import json
-from datetime import datetime
-from decimal import Decimal
-from flask import url_for, request
-from app import app
-from models import Order, OrderItem
 
+# Set up logging
 logger = logging.getLogger(__name__)
-
-# M-Pesa API configuration (For future Daraja API integration)
-MPESA_API_KEY = os.environ.get('MPESA_API_KEY', '')
-MPESA_API_SECRET = os.environ.get('MPESA_API_SECRET', '')
-MPESA_BUSINESS_SHORT_CODE = os.environ.get('MPESA_BUSINESS_SHORT_CODE', '174379')  # Lipa Na M-Pesa Online Shortcode
-MPESA_PASSKEY = os.environ.get('MPESA_PASSKEY', '')
-MPESA_CALLBACK_URL = os.environ.get('MPESA_CALLBACK_URL', 'https://example.com/mpesa/callback')
-MPESA_API_URL = os.environ.get('MPESA_API_URL', 'https://sandbox.safaricom.co.ke/mpesa/stkpush/v1/processrequest')
-
-# Airtel Money API configuration (For future API integration)
-AIRTEL_API_KEY = os.environ.get('AIRTEL_API_KEY', '')
-AIRTEL_API_SECRET = os.environ.get('AIRTEL_API_SECRET', '')
-AIRTEL_API_URL = os.environ.get('AIRTEL_API_URL', 'https://sandbox.airtel.africa/merchant/v1/payments')
-
-# Card payment configuration
-STRIPE_SECRET_KEY = os.environ.get('STRIPE_SECRET_KEY', '')
-USE_STRIPE = STRIPE_SECRET_KEY != ''
 
 def generate_transaction_id():
     """Generate a unique transaction ID"""
-    return f"TRX-{uuid.uuid4().hex[:8].upper()}-{int(time.time())}"
+    timestamp = datetime.now().strftime('%Y%m%d%H%M%S')
+    random_str = ''.join(random.choices(string.ascii_uppercase + string.digits, k=8))
+    return f"MOS-{timestamp}-{random_str}"
 
 def process_mpesa_payment(order, phone_number):
     """
@@ -49,53 +29,26 @@ def process_mpesa_payment(order, phone_number):
     """
     logger.info(f"Processing M-Pesa payment for order {order.id} with phone number {phone_number}")
     
-    try:
-        # Normalize phone number - remove leading zeros, spaces, plus signs
-        # Then ensure it has the Kenya country code prefix
-        phone = phone_number.strip().replace(' ', '')
-        if phone.startswith('+'):
-            phone = phone[1:]
-        if phone.startswith('0'):
-            phone = '254' + phone[1:]
-        if not phone.startswith('254'):
-            phone = '254' + phone
-            
-        # In a real implementation with Daraja API, we would:
-        # 1. Generate auth token
-        # 2. Create timestamp and password
-        # 3. Make an STK Push request to initiate payment
-        # 4. Process the callback from M-Pesa
-        
-        # For simulation, create a realistic transaction reference
-        time.sleep(1)  # Simulate network delay
-        transaction_id = f"{random.randint(100000, 999999)}{time.strftime('%y%m%d%H%M%S')}"
-        reference = f"MPESA{transaction_id}"
-        
-        # Simulate successful payment (randomly fail 10% of the time in development)
-        success = random.random() > 0.1  # 90% success rate for testing
-        
-        if success:
-            return {
-                'success': True,
-                'reference': reference,
-                'message': 'Payment processed successfully',
-                'transaction_date': time.strftime("%Y%m%d%H%M%S"),
-                'phone_number': phone
-            }
-        else:
-            return {
-                'success': False,
-                'message': 'Payment request failed. Please try again.',
-                'error_code': 'MPESA_REQ_FAILED'
-            }
-    except Exception as e:
-        logger.error(f"Error processing M-Pesa payment: {e}")
+    # Validate phone number (simple Kenya phone number validation)
+    if not phone_number.startswith('+254') and not phone_number.startswith('254') and not phone_number.startswith('07'):
         return {
             'success': False,
-            'message': f"Payment processing failed: {str(e)}",
-            'error_code': 'SYSTEM_ERROR'
+            'message': 'Invalid phone number format. Please use a valid Kenyan phone number.'
         }
-
+    
+    # If we have a Daraja API key, we would use it here
+    # For now, we're just simulating a successful payment
+    transaction_id = generate_transaction_id()
+    
+    # Simulate a successful payment response
+    return {
+        'success': True,
+        'message': 'Payment successful',
+        'transaction_id': transaction_id,
+        'amount': float(order.total_amount),
+        'phone_number': phone_number,
+        'timestamp': datetime.now().isoformat()
+    }
 
 def process_airtel_payment(order, phone_number):
     """
@@ -111,51 +64,25 @@ def process_airtel_payment(order, phone_number):
     """
     logger.info(f"Processing Airtel Money payment for order {order.id} with phone number {phone_number}")
     
-    try:
-        # Normalize phone number for Airtel format
-        phone = phone_number.strip().replace(' ', '')
-        if phone.startswith('+'):
-            phone = phone[1:]
-        if phone.startswith('0'):
-            phone = '254' + phone[1:]
-        if not phone.startswith('254'):
-            phone = '254' + phone
-        
-        # In a real implementation with Airtel Money API, we would:
-        # 1. Authenticate and get a token
-        # 2. Initiate a payment request
-        # 3. Check transaction status
-        
-        # For simulation, generate a realistic reference
-        time.sleep(1)  # Simulate network delay
-        transaction_id = f"{random.randint(100000, 999999)}{time.strftime('%y%m%d%H%M%S')}"
-        reference = f"AIRTEL{transaction_id}"
-        
-        # Simulate successful payment (randomly fail 10% of the time in development)
-        success = random.random() > 0.1  # 90% success rate for testing
-        
-        if success:
-            return {
-                'success': True,
-                'reference': reference,
-                'message': 'Payment processed successfully',
-                'transaction_date': time.strftime("%Y%m%d%H%M%S"),
-                'phone_number': phone
-            }
-        else:
-            return {
-                'success': False,
-                'message': 'Payment request failed. Please try again.',
-                'error_code': 'AIRTEL_REQ_FAILED'
-            }
-    except Exception as e:
-        logger.error(f"Error processing Airtel Money payment: {e}")
+    # Validate phone number (simple Kenya phone number validation)
+    if not phone_number.startswith('+254') and not phone_number.startswith('254') and not phone_number.startswith('07'):
         return {
             'success': False,
-            'message': f"Payment processing failed: {str(e)}",
-            'error_code': 'SYSTEM_ERROR'
+            'message': 'Invalid phone number format. Please use a valid Kenyan phone number.'
         }
-
+    
+    # For now, we're just simulating a successful payment
+    transaction_id = generate_transaction_id()
+    
+    # Simulate a successful payment response
+    return {
+        'success': True,
+        'message': 'Payment successful',
+        'transaction_id': transaction_id,
+        'amount': float(order.total_amount),
+        'phone_number': phone_number,
+        'timestamp': datetime.now().isoformat()
+    }
 
 def process_card_payment(order, card_data=None):
     """
@@ -172,62 +99,71 @@ def process_card_payment(order, card_data=None):
     """
     logger.info(f"Processing card payment for order {order.id}")
     
-    try:
-        if USE_STRIPE:
-            # This section would integrate with Stripe if the API key is provided
-            # For now, we'll just log that we would use Stripe
-            logger.info("Would use Stripe for processing, but using mock implementation")
+    # Check if we have a Stripe API key
+    stripe_key = os.environ.get('STRIPE_SECRET_KEY')
+    
+    if stripe_key:
+        # Use Stripe for payment processing
+        try:
+            import stripe
+            stripe.api_key = stripe_key
             
-            # Import stripe here to avoid issues if not installed
-            try:
-                import stripe
-                stripe.api_key = STRIPE_SECRET_KEY
-                
-                # In a real implementation, we would:
-                # 1. Create a payment intent or checkout session
-                # 2. Process the payment
-                # 3. Handle the webhook or response
-                
-                logger.info("Stripe is configured, but using mock implementation for demo")
-            except ImportError:
-                logger.warning("Stripe package not installed, using mock implementation")
-        
-        # Simulate processing delay
-        time.sleep(1.5)
-        
-        # Generate a mock transaction reference
-        reference = f"CARD-{generate_transaction_id()}"
-        
-        # For development, randomly fail 10% of the time
-        success = random.random() > 0.1  # 90% success rate
-        
-        # In production with real Stripe integration, use success = True
-        # success = True
-        
-        if success:
+            # Create a payment intent
+            intent = stripe.PaymentIntent.create(
+                amount=int(float(order.total_amount) * 100),  # Amount in cents
+                currency='kes',
+                payment_method_types=['card'],
+                description=f'Order #{order.id} - MoSolar Technologies',
+                metadata={'order_id': order.id}
+            )
+            
+            # In a real implementation, we would use Stripe's client-side SDK to confirm the payment
+            # For this demo, we'll simulate a successful payment
+            
             return {
                 'success': True,
-                'reference': reference,
-                'message': 'Card payment processed successfully',
-                'transaction_date': time.strftime("%Y%m%d%H%M%S"),
-                'card_last4': '4242' if card_data and 'card_number' in card_data else None
+                'message': 'Payment successful',
+                'transaction_id': intent.id,
+                'amount': float(order.total_amount),
+                'timestamp': datetime.now().isoformat()
             }
-        else:
+            
+        except ImportError:
+            logger.error("Stripe module not found, falling back to mock implementation")
+        except Exception as e:
+            logger.error(f"Error processing Stripe payment: {e}")
             return {
                 'success': False,
-                'message': 'Payment failed. Please check your card details and try again.',
-                'error_code': 'CARD_PAYMENT_FAILED'
+                'message': f'Payment processing error: {str(e)}'
             }
-    except Exception as e:
-        logger.error(f"Error processing card payment: {e}")
-        return {
-            'success': False,
-            'message': f"Payment processing failed: {str(e)}",
-            'error_code': 'SYSTEM_ERROR'
-        }
+    
+    # If no Stripe key or there was an error, fall back to mock implementation
+    transaction_id = generate_transaction_id()
+    
+    # Simulate card validation and payment
+    if card_data:
+        card_number = card_data.get('card_number', '').replace(' ', '')
+        expiry = card_data.get('card_expiry', '')
+        cvv = card_data.get('card_cvv', '')
+        card_holder = card_data.get('card_holder', '')
+        
+        is_valid, error = validate_card_details(card_number, expiry, cvv, card_holder)
+        
+        if not is_valid:
+            return {
+                'success': False,
+                'message': f'Invalid card details: {error}'
+            }
+    
+    # Simulate a successful payment
+    return {
+        'success': True,
+        'message': 'Payment successful',
+        'transaction_id': transaction_id,
+        'amount': float(order.total_amount),
+        'timestamp': datetime.now().isoformat()
+    }
 
-
-# Function to validate card details (for client-side validation)
 def validate_card_details(card_number, expiry, cvv, card_holder):
     """
     Validate card details for basic format checks.
@@ -245,39 +181,47 @@ def validate_card_details(card_number, expiry, cvv, card_holder):
     # Remove spaces from card number
     card_number = card_number.replace(' ', '')
     
-    # Check card number length and that it contains only digits
-    if not card_number.isdigit() or len(card_number) < 13 or len(card_number) > 19:
-        return False, "Invalid card number format"
+    # Check card number (simple check)
+    if not card_number.isdigit():
+        return False, "Card number should contain only digits"
+    
+    if len(card_number) < 13 or len(card_number) > 19:
+        return False, "Card number should be between 13 and 19 digits"
     
     # Check expiry date format (MM/YY)
-    if not expiry or len(expiry) != 5 or expiry[2] != '/':
-        return False, "Invalid expiry date format. Use MM/YY"
+    if not re.match(r'^\d{2}/\d{2}$', expiry):
+        return False, "Expiry date should be in MM/YY format"
     
-    month, year = expiry.split('/')
-    
+    # Parse expiry
     try:
+        month, year = expiry.split('/')
         month = int(month)
-        year = int('20' + year)  # Convert YY to YYYY
+        year = int('20' + year)  # Convert to 4-digit year
         
-        # Check that the month is valid (1-12)
-        if month < 1 or month > 12:
-            return False, "Invalid month"
-        
-        # Check that the expiry date is in the future
-        current_year = datetime.now().year
-        current_month = datetime.now().month
+        # Check if the card is expired
+        now = datetime.now()
+        current_year = now.year
+        current_month = now.month
         
         if year < current_year or (year == current_year and month < current_month):
             return False, "Card has expired"
-    except ValueError:
-        return False, "Invalid expiry date"
+        
+        # Check if month is valid
+        if month < 1 or month > 12:
+            return False, "Invalid month in expiry date"
+            
+    except Exception:
+        return False, "Invalid expiry date format"
     
-    # Check CVV (3-4 digits)
-    if not cvv.isdigit() or len(cvv) < 3 or len(cvv) > 4:
-        return False, "Invalid CVV"
+    # Check CVV
+    if not cvv.isdigit():
+        return False, "CVV should contain only digits"
     
-    # Check cardholder name (not empty)
+    if len(cvv) < 3 or len(cvv) > 4:
+        return False, "CVV should be 3 or 4 digits"
+    
+    # Check cardholder name
     if not card_holder or len(card_holder.strip()) < 3:
-        return False, "Invalid cardholder name"
+        return False, "Card holder name is required"
     
     return True, ""
