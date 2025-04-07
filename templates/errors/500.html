@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+
+{% block title %}Server Error - MoSolar Technologies{% endblock %}
+
+{% block content %}
+<section class="py-16">
+    <div class="container mx-auto px-4 text-center">
+        <div class="max-w-lg mx-auto">
+            <h1 class="text-9xl font-bold text-solar-orange mb-4 font-montserrat">500</h1>
+            <h2 class="text-3xl font-bold text-solar-black mb-4 font-montserrat">Server Error</h2>
+            <p class="text-solar-gray mb-8">Something went wrong on our server. Our technical team has been notified and is working to fix the issue.</p>
+            <div class="flex flex-col sm:flex-row justify-center gap-4">
+                <a href="{{ url_for('index') }}" class="px-6 py-3 rounded-full bg-solar-green text-white font-bold hover:bg-solar-green-dark transition-colors duration-200 text-center">
+                    <i class="fas fa-home mr-2"></i> Go Home
+                </a>
+                <a href="{{ url_for('contact') }}" class="px-6 py-3 rounded-full bg-solar-orange text-solar-black font-bold hover:bg-solar-orange-dark transition-colors duration-200 text-center">
+                    <i class="fas fa-envelope mr-2"></i> Contact Support
+                </a>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

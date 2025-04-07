@@ -3,84 +3,175 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}MoSolar Technologies - Solar Energy Solutions{% endblock %}</title>
+    <title>{% block title %}MoSolar Technologies{% endblock %}</title>
     
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     
-    <!-- Font Awesome for icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     
-    <!-- Custom CSS -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
     
-    <!-- Favicon -->
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>☀️</text></svg>">
-    
-    <!-- Additional styles -->
     <style>
-        /* Tailwind configuration */
+        :root {
+            --solar-green: #0F9D58;
+            --solar-green-dark: #0B8043;
+            --solar-green-light: #34A853;
+            --solar-orange: #F4B400;
+            --solar-orange-dark: #E09C00;
+            --solar-orange-light: #FBC02D;
+            --solar-black: #212121;
+            --solar-gray: #757575;
+            --solar-gray-light: #EEEEEE;
+        }
+        
+        /* Custom Tailwind Config */
         tailwind.config = {
             theme: {
                 extend: {
                     colors: {
-                        'solar-black': '#121212',
-                        'solar-green': '#2E7D32', /* Primary green */
-                        'solar-green-light': '#4CAF50', /* Light green */
-                        'solar-green-dark': '#1B5E20', /* Dark green */
-                        'solar-orange': '#FF9800', /* Primary orange */
-                        'solar-orange-light': '#FFB74D', /* Light orange */
-                        'solar-orange-dark': '#F57C00', /* Dark orange */
-                        'solar-gray': '#f0f4f8'
+                        'solar-green': {
+                            DEFAULT: '#0F9D58',
+                            dark: '#0B8043',
+                            light: '#34A853'
+                        },
+                        'solar-orange': {
+                            DEFAULT: '#F4B400',
+                            dark: '#E09C00',
+                            light: '#FBC02D'
+                        },
+                        'solar-black': '#212121',
+                        'solar-gray': {
+                            DEFAULT: '#757575',
+                            light: '#EEEEEE'
+                        }
+                    },
+                    fontFamily: {
+                        'poppins': ['Poppins', 'sans-serif'],
+                        'montserrat': ['Montserrat', 'sans-serif']
                     }
                 }
+            }
+        };
+        
+        body {
+            font-family: 'Poppins', sans-serif;
+            color: var(--solar-black);
+            background-color: #f9f9f9;
+        }
+        
+        h1, h2, h3, h4, h5, h6 {
+            font-family: 'Montserrat', sans-serif;
+        }
+        
+        .nav-link {
+            position: relative;
+            transition: all 0.3s ease;
+        }
+        
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            width: 0;
+            height: 2px;
+            bottom: -2px;
+            left: 0;
+            background-color: var(--solar-orange);
+            transition: width 0.3s ease;
+        }
+        
+        .nav-link:hover::after {
+            width: 100%;
+        }
+        
+        .btn-primary {
+            background-color: var(--solar-green);
+            color: white;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary:hover {
+            background-color: var(--solar-green-dark);
+            transform: translateY(-2px);
+        }
+        
+        .btn-secondary {
+            background-color: var(--solar-orange);
+            color: var(--solar-black);
+            transition: all 0.3s ease;
+        }
+        
+        .btn-secondary:hover {
+            background-color: var(--solar-orange-dark);
+            transform: translateY(-2px);
+        }
+        
+        /* Custom animations */
+        .hover-rise {
+            transition: transform 0.3s ease;
+        }
+        
+        .hover-rise:hover {
+            transform: translateY(-5px);
+        }
+        
+        /* Flash messages */
+        .flash-message {
+            border-radius: 4px;
+            margin-bottom: 1rem;
+            padding: 0.75rem 1.25rem;
+            animation: fadeInDown 0.5s ease-out;
+        }
+        
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
             }
         }
     </style>
     
-    {% block head_extra %}{% endblock %}
+    {% block head %}{% endblock %}
 </head>
-<body class="bg-gray-50 flex flex-col min-h-screen">
-    <!-- Header -->
+<body class="flex flex-col min-h-screen">
     {% include 'includes/header.html' %}
     
     <!-- Flash Messages -->
     {% with messages = get_flashed_messages(with_categories=true) %}
         {% if messages %}
-            <div class="flash-messages container mx-auto px-4 pt-4">
+            <div class="container mx-auto px-4 pt-4">
                 {% for category, message in messages %}
-                    <div class="flash-message bg-{{ 'green' if category == 'success' else 'red' if category == 'danger' else 'yellow' }}-100 border-l-4 border-{{ 'green' if category == 'success' else 'red' if category == 'danger' else 'yellow' }}-500 text-{{ 'green' if category == 'success' else 'red' if category == 'danger' else 'yellow' }}-700 p-4 mb-4 relative transition-opacity duration-300">
-                        <div class="flex items-center">
-                            <div class="py-1">
-                                {% if category == 'success' %}
-                                    <i class="fas fa-check-circle mr-2"></i>
-                                {% elif category == 'danger' %}
-                                    <i class="fas fa-exclamation-circle mr-2"></i>
-                                {% else %}
-                                    <i class="fas fa-info-circle mr-2"></i>
-                                {% endif %}
-                            </div>
-                            <div>{{ message }}</div>
-                            <button class="dismiss-button absolute top-0 right-0 mt-4 mr-4 text-{{ 'green' if category == 'success' else 'red' if category == 'danger' else 'yellow' }}-500 hover:text-{{ 'green' if category == 'success' else 'red' if category == 'danger' else 'yellow' }}-700">
-                                <i class="fas fa-times"></i>
-                            </button>
-                        </div>
+                    <div class="flash-message bg-{{ 'green' if category == 'success' else 'red' if category == 'danger' else 'blue' }}-100 border border-{{ 'green' if category == 'success' else 'red' if category == 'danger' else 'blue' }}-200 text-{{ 'green' if category == 'success' else 'red' if category == 'danger' else 'blue' }}-700 px-4 py-3 rounded">
+                        {{ message }}
+                        <button type="button" class="float-right" onclick="this.parentElement.style.display='none'">
+                            <i class="fas fa-times"></i>
+                        </button>
                     </div>
                 {% endfor %}
             </div>
         {% endif %}
     {% endwith %}
     
-    <!-- Main Content -->
     <main class="flex-grow">
         {% block content %}{% endblock %}
     </main>
     
-    <!-- Footer -->
     {% include 'includes/footer.html' %}
     
-    <!-- JavaScript -->
+    <!-- jQuery -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    
+    <!-- Custom JS -->
     <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    
     {% block scripts %}{% endblock %}
 </body>
 </html>

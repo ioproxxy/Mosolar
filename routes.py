@@ -939,3 +939,20 @@ def register_routes(app):
             'message': 'Stock updated successfully',
             'new_stock': product.stock
         })
+
+    @app.route('/api/cart/count')
+    def cart_count():
+        """Return the number of items in the cart"""
+        count = 0
+        
+        if current_user.is_authenticated:
+            # Get cart for authenticated user
+            cart = Cart.query.filter_by(user_id=current_user.id).first()
+            if cart:
+                count = sum(item.quantity for item in cart.items)
+        else:
+            # Get cart from session for non-authenticated user
+            cart_data = session.get('cart', {})
+            count = sum(item.get('quantity', 0) for item in cart_data.values())
+        
+        return jsonify({'count': count})
