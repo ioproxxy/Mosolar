@@ -77,9 +77,9 @@
                             
                             <div class="space-y-4">
                                 {% for method in payment_methods %}
-                                <div class="border border-gray-200 rounded-md p-4 hover:border-solar-blue transition-colors duration-200 cursor-pointer payment-method-option {% if loop.first %}border-solar-blue bg-solar-gray{% endif %}">
+                                <div class="border border-gray-200 rounded-md p-4 hover:border-solar-blue transition-colors duration-200 cursor-pointer payment-method-option {% if preferred_method_id and method.id == preferred_method_id %}border-solar-blue bg-solar-gray{% elif not preferred_method_id and loop.first %}border-solar-blue bg-solar-gray{% endif %}">
                                     <label class="flex items-center cursor-pointer">
-                                        <input type="radio" name="payment_method_id" value="{{ method.id }}" class="form-radio text-solar-blue focus:ring-solar-blue mr-3" {% if loop.first %}checked{% endif %}>
+                                        <input type="radio" name="payment_method_id" value="{{ method.id }}" class="form-radio text-solar-blue focus:ring-solar-blue mr-3" {% if preferred_method_id and method.id == preferred_method_id %}checked{% elif not preferred_method_id and loop.first %}checked{% endif %}>
                                         <div>
                                             <span class="font-medium">{{ method.name }}</span>
                                             {% if method.code == 'mpesa' %}

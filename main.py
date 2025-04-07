@@ -589,8 +589,19 @@ def checkout():
         # Get payment methods
         payment_methods = PaymentMethod.query.filter_by(is_active=True).all()
         
+        # Check if we have a direct payment method specified via query parameter
+        preferred_payment = request.args.get('payment')
+        preferred_method_id = None
+        
+        if preferred_payment:
+            for method in payment_methods:
+                if method.code == preferred_payment:
+                    preferred_method_id = method.id
+                    break
+        
         return render_template('checkout.html', cart_items=cart_items, total=total, 
-                              user=current_user, payment_methods=payment_methods)
+                              user=current_user, payment_methods=payment_methods,
+                              preferred_method_id=preferred_method_id)
     else:
         # Redirect to login
         flash('Please login to checkout', 'info')
