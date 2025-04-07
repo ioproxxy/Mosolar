@@ -1,160 +1,227 @@
 {% extends 'base.html' %}
 
-{% block title %}Solar Products - SolarHub{% endblock %}
+{% block title %}Solar Products - MoSolar Technologies{% endblock %}
 
 {% block content %}
-<section class="py-8">
-    <div class="container mx-auto px-4">
-        <!-- Breadcrumb -->
-        <div class="text-sm mb-6 text-gray-600">
-            <a href="{{ url_for('index') }}" class="hover:text-solar-blue">Home</a>
-            <span class="mx-2">/</span>
-            <span>Products</span>
-            {% if current_category %}
-                <span class="mx-2">/</span>
-                <span>{{ current_category|capitalize }}</span>
+<!-- Products Page -->
+<div class="container mx-auto px-4 py-8">
+    <div class="flex flex-col lg:flex-row gap-8">
+        <!-- Sidebar Filters -->
+        <div class="lg:w-1/4">
+            <div class="bg-white p-6 rounded-lg shadow-md mb-6">
+                <h3 class="text-xl font-bold mb-4 text-solar-black font-heading">Categories</h3>
+                <ul class="space-y-2">
+                    <li>
+                        <a href="{{ url_for('products') }}" class="flex items-center {% if not current_category %}text-solar-green font-semibold{% else %}text-solar-black hover:text-solar-green{% endif %} transition-colors duration-200">
+                            <i class="fas fa-tags mr-2 text-solar-orange"></i> All Products
+                        </a>
+                    </li>
+                    {% for category in categories %}
+                    <li>
+                        <a href="{{ url_for('products', category=category.slug) }}" class="flex items-center {% if current_category == category.slug %}text-solar-green font-semibold{% else %}text-solar-black hover:text-solar-green{% endif %} transition-colors duration-200">
+                            <i class="fas fa-tag mr-2 text-solar-orange"></i> {{ category.name }}
+                        </a>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+            
+            <div class="bg-white p-6 rounded-lg shadow-md">
+                <h3 class="text-xl font-bold mb-4 text-solar-black font-heading">Filter Products</h3>
+                <form id="filter-form" method="get" action="{{ url_for('products') }}">
+                    {% if current_category %}
+                    <input type="hidden" name="category" value="{{ current_category }}">
+                    {% endif %}
+                    
+                    <div class="mb-4">
+                        <label for="price-range" class="block text-solar-black font-medium mb-2">Price Range</label>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label for="price-min" class="text-xs text-gray-500">Min (KES)</label>
+                                <input type="number" id="price-min" name="price_min" min="0" placeholder="Min" class="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-solar-green focus:border-solar-green">
+                            </div>
+                            <div>
+                                <label for="price-max" class="text-xs text-gray-500">Max (KES)</label>
+                                <input type="number" id="price-max" name="price_max" min="0" placeholder="Max" class="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-solar-green focus:border-solar-green">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label for="sort-by" class="block text-solar-black font-medium mb-2">Sort By</label>
+                        <select id="sort-by" name="sort" class="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-solar-green focus:border-solar-green">
+                            <option value="name_asc" {% if sort == 'name_asc' %}selected{% endif %}>Name (A-Z)</option>
+                            <option value="name_desc" {% if sort == 'name_desc' %}selected{% endif %}>Name (Z-A)</option>
+                            <option value="price_asc" {% if sort == 'price_asc' %}selected{% endif %}>Price (Low to High)</option>
+                            <option value="price_desc" {% if sort == 'price_desc' %}selected{% endif %}>Price (High to Low)</option>
+                            <option value="newest" {% if sort == 'newest' %}selected{% endif %}>Newest First</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label for="availability" class="block text-solar-black font-medium mb-2">Availability</label>
+                        <div class="space-y-2">
+                            <label class="flex items-center">
+                                <input type="checkbox" name="in_stock" value="1" class="text-solar-green focus:ring-solar-green h-4 w-4">
+                                <span class="ml-2 text-solar-black">In Stock Only</span>
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <div class="flex space-x-2">
+                        <button type="submit" class="flex-1 py-2 px-4 bg-solar-green text-white rounded-md hover:bg-solar-green-dark transition-colors duration-200">
+                            <i class="fas fa-filter mr-1"></i> Apply
+                        </button>
+                        <button type="button" onclick="window.location='{{ url_for('products') }}'" class="py-2 px-4 bg-gray-200 text-gray-700 rounded-md hover:bg-gray-300 transition-colors duration-200">
+                            <i class="fas fa-times mr-1"></i> Reset
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <!-- Products Grid -->
+        <div class="lg:w-3/4">
+            <!-- Search and Results Summary -->
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6">
+                <div>
+                    <h1 class="text-3xl font-bold text-solar-black font-heading mb-2">Solar Products</h1>
+                    <p class="text-gray-600">
+                        {% if current_category %}
+                            {% for category in categories %}
+                                {% if category.slug == current_category %}
+                                    Showing {{ category.name }} products
+                                {% endif %}
+                            {% endfor %}
+                        {% else %}
+                            Showing all products
+                        {% endif %}
+                        
+                        {% if search_query %}
+                            matching "{{ search_query }}"
+                        {% endif %}
+                    </p>
+                </div>
+                
+                <form method="get" action="{{ url_for('products') }}" class="mt-4 md:mt-0 w-full md:w-auto">
+                    <div class="relative">
+                        <input type="text" name="search" value="{{ search_query }}" placeholder="Search products..." class="pl-10 pr-4 py-2 w-full md:w-64 border border-gray-300 rounded-md focus:ring-2 focus:ring-solar-green focus:border-solar-green">
+                        <button type="submit" class="absolute left-3 top-2.5 text-gray-400">
+                            <i class="fas fa-search"></i>
+                        </button>
+                    </div>
+                </form>
+            </div>
+            
+            <!-- Products Grid -->
+            {% if products %}
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {% for product in products %}
+                    <div class="product-card bg-white rounded-lg shadow-md overflow-hidden hover-lift">
+                        <a href="{{ url_for('product_detail', slug=product.slug) }}">
+                            <div class="relative h-48 overflow-hidden">
+                                <img src="{{ product.image_url or url_for('static', filename='images/default-product.jpg') }}" 
+                                     alt="{{ product.name }}" 
+                                     class="w-full h-full object-cover transition-transform duration-500 hover:scale-110">
+                                {% if product.featured %}
+                                <div class="absolute top-2 right-2 bg-solar-orange text-solar-black text-xs font-bold px-2 py-1 rounded-full">
+                                    Featured
+                                </div>
+                                {% endif %}
+                                {% if product.stock <= 0 %}
+                                <div class="absolute top-2 left-2 bg-red-500 text-white text-xs font-bold px-2 py-1 rounded-full">
+                                    Out of Stock
+                                </div>
+                                {% endif %}
+                            </div>
+                        </a>
+                        
+                        <div class="p-4">
+                            <div class="flex justify-between items-start">
+                                <a href="{{ url_for('product_detail', slug=product.slug) }}" class="text-lg font-bold text-solar-black hover:text-solar-green transition-colors duration-200">
+                                    {{ product.name }}
+                                </a>
+                                {% if product.average_rating() > 0 %}
+                                <div class="text-solar-orange flex">
+                                    {% for i in range(5) %}
+                                        {% if i < product.average_rating()|int %}
+                                            <i class="fas fa-star text-xs"></i>
+                                        {% elif i < product.average_rating()|round(0, 'ceil')|int and (product.average_rating() - i) >= 0.5 %}
+                                            <i class="fas fa-star-half-alt text-xs"></i>
+                                        {% else %}
+                                            <i class="far fa-star text-xs"></i>
+                                        {% endif %}
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="text-sm text-gray-600 mt-1">
+                                {{ product.category.name }}
+                            </div>
+                            
+                            <p class="text-sm text-gray-600 mt-2 h-12 overflow-hidden">
+                                {{ product.description|truncate(60) }}
+                            </p>
+                            
+                            <div class="mt-4 flex justify-between items-center">
+                                <span class="text-lg font-bold text-solar-black">KES {{ product.price }}</span>
+                                
+                                {% if product.stock > 0 %}
+                                <form action="{{ url_for('add_to_cart') }}" method="post" class="add-to-cart-form">
+                                    <input type="hidden" name="product_id" value="{{ product.id }}">
+                                    <input type="hidden" name="quantity" value="1">
+                                    <button type="submit" 
+                                            class="add-to-cart-btn bg-solar-green text-white rounded-full p-2 hover:bg-solar-green-dark transition-all duration-300 transform hover:scale-110"
+                                            onclick="addToCartAnimation(this)">
+                                        <i class="fas fa-cart-plus"></i>
+                                    </button>
+                                </form>
+                                {% else %}
+                                <button disabled class="bg-gray-300 text-gray-500 rounded-full p-2 cursor-not-allowed">
+                                    <i class="fas fa-cart-plus"></i>
+                                </button>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                
+                <!-- Pagination -->
+                {% if products|length > 0 %}
+                <div class="mt-8 flex justify-center">
+                    <div class="inline-flex rounded-md shadow-sm">
+                        <a href="{{ url_for('products', page=1, category=current_category, search=search_query, sort=sort) }}" 
+                           class="px-4 py-2 text-sm font-medium text-solar-black bg-white border border-gray-300 rounded-l-md hover:bg-gray-100">
+                            <i class="fas fa-angle-double-left"></i>
+                        </a>
+                        
+                        {% for i in range(1, (products|length // 12) + 2) %}
+                        <a href="{{ url_for('products', page=i, category=current_category, search=search_query, sort=sort) }}" 
+                           class="px-4 py-2 text-sm font-medium {% if i == 1 %}text-white bg-solar-green{% else %}text-solar-black bg-white hover:bg-gray-100{% endif %} border border-gray-300">
+                            {{ i }}
+                        </a>
+                        {% endfor %}
+                        
+                        <a href="{{ url_for('products', page=2, category=current_category, search=search_query, sort=sort) }}" 
+                           class="px-4 py-2 text-sm font-medium text-solar-black bg-white border border-gray-300 rounded-r-md hover:bg-gray-100">
+                            <i class="fas fa-angle-double-right"></i>
+                        </a>
+                    </div>
+                </div>
+                {% endif %}
+            {% else %}
+                <div class="bg-white rounded-lg shadow-md p-8 text-center">
+                    <i class="fas fa-search text-gray-400 text-5xl mb-4"></i>
+                    <h3 class="text-xl font-bold text-solar-black mb-2">No Products Found</h3>
+                    <p class="text-gray-600 mb-4">We couldn't find any products matching your criteria.</p>
+                    <a href="{{ url_for('products') }}" class="inline-block px-6 py-2 bg-solar-green text-white rounded-md hover:bg-solar-green-dark transition-colors duration-200">
+                        View All Products
+                    </a>
+                </div>
             {% endif %}
         </div>
-
-        <div class="flex flex-col lg:flex-row">
-            <!-- Sidebar Filter -->
-            <div class="lg:w-1/4 mb-6 lg:mb-0 lg:pr-6">
-                <div class="bg-white rounded-lg shadow-md p-4 mb-6">
-                    <h3 class="text-lg font-bold text-solar-dark-blue mb-4">Categories</h3>
-                    <ul class="space-y-2">
-                        <li>
-                            <a href="{{ url_for('products') }}" class="flex items-center text-gray-700 hover:text-solar-blue {% if not current_category %}font-semibold text-solar-blue{% endif %}">
-                                <i class="fas fa-sun mr-2"></i>
-                                All Products
-                            </a>
-                        </li>
-                        {% for category in categories %}
-                        <li>
-                            <a href="{{ url_for('products', category=category.slug) }}" class="flex items-center text-gray-700 hover:text-solar-blue {% if current_category == category.slug %}font-semibold text-solar-blue{% endif %}">
-                                {% if category.name == 'Solar Panels' %}
-                                    <i class="fas fa-solar-panel mr-2"></i>
-                                {% elif category.name == 'Solar Batteries' %}
-                                    <i class="fas fa-car-battery mr-2"></i>
-                                {% elif category.name == 'Solar Inverters' %}
-                                    <i class="fas fa-exchange-alt mr-2"></i>
-                                {% elif category.name == 'Solar Lighting' %}
-                                    <i class="fas fa-lightbulb mr-2"></i>
-                                {% elif category.name == 'Solar Water Heaters' %}
-                                    <i class="fas fa-hot-tub mr-2"></i>
-                                {% else %}
-                                    <i class="fas fa-plug mr-2"></i>
-                                {% endif %}
-                                {{ category.name }}
-                            </a>
-                        </li>
-                        {% endfor %}
-                    </ul>
-                </div>
-
-                <!-- Search Box -->
-                <div class="bg-white rounded-lg shadow-md p-4">
-                    <h3 class="text-lg font-bold text-solar-dark-blue mb-4">Search</h3>
-                    <form action="{{ url_for('products') }}" method="get">
-                        {% if current_category %}
-                        <input type="hidden" name="category" value="{{ current_category }}">
-                        {% endif %}
-                        <div class="relative">
-                            <input type="text" name="q" value="{{ search_query or '' }}" placeholder="Search products..." class="w-full border border-gray-300 rounded-md py-2 px-3 pl-10 focus:outline-none focus:ring-2 focus:ring-solar-blue focus:border-transparent">
-                            <div class="absolute left-3 top-2.5 text-gray-400">
-                                <i class="fas fa-search"></i>
-                            </div>
-                            <button type="submit" class="mt-2 w-full bg-solar-blue hover:bg-solar-dark-blue text-white font-bold py-2 px-4 rounded-md transition-colors duration-200">Search</button>
-                        </div>
-                    </form>
-                </div>
-            </div>
-
-            <!-- Products Grid -->
-            <div class="lg:w-3/4">
-                <!-- Header and Sorting -->
-                <div class="flex justify-between items-center mb-6">
-                    <h1 class="text-2xl md:text-3xl font-bold text-solar-dark-blue">
-                        {% if current_category %}
-                            {{ categories|selectattr('slug', 'equalto', current_category)|map(attribute='name')|first }}
-                        {% else %}
-                            All Solar Products
-                        {% endif %}
-                    </h1>
-                    <div class="text-sm text-gray-600">
-                        <span>{{ pagination.total }} products</span>
-                    </div>
-                </div>
-
-                {% if products|length > 0 %}
-                    <!-- Products Grid -->
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                        {% for product in products %}
-                            {% include 'includes/product_card.html' %}
-                        {% endfor %}
-                    </div>
-
-                    <!-- Pagination -->
-                    {% if pagination.pages > 1 %}
-                        <div class="mt-8 flex justify-center">
-                            <nav class="inline-flex rounded-md shadow-sm -space-x-px" aria-label="Pagination">
-                                <!-- Previous Page -->
-                                {% if pagination.page > 1 %}
-                                    <a href="{{ url_for('products', page=pagination.page-1, category=current_category, q=search_query) }}" class="pagination-link rounded-l-md">
-                                        <i class="fas fa-chevron-left"></i>
-                                        <span class="sr-only">Previous</span>
-                                    </a>
-                                {% else %}
-                                    <span class="pagination-link rounded-l-md opacity-50 cursor-not-allowed">
-                                        <i class="fas fa-chevron-left"></i>
-                                        <span class="sr-only">Previous</span>
-                                    </span>
-                                {% endif %}
-
-                                <!-- Page Numbers -->
-                                {% for page_num in range(1, pagination.pages + 1) %}
-                                    {% if page_num == pagination.page %}
-                                        <span class="pagination-link active">
-                                            {{ page_num }}
-                                        </span>
-                                    {% elif page_num <= 2 or page_num >= pagination.pages - 1 or (page_num >= pagination.page - 1 and page_num <= pagination.page + 1) %}
-                                        <a href="{{ url_for('products', page=page_num, category=current_category, q=search_query) }}" class="pagination-link">
-                                            {{ page_num }}
-                                        </a>
-                                    {% elif page_num == 3 and pagination.page > 4 or page_num == pagination.pages - 2 and pagination.page < pagination.pages - 3 %}
-                                        <span class="pagination-link">
-                                            ...
-                                        </span>
-                                    {% endif %}
-                                {% endfor %}
-
-                                <!-- Next Page -->
-                                {% if pagination.page < pagination.pages %}
-                                    <a href="{{ url_for('products', page=pagination.page+1, category=current_category, q=search_query) }}" class="pagination-link rounded-r-md">
-                                        <i class="fas fa-chevron-right"></i>
-                                        <span class="sr-only">Next</span>
-                                    </a>
-                                {% else %}
-                                    <span class="pagination-link rounded-r-md opacity-50 cursor-not-allowed">
-                                        <i class="fas fa-chevron-right"></i>
-                                        <span class="sr-only">Next</span>
-                                    </span>
-                                {% endif %}
-                            </nav>
-                        </div>
-                    {% endif %}
-                {% else %}
-                    <!-- No Products Found -->
-                    <div class="bg-white rounded-lg shadow-md p-8 text-center">
-                        <div class="text-gray-400 mb-4">
-                            <i class="fas fa-search text-5xl"></i>
-                        </div>
-                        <h3 class="text-xl font-bold text-gray-700 mb-2">No products found</h3>
-                        <p class="text-gray-600 mb-6">We couldn't find any products matching your search criteria.</p>
-                        <a href="{{ url_for('products') }}" class="btn-primary">View All Products</a>
-                    </div>
-                {% endif %}
-            </div>
-        </div>
     </div>
-</section>
+</div>
 {% endblock %}

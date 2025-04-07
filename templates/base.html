@@ -16,160 +16,157 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
     
-    <style>
-        :root {
-            --solar-green: #0F9D58;
-            --solar-green-dark: #0B8043;
-            --solar-green-light: #34A853;
-            --solar-orange: #F4B400;
-            --solar-orange-dark: #E09C00;
-            --solar-orange-light: #FBC02D;
-            --solar-black: #212121;
-            --solar-gray: #757575;
-            --solar-gray-light: #EEEEEE;
-        }
-        
-        /* Custom Tailwind Config */
+    <script>
         tailwind.config = {
             theme: {
                 extend: {
                     colors: {
-                        'solar-green': {
-                            DEFAULT: '#0F9D58',
-                            dark: '#0B8043',
-                            light: '#34A853'
-                        },
-                        'solar-orange': {
-                            DEFAULT: '#F4B400',
-                            dark: '#E09C00',
-                            light: '#FBC02D'
-                        },
+                        'solar-green': '#0F9D58',
+                        'solar-green-dark': '#0B8043',
+                        'solar-green-light': '#34A853',
+                        'solar-orange': '#F4B400',
+                        'solar-orange-dark': '#E09C00',
+                        'solar-orange-light': '#FBC02D',
                         'solar-black': '#212121',
-                        'solar-gray': {
-                            DEFAULT: '#757575',
-                            light: '#EEEEEE'
-                        }
                     },
                     fontFamily: {
-                        'poppins': ['Poppins', 'sans-serif'],
-                        'montserrat': ['Montserrat', 'sans-serif']
+                        'sans': ['Poppins', 'sans-serif'],
+                        'heading': ['Montserrat', 'sans-serif'],
                     }
                 }
             }
-        };
-        
+        }
+    </script>
+    
+    <style>
         body {
             font-family: 'Poppins', sans-serif;
-            color: var(--solar-black);
-            background-color: #f9f9f9;
+            color: #212121;
+            background-color: #f8f8f8;
         }
         
         h1, h2, h3, h4, h5, h6 {
             font-family: 'Montserrat', sans-serif;
         }
         
-        .nav-link {
+        .nav-item {
             position: relative;
-            transition: all 0.3s ease;
         }
         
-        .nav-link::after {
+        .nav-item::after {
             content: '';
             position: absolute;
             width: 0;
             height: 2px;
-            bottom: -2px;
+            bottom: -3px;
             left: 0;
-            background-color: var(--solar-orange);
+            background-color: #F4B400;
             transition: width 0.3s ease;
         }
         
-        .nav-link:hover::after {
+        .nav-item:hover::after {
             width: 100%;
         }
         
+        /* Custom styles for buttons */
         .btn-primary {
-            background-color: var(--solar-green);
+            background-color: #0F9D58;
             color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 0.375rem;
+            font-weight: 500;
             transition: all 0.3s ease;
         }
         
         .btn-primary:hover {
-            background-color: var(--solar-green-dark);
+            background-color: #0B8043;
             transform: translateY(-2px);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
         }
         
         .btn-secondary {
-            background-color: var(--solar-orange);
-            color: var(--solar-black);
+            background-color: #F4B400;
+            color: #212121;
+            padding: 0.5rem 1rem;
+            border-radius: 0.375rem;
+            font-weight: 500;
             transition: all 0.3s ease;
         }
         
         .btn-secondary:hover {
-            background-color: var(--solar-orange-dark);
+            background-color: #E09C00;
             transform: translateY(-2px);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
         }
         
-        /* Custom animations */
-        .hover-rise {
-            transition: transform 0.3s ease;
+        /* Animations */
+        .hover-lift {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
         }
         
-        .hover-rise:hover {
+        .hover-lift:hover {
             transform: translateY(-5px);
+            box-shadow: 0 10px 15px rgba(0, 0, 0, 0.1);
         }
         
-        /* Flash messages */
-        .flash-message {
-            border-radius: 4px;
-            margin-bottom: 1rem;
-            padding: 0.75rem 1.25rem;
-            animation: fadeInDown 0.5s ease-out;
-        }
-        
-        @keyframes fadeInDown {
+        /* Flash messages animation */
+        @keyframes slideInDown {
             from {
+                transform: translateY(-20px);
                 opacity: 0;
-                transform: translateY(-10px);
             }
             to {
-                opacity: 1;
                 transform: translateY(0);
+                opacity: 1;
             }
+        }
+        
+        .flash-message {
+            animation: slideInDown 0.5s ease forwards;
         }
     </style>
     
-    {% block head %}{% endblock %}
+    {% block styles %}{% endblock %}
 </head>
 <body class="flex flex-col min-h-screen">
+    <!-- Header -->
     {% include 'includes/header.html' %}
     
     <!-- Flash Messages -->
     {% with messages = get_flashed_messages(with_categories=true) %}
         {% if messages %}
-            <div class="container mx-auto px-4 pt-4">
-                {% for category, message in messages %}
-                    <div class="flash-message bg-{{ 'green' if category == 'success' else 'red' if category == 'danger' else 'blue' }}-100 border border-{{ 'green' if category == 'success' else 'red' if category == 'danger' else 'blue' }}-200 text-{{ 'green' if category == 'success' else 'red' if category == 'danger' else 'blue' }}-700 px-4 py-3 rounded">
-                        {{ message }}
-                        <button type="button" class="float-right" onclick="this.parentElement.style.display='none'">
-                            <i class="fas fa-times"></i>
-                        </button>
+        <div class="container mx-auto px-4 pt-4">
+            {% for category, message in messages %}
+            <div class="flash-message bg-{{ 'green' if category == 'success' else 'red' if category == 'danger' else 'blue' }}-100 border-l-4 border-{{ 'green' if category == 'success' else 'red' if category == 'danger' else 'blue' }}-500 text-{{ 'green' if category == 'success' else 'red' if category == 'danger' else 'blue' }}-700 p-4 mb-4 rounded shadow-sm">
+                <div class="flex">
+                    <div class="flex-shrink-0">
+                        <i class="fas fa-{{ 'check-circle' if category == 'success' else 'exclamation-circle' if category == 'danger' else 'info-circle' }} text-{{ 'green' if category == 'success' else 'red' if category == 'danger' else 'blue' }}-500"></i>
                     </div>
-                {% endfor %}
+                    <div class="ml-3">
+                        <p>{{ message }}</p>
+                    </div>
+                    <button type="button" class="ml-auto" onclick="this.parentElement.parentElement.remove()">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
             </div>
+            {% endfor %}
+        </div>
         {% endif %}
     {% endwith %}
     
+    <!-- Main Content -->
     <main class="flex-grow">
         {% block content %}{% endblock %}
     </main>
     
+    <!-- Footer -->
     {% include 'includes/footer.html' %}
     
     <!-- jQuery -->
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     
-    <!-- Custom JS -->
+    <!-- Custom JavaScript -->
     <script src="{{ url_for('static', filename='js/main.js') }}"></script>
     
     {% block scripts %}{% endblock %}

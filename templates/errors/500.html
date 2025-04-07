@@ -3,21 +3,29 @@
 {% block title %}Server Error - MoSolar Technologies{% endblock %}
 
 {% block content %}
-<section class="py-16">
-    <div class="container mx-auto px-4 text-center">
-        <div class="max-w-lg mx-auto">
-            <h1 class="text-9xl font-bold text-solar-orange mb-4 font-montserrat">500</h1>
-            <h2 class="text-3xl font-bold text-solar-black mb-4 font-montserrat">Server Error</h2>
-            <p class="text-solar-gray mb-8">Something went wrong on our server. Our technical team has been notified and is working to fix the issue.</p>
-            <div class="flex flex-col sm:flex-row justify-center gap-4">
-                <a href="{{ url_for('index') }}" class="px-6 py-3 rounded-full bg-solar-green text-white font-bold hover:bg-solar-green-dark transition-colors duration-200 text-center">
-                    <i class="fas fa-home mr-2"></i> Go Home
+<div class="min-h-[70vh] flex flex-col items-center justify-center py-12 px-4">
+    <div class="text-center max-w-md mx-auto">
+        <div class="bg-white rounded-lg shadow-lg p-8 mb-6">
+            <div class="text-red-500 text-7xl mb-4">
+                <i class="fas fa-exclamation-triangle"></i>
+            </div>
+            <h1 class="text-4xl font-bold text-solar-black mb-2">500</h1>
+            <h2 class="text-2xl font-semibold text-solar-black mb-4">Server Error</h2>
+            <p class="text-gray-600 mb-6">We're sorry, something went wrong on our end. Our team has been notified and we're working to fix the issue.</p>
+            
+            <div class="flex flex-col sm:flex-row justify-center space-y-3 sm:space-y-0 sm:space-x-4">
+                <a href="{{ url_for('index') }}" class="bg-solar-green hover:bg-solar-green-dark text-white px-6 py-2 rounded-md transition-colors duration-300">
+                    <i class="fas fa-home mr-2"></i> Back to Home
                 </a>
-                <a href="{{ url_for('contact') }}" class="px-6 py-3 rounded-full bg-solar-orange text-solar-black font-bold hover:bg-solar-orange-dark transition-colors duration-200 text-center">
-                    <i class="fas fa-envelope mr-2"></i> Contact Support
+                <a href="javascript:window.location.reload();" class="bg-gray-200 hover:bg-gray-300 text-gray-700 px-6 py-2 rounded-md transition-colors duration-300">
+                    <i class="fas fa-redo mr-2"></i> Try Again
                 </a>
             </div>
         </div>
+        
+        <div class="text-gray-500 text-sm">
+            <p>If the problem persists, please <a href="{{ url_for('contact') }}" class="text-solar-green hover:underline">contact our support team</a>.</p>
+        </div>
     </div>
-</section>
+</div>
 {% endblock %}

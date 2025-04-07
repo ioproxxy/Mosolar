@@ -1,150 +1,209 @@
-from datetime import datetime
-from flask import render_template, redirect, url_for, request, flash, session, jsonify
+from flask import render_template, request, redirect, url_for, flash, session, jsonify
 from flask_login import login_user, logout_user, login_required, current_user
 from werkzeug.security import generate_password_hash, check_password_hash
-from app import app, db
-from models import User, Product, Category, Cart, CartItem, Order, OrderItem, PaymentMethod, Review
-import payment as payment_processor
+from datetime import datetime
+from app import app
+from models import db, User, Product, Category, Order, OrderItem, Cart, CartItem, PaymentMethod, Review
+from payment import process_card_payment, process_mpesa_payment, process_airtel_payment, validate_card_details
 import random
 import string
 
 def register_routes(app):
     @app.route('/')
     def index():
-        featured_products = Product.query.filter_by(featured=True).limit(3).all()
-        categories = Category.query.all()
-        return render_template('index.html', featured_products=featured_products, categories=categories)
-    
+        """Homepage of the MoSolar website"""
+        # Get featured products (limit to 4)
+        featured_products = Product.query.filter_by(featured=True).limit(4).all()
+        
+        return render_template('index.html', featured_products=featured_products)
+        
     @app.route('/products')
     def products():
+        """Display all products with optional filtering"""
+        page = request.args.get('page', 1, type=int)
         category_slug = request.args.get('category')
         search_query = request.args.get('search')
+        sort = request.args.get('sort', 'name_asc')
+        price_min = request.args.get('price_min', type=float)
+        price_max = request.args.get('price_max', type=float)
+        in_stock = request.args.get('in_stock')
         
-        products_query = Product.query
+        # Build query
+        query = Product.query
         
+        # Apply filters
         if category_slug:
-            category = Category.query.filter_by(slug=category_slug).first_or_404()
-            products_query = products_query.filter_by(category_id=category.id)
-            
-        if search_query:
-            products_query = products_query.filter(Product.name.ilike(f'%{search_query}%'))
-            
-        # Apply sorting
-        sort = request.args.get('sort', 'default')
-        if sort == 'price_low':
-            products_query = products_query.order_by(Product.price.asc())
-        elif sort == 'price_high':
-            products_query = products_query.order_by(Product.price.desc())
-        elif sort == 'newest':
-            products_query = products_query.order_by(Product.created_at.desc())
-        elif sort == 'rating':
-            # This is simplified - in a real app you'd need a more complex query to sort by average rating
-            pass
-            
-        # Apply pagination
-        page = request.args.get('page', 1, type=int)
-        per_page = 9
-        products = products_query.paginate(page=page, per_page=per_page, error_out=False)
+            category = Category.query.filter_by(slug=category_slug).first()
+            if category:
+                query = query.filter_by(category_id=category.id)
         
+        if search_query:
+            query = query.filter(Product.name.ilike(f'%{search_query}%') | 
+                                 Product.description.ilike(f'%{search_query}%'))
+        
+        if price_min is not None:
+            query = query.filter(Product.price >= price_min)
+        
+        if price_max is not None:
+            query = query.filter(Product.price <= price_max)
+        
+        if in_stock:
+            query = query.filter(Product.stock > 0)
+        
+        # Apply sorting
+        if sort == 'name_asc':
+            query = query.order_by(Product.name.asc())
+        elif sort == 'name_desc':
+            query = query.order_by(Product.name.desc())
+        elif sort == 'price_asc':
+            query = query.order_by(Product.price.asc())
+        elif sort == 'price_desc':
+            query = query.order_by(Product.price.desc())
+        elif sort == 'newest':
+            query = query.order_by(Product.created_at.desc())
+        
+        # Paginate results
+        per_page = 12
+        products = query.paginate(page=page, per_page=per_page, error_out=False)
+        
+        # Get all categories for sidebar
         categories = Category.query.all()
-        return render_template('products.html', products=products, categories=categories, current_category=category_slug, search_query=search_query, sort=sort)
-    
-    @app.route('/product/<slug>')
+        
+        return render_template('products.html', 
+                              products=products.items,
+                              page=page,
+                              pages=products.pages,
+                              total=products.total,
+                              categories=categories, 
+                              current_category=category_slug, 
+                              search_query=search_query, 
+                              sort=sort)
+        
+    @app.route('/products/<slug>')
     def product_detail(slug):
+        """Display product details"""
         product = Product.query.filter_by(slug=slug).first_or_404()
-        related_products = Product.query.filter_by(category_id=product.category_id).filter(Product.id != product.id).limit(4).all()
+        
+        # Get related products (same category, exclude current product)
+        related_products = Product.query.filter(
+            Product.category_id == product.category_id,
+            Product.id != product.id
+        ).limit(4).all()
+        
+        # Get reviews
         reviews = Review.query.filter_by(product_id=product.id).order_by(Review.created_at.desc()).all()
         
-        # Check if user has purchased the product
-        has_purchased = False
-        can_review = False
-        
-        if current_user.is_authenticated:
-            # Check if user has an order containing this product
-            orders = Order.query.filter_by(user_id=current_user.id).all()
-            for order in orders:
-                order_items = OrderItem.query.filter_by(order_id=order.id, product_id=product.id).first()
-                if order_items:
-                    has_purchased = True
-                    break
-            
-            # Check if user has already reviewed the product
-            user_review = Review.query.filter_by(user_id=current_user.id, product_id=product.id).first()
-            can_review = has_purchased and not user_review
-            
-        return render_template('product_detail.html', product=product, related_products=related_products, reviews=reviews, can_review=can_review)
+        return render_template('product_detail.html', product=product, related_products=related_products, reviews=reviews)
     
     @app.route('/login', methods=['GET', 'POST'])
     def login():
+        """User login"""
         if current_user.is_authenticated:
             return redirect(url_for('index'))
-        
+            
         if request.method == 'POST':
-            email = request.form.get('email')
+            username = request.form.get('username')
             password = request.form.get('password')
             remember = 'remember' in request.form
             
-            user = User.query.filter_by(email=email).first()
+            user = User.query.filter_by(username=username).first()
             
             if user and user.check_password(password):
                 login_user(user, remember=remember)
                 
-                # Redirect user to the previous page if available
-                next_page = request.args.get('next')
-                if not next_page or not next_page.startswith('/'):
-                    next_page = url_for('index')
+                # If user has items in session cart, transfer them to database cart
+                if 'cart' in session and session['cart']:
+                    # Get or create user cart
+                    cart = Cart.query.filter_by(user_id=user.id).first()
+                    if not cart:
+                        cart = Cart(user_id=user.id)
+                        db.session.add(cart)
+                        db.session.commit()
+                    
+                    # Transfer items
+                    for product_id, item in session['cart'].items():
+                        product_id = int(product_id)
+                        quantity = item.get('quantity', 1)
+                        
+                        # Check if product exists in user's cart
+                        cart_item = CartItem.query.filter_by(cart_id=cart.id, product_id=product_id).first()
+                        
+                        if cart_item:
+                            # Update quantity
+                            cart_item.quantity += quantity
+                        else:
+                            # Add new item
+                            cart_item = CartItem(cart_id=cart.id, product_id=product_id, quantity=quantity)
+                            db.session.add(cart_item)
+                        
+                    db.session.commit()
+                    
+                    # Clear session cart
+                    session.pop('cart', None)
                 
+                next_page = request.args.get('next')
                 flash('Login successful. Welcome back!', 'success')
-                return redirect(next_page)
+                
+                return redirect(next_page or url_for('index'))
             else:
-                flash('Invalid email or password. Please try again.', 'danger')
+                flash('Invalid username or password', 'danger')
         
         return render_template('login.html')
     
     @app.route('/register', methods=['GET', 'POST'])
     def register():
+        """User registration"""
         if current_user.is_authenticated:
             return redirect(url_for('index'))
-        
+            
         if request.method == 'POST':
             username = request.form.get('username')
             email = request.form.get('email')
             password = request.form.get('password')
             confirm_password = request.form.get('confirm_password')
             
-            # Validate form data
-            error = None
-            
+            # Validate inputs
+            if not username or not email or not password:
+                flash('All fields are required', 'danger')
+                return render_template('register.html')
+                
+            if password != confirm_password:
+                flash('Passwords do not match', 'danger')
+                return render_template('register.html')
+                
+            # Check if username or email already exists
             if User.query.filter_by(username=username).first():
-                error = 'Username is already taken.'
-            elif User.query.filter_by(email=email).first():
-                error = 'Email is already registered.'
-            elif password != confirm_password:
-                error = 'Passwords do not match.'
-            elif len(password) < 6:
-                error = 'Password must be at least 6 characters long.'
+                flash('Username already exists', 'danger')
+                return render_template('register.html')
+                
+            if User.query.filter_by(email=email).first():
+                flash('Email already exists', 'danger')
+                return render_template('register.html')
+                
+            # Create user
+            user = User(
+                username=username,
+                email=email
+            )
+            user.set_password(password)
             
-            if error:
-                flash(error, 'danger')
-            else:
-                # Create new user
-                new_user = User(
-                    username=username,
-                    email=email
-                )
-                new_user.set_password(password)
-                
-                db.session.add(new_user)
-                db.session.commit()
-                
-                flash('Registration successful! You can now log in.', 'success')
-                return redirect(url_for('login'))
+            db.session.add(user)
+            db.session.commit()
+            
+            # Create empty cart for user
+            cart = Cart(user_id=user.id)
+            db.session.add(cart)
+            db.session.commit()
+            
+            flash('Registration successful. You can now log in.', 'success')
+            return redirect(url_for('login'))
         
         return render_template('register.html')
     
     @app.route('/logout')
     @login_required
     def logout():
+        """User logout"""
         logout_user()
         flash('You have been logged out.', 'success')
         return redirect(url_for('index'))
@@ -152,8 +211,9 @@ def register_routes(app):
     @app.route('/profile', methods=['GET', 'POST'])
     @login_required
     def profile():
+        """User profile page"""
         if request.method == 'POST':
-            # Handle profile update
+            # Update profile
             first_name = request.form.get('first_name')
             last_name = request.form.get('last_name')
             phone_number = request.form.get('phone_number')
@@ -169,11 +229,10 @@ def register_routes(app):
             current_user.city = city
             current_user.country = country
             current_user.postal_code = postal_code
-            current_user.updated_at = datetime.utcnow()
             
             db.session.commit()
             
-            flash('Profile updated successfully!', 'success')
+            flash('Profile updated successfully', 'success')
             return redirect(url_for('profile'))
         
         # Get user's orders
@@ -183,36 +242,39 @@ def register_routes(app):
     
     @app.route('/cart')
     def cart():
+        """Shopping cart page"""
         cart_items = []
         total = 0
         
         if current_user.is_authenticated:
-            user_cart = Cart.query.filter_by(user_id=current_user.id).first()
+            # Get cart from database
+            cart = Cart.query.filter_by(user_id=current_user.id).first()
             
-            if not user_cart:
-                # Create a new cart for the user if one doesn't exist
-                user_cart = Cart(user_id=current_user.id)
-                db.session.add(user_cart)
-                db.session.commit()
-            
-            cart_items = CartItem.query.filter_by(cart_id=user_cart.id).all()
-            total = user_cart.total()
+            if cart:
+                for item in cart.items:
+                    product = Product.query.get(item.product_id)
+                    if product:
+                        subtotal = float(product.price) * item.quantity
+                        cart_items.append({
+                            'id': item.id,
+                            'product': product,
+                            'quantity': item.quantity,
+                            'subtotal': subtotal
+                        })
+                        total += subtotal
         else:
-            # For non-authenticated users, use session cart
-            if 'cart' not in session:
-                session['cart'] = []
+            # Get cart from session
+            cart_data = session.get('cart', {})
             
-            # Get cart items from session
-            session_cart = session['cart']
-            
-            for item in session_cart:
-                product = Product.query.get(item['product_id'])
+            for product_id, item in cart_data.items():
+                product = Product.query.get(int(product_id))
                 if product:
-                    subtotal = product.price * item['quantity']
+                    quantity = item.get('quantity', 1)
+                    subtotal = float(product.price) * quantity
                     cart_items.append({
-                        'id': f"session_{item['product_id']}",
+                        'id': f"session_{product_id}",
                         'product': product,
-                        'quantity': item['quantity'],
+                        'quantity': quantity,
                         'subtotal': subtotal
                     })
                     total += subtotal
@@ -221,557 +283,657 @@ def register_routes(app):
     
     @app.route('/cart/add', methods=['POST'])
     def add_to_cart():
+        """Add item to cart"""
         product_id = request.form.get('product_id', type=int)
         quantity = request.form.get('quantity', 1, type=int)
         
-        product = Product.query.get_or_404(product_id)
+        if not product_id:
+            flash('Product not found', 'danger')
+            return redirect(url_for('products'))
+        
+        # Validate product exists and has stock
+        product = Product.query.get(product_id)
+        if not product:
+            flash('Product not found', 'danger')
+            return redirect(url_for('products'))
+            
+        if product.stock < quantity:
+            flash(f'Only {product.stock} units available', 'danger')
+            return redirect(url_for('product_detail', slug=product.slug))
         
         if current_user.is_authenticated:
-            user_cart = Cart.query.filter_by(user_id=current_user.id).first()
+            # Add to database cart
+            cart = Cart.query.filter_by(user_id=current_user.id).first()
             
-            if not user_cart:
-                # Create a new cart for the user if one doesn't exist
-                user_cart = Cart(user_id=current_user.id)
-                db.session.add(user_cart)
+            if not cart:
+                cart = Cart(user_id=current_user.id)
+                db.session.add(cart)
                 db.session.commit()
             
-            # Check if the product is already in the cart
-            cart_item = CartItem.query.filter_by(cart_id=user_cart.id, product_id=product_id).first()
+            # Check if product already in cart
+            cart_item = CartItem.query.filter_by(cart_id=cart.id, product_id=product_id).first()
             
             if cart_item:
-                # Update quantity if product already in cart
+                # Update quantity
                 cart_item.quantity += quantity
             else:
-                # Add new cart item
-                cart_item = CartItem(cart_id=user_cart.id, product_id=product_id, quantity=quantity)
+                # Add new item
+                cart_item = CartItem(cart_id=cart.id, product_id=product_id, quantity=quantity)
                 db.session.add(cart_item)
             
             db.session.commit()
         else:
-            # For non-authenticated users, store cart in session
-            if 'cart' not in session:
-                session['cart'] = []
+            # Add to session cart
+            cart = session.get('cart', {})
             
-            found = False
-            for item in session['cart']:
-                if item['product_id'] == product_id:
-                    item['quantity'] += quantity
-                    found = True
-                    break
+            # Convert product_id to string for session storage
+            product_id_str = str(product_id)
             
-            if not found:
-                session['cart'].append({'product_id': product_id, 'quantity': quantity})
+            if product_id_str in cart:
+                # Update quantity
+                cart[product_id_str]['quantity'] += quantity
+            else:
+                # Add new item
+                cart[product_id_str] = {'quantity': quantity}
             
-            session.modified = True
+            session['cart'] = cart
         
-        if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
-            return jsonify({
-                'success': True,
-                'message': f'{product.name} added to cart',
-                'cart_count': len(session['cart']) if not current_user.is_authenticated else len(user_cart.items)
-            })
+        flash(f'{product.name} added to cart', 'success')
+        
+        # Get referer or default to products page
+        referer = request.headers.get('Referer')
+        if referer and 'login' not in referer and 'register' not in referer:
+            return redirect(referer)
         else:
-            flash(f'{product.name} added to cart', 'success')
-            return redirect(request.referrer or url_for('products'))
+            return redirect(url_for('products'))
     
     @app.route('/cart/update', methods=['POST'])
     def update_cart():
-        updates = request.get_json()
+        """Update cart quantities"""
+        item_id = request.form.get('item_id')
+        quantity = request.form.get('quantity', 1, type=int)
         
-        if not updates:
-            return jsonify({'success': False, 'message': 'No data provided'}), 400
+        if not item_id:
+            return jsonify({'success': False, 'message': 'Item not found'})
         
         if current_user.is_authenticated:
-            user_cart = Cart.query.filter_by(user_id=current_user.id).first()
-            
-            if not user_cart:
-                return jsonify({'success': False, 'message': 'Cart not found'}), 404
-            
-            for update in updates:
-                item_id = update.get('id')
-                quantity = update.get('quantity', 1)
+            # Update database cart
+            if item_id.isdigit():  # Database cart item
+                cart_item = CartItem.query.get(int(item_id))
                 
-                cart_item = CartItem.query.get(item_id)
+                if not cart_item or cart_item.cart.user_id != current_user.id:
+                    return jsonify({'success': False, 'message': 'Item not found'})
                 
-                if cart_item and cart_item.cart_id == user_cart.id:
-                    cart_item.quantity = quantity
-            
-            db.session.commit()
-            
-            return jsonify({
-                'success': True,
-                'message': 'Cart updated',
-                'total': str(user_cart.total()),
-                'cart_count': len(user_cart.items)
-            })
-        else:
-            # Update session cart
-            if 'cart' not in session:
-                return jsonify({'success': False, 'message': 'Cart not found'}), 404
-            
-            for update in updates:
-                item_id = update.get('id')
-                quantity = update.get('quantity', 1)
+                # Check product stock
+                product = Product.query.get(cart_item.product_id)
+                if not product or product.stock < quantity:
+                    return jsonify({
+                        'success': False, 
+                        'message': f'Only {product.stock if product else 0} units available'
+                    })
                 
-                if item_id.startswith('session_'):
-                    product_id = int(item_id.split('_')[1])
-                    
-                    for item in session['cart']:
-                        if item['product_id'] == product_id:
-                            item['quantity'] = quantity
-                            break
-            
-            session.modified = True
-            
-            # Recalculate total
-            total = 0
-            for item in session['cart']:
-                product = Product.query.get(item['product_id'])
-                if product:
-                    total += product.price * item['quantity']
-            
-            return jsonify({
-                'success': True,
-                'message': 'Cart updated',
-                'total': str(total),
-                'cart_count': len(session['cart'])
-            })
-    
-    @app.route('/cart/remove/<item_id>', methods=['POST'])
-    def remove_from_cart(item_id):
-        if current_user.is_authenticated:
-            user_cart = Cart.query.filter_by(user_id=current_user.id).first()
-            
-            if not user_cart:
-                flash('Cart not found', 'danger')
-                return redirect(url_for('cart'))
-            
-            cart_item = CartItem.query.get(item_id)
-            
-            if cart_item and cart_item.cart_id == user_cart.id:
-                db.session.delete(cart_item)
+                cart_item.quantity = quantity
                 db.session.commit()
                 
-                if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
-                    return jsonify({
-                        'success': True,
-                        'message': 'Item removed from cart',
-                        'total': str(user_cart.total()),
-                        'cart_count': len(user_cart.items)
-                    })
-                else:
-                    flash('Item removed from cart', 'success')
-            else:
-                if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
-                    return jsonify({'success': False, 'message': 'Item not found'}), 404
-                else:
-                    flash('Item not found', 'danger')
-        else:
-            # Handle session cart
-            if 'cart' not in session:
-                if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
-                    return jsonify({'success': False, 'message': 'Cart not found'}), 404
-                else:
-                    flash('Cart not found', 'danger')
-                    return redirect(url_for('cart'))
-            
-            if item_id.startswith('session_'):
-                product_id = int(item_id.split('_')[1])
-                session['cart'] = [item for item in session['cart'] if item['product_id'] != product_id]
-                session.modified = True
+                # Calculate new subtotal and cart total
+                subtotal = float(product.price) * quantity
                 
-                if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
-                    # Recalculate total
-                    total = 0
-                    for item in session['cart']:
-                        product = Product.query.get(item['product_id'])
-                        if product:
-                            total += product.price * item['quantity']
+                # Get cart total
+                cart = Cart.query.filter_by(user_id=current_user.id).first()
+                total = sum(float(Product.query.get(item.product_id).price) * item.quantity 
+                            for item in cart.items)
+                
+                return jsonify({
+                    'success': True,
+                    'subtotal': subtotal,
+                    'total': total
+                })
+        else:
+            # Update session cart
+            if item_id.startswith('session_'):
+                product_id = item_id.split('_')[1]
+                cart = session.get('cart', {})
+                
+                if product_id in cart:
+                    # Check product stock
+                    product = Product.query.get(int(product_id))
+                    if not product or product.stock < quantity:
+                        return jsonify({
+                            'success': False, 
+                            'message': f'Only {product.stock if product else 0} units available'
+                        })
+                    
+                    cart[product_id]['quantity'] = quantity
+                    session['cart'] = cart
+                    
+                    # Calculate new subtotal and cart total
+                    subtotal = float(product.price) * quantity
+                    
+                    # Get cart total
+                    total = sum(float(Product.query.get(int(pid)).price) * item.get('quantity', 1) 
+                                for pid, item in cart.items())
                     
                     return jsonify({
                         'success': True,
-                        'message': 'Item removed from cart',
-                        'total': str(total),
-                        'cart_count': len(session['cart'])
+                        'subtotal': subtotal,
+                        'total': total
                     })
-                else:
-                    flash('Item removed from cart', 'success')
-            else:
-                if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
-                    return jsonify({'success': False, 'message': 'Item not found'}), 404
-                else:
-                    flash('Item not found', 'danger')
+        
+        return jsonify({'success': False, 'message': 'Failed to update cart'})
+    
+    @app.route('/cart/remove/<item_id>', methods=['DELETE', 'POST'])
+    def remove_from_cart(item_id):
+        """Remove item from cart"""
+        if current_user.is_authenticated:
+            # Remove from database cart
+            if request.method == 'POST' or (item_id.isdigit() and request.method == 'DELETE'):
+                cart_item = CartItem.query.get(int(item_id))
+                
+                if cart_item and cart_item.cart.user_id == current_user.id:
+                    db.session.delete(cart_item)
+                    db.session.commit()
+                    
+                    if request.method == 'DELETE':
+                        return jsonify({'success': True})
+                    else:
+                        flash('Item removed from cart', 'success')
+        else:
+            # Remove from session cart
+            if request.method == 'POST' or (item_id.startswith('session_') and request.method == 'DELETE'):
+                if item_id.startswith('session_'):
+                    product_id = item_id.split('_')[1]
+                    cart = session.get('cart', {})
+                    
+                    if product_id in cart:
+                        del cart[product_id]
+                        session['cart'] = cart
+                        
+                        if request.method == 'DELETE':
+                            return jsonify({'success': True})
+                        else:
+                            flash('Item removed from cart', 'success')
+        
+        if request.method == 'DELETE':
+            return jsonify({'success': False, 'message': 'Item not found'})
         
         return redirect(url_for('cart'))
     
     @app.route('/checkout', methods=['GET', 'POST'])
     def checkout():
-        if not current_user.is_authenticated:
-            flash('Please log in to proceed with checkout', 'warning')
-            return redirect(url_for('login', next=url_for('checkout')))
+        """Checkout page and order creation"""
+        cart_items = []
+        total = 0
         
-        user_cart = Cart.query.filter_by(user_id=current_user.id).first()
-        
-        if not user_cart or not user_cart.items:
-            flash('Your cart is empty', 'warning')
-            return redirect(url_for('products'))
-        
-        if request.method == 'POST':
-            # Create a new order
-            payment_method_id = request.form.get('payment_method', type=int)
-            payment_method = PaymentMethod.query.get_or_404(payment_method_id)
+        # Get cart items and total
+        if current_user.is_authenticated:
+            cart = Cart.query.filter_by(user_id=current_user.id).first()
             
-            # Create order with shipping details from form
-            order = Order(
-                user_id=current_user.id,
-                payment_method_id=payment_method_id,
-                status='pending',
-                total_amount=user_cart.total(),
-                shipping_address=request.form.get('address'),
-                shipping_city=request.form.get('city'),
-                shipping_country=request.form.get('country'),
-                shipping_postal_code=request.form.get('postal_code'),
-                contact_phone=request.form.get('phone'),
-                contact_email=request.form.get('email')
-            )
+            if cart and cart.items:
+                for item in cart.items:
+                    product = Product.query.get(item.product_id)
+                    if product and product.stock >= item.quantity:
+                        subtotal = float(product.price) * item.quantity
+                        cart_items.append({
+                            'id': item.id,
+                            'product': product,
+                            'quantity': item.quantity,
+                            'subtotal': subtotal
+                        })
+                        total += subtotal
             
-            db.session.add(order)
-            db.session.flush()  # To get the order ID
-            
-            # Create order items from cart items
-            for cart_item in user_cart.items:
-                order_item = OrderItem(
-                    order_id=order.id,
-                    product_id=cart_item.product_id,
-                    quantity=cart_item.quantity,
-                    price=cart_item.product.price
+            if not cart_items:
+                flash('Your cart is empty', 'warning')
+                return redirect(url_for('cart'))
+                
+            # Process checkout
+            if request.method == 'POST':
+                # Get form data
+                payment_method_id = request.form.get('payment_method', type=int)
+                shipping_address = request.form.get('shipping_address')
+                shipping_city = request.form.get('shipping_city')
+                shipping_country = request.form.get('shipping_country')
+                shipping_postal_code = request.form.get('shipping_postal_code')
+                contact_phone = request.form.get('contact_phone')
+                contact_email = request.form.get('contact_email')
+                
+                # Validate required fields
+                if not all([payment_method_id, shipping_address, shipping_city, shipping_country, 
+                            shipping_postal_code, contact_phone, contact_email]):
+                    flash('All fields are required', 'danger')
+                    return render_template('checkout.html', cart_items=cart_items, total=total, user=current_user)
+                
+                # Create order
+                order = Order(
+                    user_id=current_user.id,
+                    payment_method_id=payment_method_id,
+                    status='pending',
+                    total_amount=total,
+                    shipping_address=shipping_address,
+                    shipping_city=shipping_city,
+                    shipping_country=shipping_country,
+                    shipping_postal_code=shipping_postal_code,
+                    contact_phone=contact_phone,
+                    contact_email=contact_email
                 )
-                db.session.add(order_item)
+                
+                db.session.add(order)
+                db.session.commit()
+                
+                # Add order items
+                for item in cart_items:
+                    order_item = OrderItem(
+                        order_id=order.id,
+                        product_id=item['product'].id,
+                        quantity=item['quantity'],
+                        price=item['product'].price
+                    )
+                    
+                    db.session.add(order_item)
+                    
+                    # Update product stock
+                    product = item['product']
+                    product.stock -= item['quantity']
+                
+                # Empty cart
+                CartItem.query.filter_by(cart_id=cart.id).delete()
+                
+                db.session.commit()
+                
+                # Redirect to payment page
+                payment_method = PaymentMethod.query.get(payment_method_id)
+                
+                if payment_method and payment_method.code == 'card':
+                    return redirect(url_for('payment', order_id=order.id, payment_type='card'))
+                elif payment_method and payment_method.code == 'mpesa':
+                    return redirect(url_for('payment', order_id=order.id, payment_type='mpesa'))
+                elif payment_method and payment_method.code == 'airtel':
+                    return redirect(url_for('payment', order_id=order.id, payment_type='airtel'))
+                else:
+                    flash('Invalid payment method', 'danger')
+                    return redirect(url_for('checkout'))
             
-            # Commit the changes
-            db.session.commit()
+            # Get payment methods
+            payment_methods = PaymentMethod.query.filter_by(is_active=True).all()
             
-            # Clear the user's cart
-            CartItem.query.filter_by(cart_id=user_cart.id).delete()
-            db.session.commit()
-            
-            # Redirect to payment page
-            return redirect(url_for('payment', order_id=order.id, payment_type=payment_method.code))
-        
-        payment_methods = PaymentMethod.query.filter_by(is_active=True).all()
-        
-        return render_template('checkout.html', cart=user_cart, payment_methods=payment_methods, user=current_user)
+            return render_template('checkout.html', cart_items=cart_items, total=total, 
+                                  user=current_user, payment_methods=payment_methods)
+        else:
+            # Redirect to login
+            flash('Please login to checkout', 'info')
+            return redirect(url_for('login', next=url_for('checkout')))
     
     @app.route('/payment/<int:order_id>/<payment_type>', methods=['GET', 'POST'])
+    @login_required
     def payment(order_id, payment_type):
-        if not current_user.is_authenticated:
-            flash('Please log in to access this page', 'warning')
-            return redirect(url_for('login'))
+        """Payment page for different payment methods"""
+        order = Order.query.get_or_404(order_id)
         
-        order = Order.query.filter_by(id=order_id, user_id=current_user.id).first_or_404()
+        # Ensure order belongs to current user
+        if order.user_id != current_user.id:
+            flash('Access denied', 'danger')
+            return redirect(url_for('index'))
         
+        # Ensure order is pending
         if order.status != 'pending':
-            flash('This order has already been processed', 'warning')
+            flash('Order has already been processed', 'warning')
             return redirect(url_for('order_confirmation', order_id=order.id))
         
-        if request.method == 'POST':
-            # Process payment based on payment type
-            payment_data = {}
-            
-            if payment_type == 'mpesa':
-                phone_number = request.form.get('phone_number')
-                result = payment_processor.process_mpesa_payment(order, phone_number)
-                payment_data = result
-            
-            elif payment_type == 'airtel':
-                phone_number = request.form.get('phone_number')
-                result = payment_processor.process_airtel_payment(order, phone_number)
-                payment_data = result
-            
-            elif payment_type == 'card':
-                card_number = request.form.get('card_number').replace(' ', '')
-                card_expiry = request.form.get('card_expiry')
-                card_cvv = request.form.get('card_cvv')
+        if payment_type == 'card':
+            if request.method == 'POST':
+                # Process card payment
+                card_number = request.form.get('card_number')
+                expiry = request.form.get('expiry')
+                cvv = request.form.get('cvv')
                 card_holder = request.form.get('card_holder')
                 
                 # Validate card details
-                card_valid, error_message = payment_processor.validate_card_details(
-                    card_number, card_expiry, card_cvv, card_holder
-                )
+                is_valid, error_message = validate_card_details(card_number, expiry, cvv, card_holder)
                 
-                if not card_valid:
-                    flash(f'Invalid card details: {error_message}', 'danger')
-                    return redirect(url_for('payment', order_id=order.id, payment_type=payment_type))
+                if not is_valid:
+                    flash(error_message, 'danger')
+                    return render_template('payment_card.html', order=order)
                 
-                # Process card payment
-                result = payment_processor.process_card_payment(order, {
+                # Process payment
+                result = process_card_payment(order, {
                     'card_number': card_number,
-                    'card_expiry': card_expiry,
-                    'card_cvv': card_cvv,
+                    'expiry': expiry,
+                    'cvv': cvv,
                     'card_holder': card_holder
                 })
-                payment_data = result
-            
-            else:
-                flash('Invalid payment method', 'danger')
-                return redirect(url_for('checkout'))
-            
-            if payment_data.get('success'):
-                # Update order status and set payment reference
-                order.status = 'paid'
-                order.payment_reference = payment_data.get('transaction_id')
-                db.session.commit()
                 
-                # Redirect to success page
-                return redirect(url_for('payment_success', order_id=order.id))
-            else:
-                # Handle payment failure
-                flash(f"Payment failed: {payment_data.get('message', 'Unknown error')}", 'danger')
-                return redirect(url_for('payment', order_id=order.id, payment_type=payment_type))
+                if result['success']:
+                    # Update order status and payment reference
+                    order.status = 'paid'
+                    order.payment_reference = result.get('transaction_id', 'N/A')
+                    db.session.commit()
+                    
+                    flash('Payment successful', 'success')
+                    return redirect(url_for('payment_success'))
+                else:
+                    flash(result.get('message', 'Payment failed'), 'danger')
+                    return render_template('payment_card.html', order=order)
+            
+            return render_template('payment_card.html', order=order)
+            
+        elif payment_type == 'mpesa':
+            if request.method == 'POST':
+                # Process M-Pesa payment
+                phone_number = request.form.get('phone_number')
+                
+                if not phone_number:
+                    flash('Phone number is required', 'danger')
+                    return render_template('payment_mpesa.html', order=order)
+                
+                # Process payment
+                result = process_mpesa_payment(order, phone_number)
+                
+                if result['success']:
+                    # Update order status and payment reference
+                    order.status = 'paid'
+                    order.payment_reference = result.get('transaction_id', 'N/A')
+                    db.session.commit()
+                    
+                    flash('Payment successful', 'success')
+                    return redirect(url_for('payment_success'))
+                else:
+                    flash(result.get('message', 'Payment failed'), 'danger')
+                    return render_template('payment_mpesa.html', order=order)
+            
+            return render_template('payment_mpesa.html', order=order)
+            
+        elif payment_type == 'airtel':
+            if request.method == 'POST':
+                # Process Airtel Money payment
+                phone_number = request.form.get('phone_number')
+                
+                if not phone_number:
+                    flash('Phone number is required', 'danger')
+                    return render_template('payment_airtel.html', order=order)
+                
+                # Process payment
+                result = process_airtel_payment(order, phone_number)
+                
+                if result['success']:
+                    # Update order status and payment reference
+                    order.status = 'paid'
+                    order.payment_reference = result.get('transaction_id', 'N/A')
+                    db.session.commit()
+                    
+                    flash('Payment successful', 'success')
+                    return redirect(url_for('payment_success'))
+                else:
+                    flash(result.get('message', 'Payment failed'), 'danger')
+                    return render_template('payment_airtel.html', order=order)
+            
+            return render_template('payment_airtel.html', order=order)
         
-        return render_template(f'payment_{payment_type}.html', order=order)
+        flash('Invalid payment method', 'danger')
+        return redirect(url_for('checkout'))
     
     @app.route('/payment/success')
+    @login_required
     def payment_success():
-        order_id = request.args.get('order_id', type=int)
-        
-        if not order_id:
-            return redirect(url_for('index'))
-        
-        if current_user.is_authenticated:
-            order = Order.query.filter_by(id=order_id, user_id=current_user.id).first()
-            
-            if order:
-                return render_template('payment_success.html', order=order)
-        
-        return redirect(url_for('index'))
+        """Payment success page"""
+        return render_template('payment_success.html')
     
     @app.route('/order/<int:order_id>')
     @login_required
     def order_confirmation(order_id):
-        order = Order.query.filter_by(id=order_id, user_id=current_user.id).first_or_404()
-        return render_template('order_confirmation.html', order=order)
+        """Order confirmation page"""
+        order = Order.query.get_or_404(order_id)
+        
+        # Ensure order belongs to current user
+        if order.user_id != current_user.id:
+            flash('Access denied', 'danger')
+            return redirect(url_for('index'))
+        
+        # Get order items
+        order_items = OrderItem.query.filter_by(order_id=order.id).all()
+        
+        return render_template('order_confirmation.html', order=order, order_items=order_items)
     
-    @app.route('/review/<int:product_id>', methods=['POST'])
+    @app.route('/product/<int:product_id>/review', methods=['POST'])
     @login_required
     def add_review(product_id):
+        """Add product review"""
         product = Product.query.get_or_404(product_id)
+        
+        rating = request.form.get('rating', type=int)
+        comment = request.form.get('comment')
+        
+        if not rating or rating < 1 or rating > 5:
+            flash('Rating is required and must be between 1 and 5', 'danger')
+            return redirect(url_for('product_detail', slug=product.slug))
         
         # Check if user has already reviewed this product
         existing_review = Review.query.filter_by(user_id=current_user.id, product_id=product_id).first()
         
         if existing_review:
-            flash('You have already reviewed this product', 'warning')
-            return redirect(url_for('product_detail', slug=product.slug))
+            # Update existing review
+            existing_review.rating = rating
+            existing_review.comment = comment
+            db.session.commit()
+            flash('Your review has been updated', 'success')
+        else:
+            # Add new review
+            review = Review(
+                product_id=product_id,
+                user_id=current_user.id,
+                rating=rating,
+                comment=comment
+            )
+            
+            db.session.add(review)
+            db.session.commit()
+            
+            flash('Your review has been added', 'success')
         
-        # Check if user has purchased the product
-        has_purchased = False
-        orders = Order.query.filter_by(user_id=current_user.id).all()
-        
-        for order in orders:
-            order_items = OrderItem.query.filter_by(order_id=order.id, product_id=product_id).first()
-            if order_items:
-                has_purchased = True
-                break
-        
-        if not has_purchased:
-            flash('You can only review products you have purchased', 'warning')
-            return redirect(url_for('product_detail', slug=product.slug))
-        
-        # Process the review
-        rating = request.form.get('rating', type=int)
-        comment = request.form.get('comment')
-        
-        if not rating or rating < 1 or rating > 5:
-            flash('Please provide a valid rating between 1 and 5', 'danger')
-            return redirect(url_for('product_detail', slug=product.slug))
-        
-        new_review = Review(
-            product_id=product_id,
-            user_id=current_user.id,
-            rating=rating,
-            comment=comment
-        )
-        
-        db.session.add(new_review)
-        db.session.commit()
-        
-        flash('Thank you for your review!', 'success')
         return redirect(url_for('product_detail', slug=product.slug))
     
-    @app.route('/contact', methods=['GET', 'POST'])
+    @app.route('/contact')
     def contact():
-        if request.method == 'POST':
-            name = request.form.get('name')
-            email = request.form.get('email')
-            subject = request.form.get('subject')
-            message = request.form.get('message')
-            
-            # Here you would typically send an email or store the contact request
-            # For this example, we'll just show a success message
-            
-            flash('Thank you for your message! We will get back to you soon.', 'success')
-            return redirect(url_for('contact'))
-        
+        """Contact page"""
         return render_template('contact.html')
     
     @app.route('/about')
     def about():
+        """About page"""
         return render_template('about.html')
     
     @app.errorhandler(404)
     def page_not_found(e):
+        """404 Page not found"""
         return render_template('errors/404.html'), 404
     
     @app.errorhandler(500)
     def server_error(e):
+        """500 Server error"""
         return render_template('errors/500.html'), 500
     
-    # Database initialization helper functions
+    @app.route('/api/cart/count')
+    def cart_count():
+        """Return the number of items in the cart"""
+        count = 0
+        
+        if current_user.is_authenticated:
+            # Get cart for authenticated user
+            cart = Cart.query.filter_by(user_id=current_user.id).first()
+            if cart:
+                count = sum(item.quantity for item in cart.items)
+        else:
+            # Get cart from session for non-authenticated user
+            cart_data = session.get('cart', {})
+            count = sum(item.get('quantity', 0) for item in cart_data.values())
+        
+        return jsonify({'count': count})
+        
     def initialize_payment_methods():
         """Initialize payment methods if they don't exist."""
+        # Check if payment methods exist
         if PaymentMethod.query.count() == 0:
+            # Add payment methods
             payment_methods = [
-                {'name': 'M-Pesa', 'code': 'mpesa', 'is_active': True},
-                {'name': 'Airtel Money', 'code': 'airtel', 'is_active': True},
-                {'name': 'Credit/Debit Card', 'code': 'card', 'is_active': True}
+                {'name': 'Credit/Debit Card', 'code': 'card'},
+                {'name': 'M-Pesa', 'code': 'mpesa'},
+                {'name': 'Airtel Money', 'code': 'airtel'}
             ]
             
-            for pm in payment_methods:
-                payment_method = PaymentMethod(name=pm['name'], code=pm['code'], is_active=pm['is_active'])
+            for method in payment_methods:
+                payment_method = PaymentMethod(name=method['name'], code=method['code'])
                 db.session.add(payment_method)
             
             db.session.commit()
-            app.logger.info('Payment methods initialized')
     
-    @app.route('/seed_db')
     def seed_db():
         """Seed the database with sample data."""
-        # Only run in development mode
-        if not app.debug:
-            return "This route is only available in debug mode", 403
+        # Check if database already has data
+        if Category.query.count() > 0 or Product.query.count() > 0:
+            return
         
-        # Clear existing data
-        db.session.query(CartItem).delete()
-        db.session.query(Cart).delete()
-        db.session.query(OrderItem).delete()
-        db.session.query(Order).delete()
-        db.session.query(Review).delete()
-        db.session.query(Product).delete()
-        db.session.query(Category).delete()
-        db.session.query(PaymentMethod).delete()
-        
-        # Initialize payment methods
-        initialize_payment_methods()
-        
-        # Create categories
+        # Add categories
         categories = [
-            {
-                'name': 'Solar Panels',
-                'description': 'High-efficiency solar panels for residential and commercial use',
-                'slug': 'solar-panels'
-            },
-            {
-                'name': 'Solar Batteries',
-                'description': 'Energy storage solutions for continuous power supply',
-                'slug': 'solar-batteries'
-            },
-            {
-                'name': 'Solar Inverters',
-                'description': 'Convert DC electricity from solar panels to AC for your home or business',
-                'slug': 'solar-inverters'
-            },
-            {
-                'name': 'Solar Lighting',
-                'description': 'Eco-friendly lighting solutions powered by solar energy',
-                'slug': 'solar-lighting'
-            },
-            {
-                'name': 'Solar Water Heaters',
-                'description': 'Efficient water heating systems using solar energy',
-                'slug': 'solar-water-heaters'
-            }
+            {'name': 'Solar Panels', 'description': 'High-efficiency solar panels for residential and commercial use', 'slug': 'solar-panels'},
+            {'name': 'Inverters', 'description': 'Convert DC power from solar panels into AC power for home use', 'slug': 'inverters'},
+            {'name': 'Batteries', 'description': 'Store solar energy for use during nighttime or power outages', 'slug': 'batteries'},
+            {'name': 'Accessories', 'description': 'Mounting hardware, cables, and other solar accessories', 'slug': 'accessories'}
         ]
         
         for cat in categories:
-            category = Category(
-                name=cat['name'],
-                description=cat['description'],
-                slug=cat['slug']
-            )
+            category = Category(name=cat['name'], description=cat['description'], slug=cat['slug'])
             db.session.add(category)
         
         db.session.commit()
         
-        # Get category IDs
-        categories = {cat.name: cat.id for cat in Category.query.all()}
+        # Get category IDs for reference
+        solar_panels = Category.query.filter_by(slug='solar-panels').first()
+        inverters = Category.query.filter_by(slug='inverters').first()
+        batteries = Category.query.filter_by(slug='batteries').first()
+        accessories = Category.query.filter_by(slug='accessories').first()
         
-        # Create products
+        # Add products
         products = [
             {
-                'name': 'MoSolar 400W Mono Solar Panel',
-                'description': 'High-efficiency monocrystalline solar panel ideal for residential installations. Features anti-reflective coating and tempered glass for durability.',
-                'price': 25000,
-                'stock': 50,
-                'image_url': 'https://images.unsplash.com/photo-1509391366360-2e959784a276?ixlib=rb-1.2.1&auto=format&fit=crop&w=1000&q=80',
-                'slug': 'mosolar-400w-mono-solar-panel',
-                'featured': True,
-                'category_id': categories['Solar Panels']
+                'name': 'MoSolar 100W Panel', 
+                'description': 'High-quality 100W monocrystalline solar panel. Efficient and durable for small applications like camping or small off-grid systems.',
+                'price': 6500, 
+                'stock': 50, 
+                'image_url': 'https://m.media-amazon.com/images/I/71l6QxEpyVL._AC_SL1500_.jpg', 
+                'category_id': solar_panels.id,
+                'slug': 'mosolar-100w-panel',
+                'featured': True
             },
             {
-                'name': 'MoSolar 10kWh Lithium Battery',
-                'description': 'Advanced lithium-ion battery storage system with built-in management system. Perfect for storing excess solar energy for use during night or power outages.',
-                'price': 85000,
-                'stock': 25,
-                'image_url': 'https://images.unsplash.com/photo-1593941707882-a5bba19a5939?ixlib=rb-1.2.1&auto=format&fit=crop&w=1000&q=80',
-                'slug': 'mosolar-10kwh-lithium-battery',
-                'featured': True,
-                'category_id': categories['Solar Batteries']
+                'name': 'MoSolar 250W Panel', 
+                'description': 'Premium 250W monocrystalline solar panel. Perfect for residential installations with high efficiency and 25-year warranty.',
+                'price': 12500, 
+                'stock': 30, 
+                'image_url': 'https://m.media-amazon.com/images/I/71l6QxEpyVL._AC_SL1500_.jpg', 
+                'category_id': solar_panels.id,
+                'slug': 'mosolar-250w-panel',
+                'featured': False
             },
             {
-                'name': 'MoSolar 5kW Hybrid Inverter',
-                'description': 'Versatile hybrid inverter that works with both on-grid and off-grid systems. Features MPPT technology for maximum energy harvest.',
-                'price': 45000,
-                'stock': 30,
-                'image_url': 'https://images.unsplash.com/photo-1581092446327-9b52bd1570c2?ixlib=rb-1.2.1&auto=format&fit=crop&w=1000&q=80',
-                'slug': 'mosolar-5kw-hybrid-inverter',
-                'featured': True,
-                'category_id': categories['Solar Inverters']
+                'name': 'MoSolar 500W Panel', 
+                'description': 'Commercial-grade 500W solar panel. High power output for larger installations and businesses.',
+                'price': 24000, 
+                'stock': 20, 
+                'image_url': 'https://m.media-amazon.com/images/I/71l6QxEpyVL._AC_SL1500_.jpg', 
+                'category_id': solar_panels.id,
+                'slug': 'mosolar-500w-panel',
+                'featured': False
             },
             {
-                'name': 'MoSolar Garden Light Set (4 Pack)',
-                'description': 'Decorative solar garden lights with integrated solar panels. Automatically turns on at dusk and provides up to 10 hours of illumination.',
-                'price': 3500,
-                'stock': 100,
-                'image_url': 'https://images.unsplash.com/photo-1585336261022-680e295ce3fe?ixlib=rb-1.2.1&auto=format&fit=crop&w=1000&q=80',
-                'slug': 'mosolar-garden-light-set-4-pack',
-                'featured': False,
-                'category_id': categories['Solar Lighting']
+                'name': 'MoSolar 1kW Inverter', 
+                'description': 'Pure sine wave 1kW inverter for small to medium solar installations. Reliable and efficient with MPPT technology.',
+                'price': 15000, 
+                'stock': 25, 
+                'image_url': 'https://m.media-amazon.com/images/I/71YH5FULS+L._AC_SL1500_.jpg', 
+                'category_id': inverters.id,
+                'slug': 'mosolar-1kw-inverter',
+                'featured': True
             },
             {
-                'name': 'MoSolar 200L Water Heater',
-                'description': 'Efficient solar water heating system with 200-liter capacity. Includes vacuum tubes for maximum heat retention even on cloudy days.',
-                'price': 65000,
-                'stock': 15,
-                'image_url': 'https://images.unsplash.com/photo-1613665813446-82a78c468a1d?ixlib=rb-1.2.1&auto=format&fit=crop&w=1000&q=80',
-                'slug': 'mosolar-200l-water-heater',
-                'featured': False,
-                'category_id': categories['Solar Water Heaters']
+                'name': 'MoSolar 3kW Inverter', 
+                'description': 'High-capacity 3kW inverter suitable for most home installations. Features smart monitoring and grid tie capability.',
+                'price': 35000, 
+                'stock': 15, 
+                'image_url': 'https://m.media-amazon.com/images/I/71YH5FULS+L._AC_SL1500_.jpg', 
+                'category_id': inverters.id,
+                'slug': 'mosolar-3kw-inverter',
+                'featured': False
+            },
+            {
+                'name': 'MoSolar 100Ah Battery', 
+                'description': 'Deep cycle 100Ah battery for solar energy storage. Long-lasting and maintenance-free with advanced LiFePO4 technology.',
+                'price': 18000, 
+                'stock': 40, 
+                'image_url': 'https://m.media-amazon.com/images/I/71pMQYCR7FL._AC_SL1500_.jpg', 
+                'category_id': batteries.id,
+                'slug': 'mosolar-100ah-battery',
+                'featured': True
+            },
+            {
+                'name': 'MoSolar 200Ah Battery', 
+                'description': 'High-capacity 200Ah battery for homes and businesses. Provides reliable backup power for extended periods.',
+                'price': 32000, 
+                'stock': 20, 
+                'image_url': 'https://m.media-amazon.com/images/I/71pMQYCR7FL._AC_SL1500_.jpg', 
+                'category_id': batteries.id,
+                'slug': 'mosolar-200ah-battery',
+                'featured': False
+            },
+            {
+                'name': 'Solar Panel Mounting Kit', 
+                'description': 'Complete mounting kit for rooftop solar panel installation. Includes rails, clamps, and hardware.',
+                'price': 7500, 
+                'stock': 35, 
+                'image_url': 'https://m.media-amazon.com/images/I/81uGOAkxQ4L._AC_SL1500_.jpg', 
+                'category_id': accessories.id,
+                'slug': 'solar-panel-mounting-kit',
+                'featured': True
+            },
+            {
+                'name': 'Solar DC Cable Set', 
+                'description': 'High-quality DC cables for connecting solar panels to inverters. UV-resistant and durable for outdoor use.',
+                'price': 3500, 
+                'stock': 60, 
+                'image_url': 'https://m.media-amazon.com/images/I/71o6Xvk1LtL._AC_SL1500_.jpg', 
+                'category_id': accessories.id,
+                'slug': 'solar-dc-cable-set',
+                'featured': False
+            },
+            {
+                'name': 'Solar Charge Controller', 
+                'description': '30A MPPT solar charge controller for efficient battery charging. Features LCD display and multiple protection functions.',
+                'price': 5500, 
+                'stock': 45, 
+                'image_url': 'https://m.media-amazon.com/images/I/71JbTpqZZbL._AC_SL1500_.jpg', 
+                'category_id': accessories.id,
+                'slug': 'solar-charge-controller',
+                'featured': False
             }
         ]
         
         for prod in products:
-            product = Product(**prod)
+            product = Product(
+                name=prod['name'],
+                description=prod['description'],
+                price=prod['price'],
+                stock=prod['stock'],
+                image_url=prod['image_url'],
+                category_id=prod['category_id'],
+                slug=prod['slug'],
+                featured=prod['featured']
+            )
             db.session.add(product)
         
         db.session.commit()
         
-        flash('Database seeded successfully!', 'success')
-        return redirect(url_for('index'))
-    
-    # Initialize payment methods on startup
+    # Initialize database
     with app.app_context():
         initialize_payment_methods()
+        seed_db()
+
     @app.route('/inventory')
     @login_required
     def inventory():
@@ -940,19 +1102,5 @@ def register_routes(app):
             'new_stock': product.stock
         })
 
-    @app.route('/api/cart/count')
-    def cart_count():
-        """Return the number of items in the cart"""
-        count = 0
-        
-        if current_user.is_authenticated:
-            # Get cart for authenticated user
-            cart = Cart.query.filter_by(user_id=current_user.id).first()
-            if cart:
-                count = sum(item.quantity for item in cart.items)
-        else:
-            # Get cart from session for non-authenticated user
-            cart_data = session.get('cart', {})
-            count = sum(item.get('quantity', 0) for item in cart_data.values())
-        
-        return jsonify({'count': count})
+# Register routes
+register_routes(app)

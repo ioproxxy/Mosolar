@@ -8,24 +8,27 @@ document.addEventListener('DOMContentLoaded', function() {
     initQuantitySelectors();
     initFormValidation();
     initRatingSystem();
+    initProductFilters();
+    initAnimations();
     
-    // Update cart count from server if user is logged in
-    updateMiniCartCount();
+    // Update cart count from server if available
+    updateCartCount();
 });
 
 /**
  * Mobile Menu Toggle
  */
 function initMobileMenu() {
-    const mobileMenuButton = document.getElementById('mobile-menu-button');
+    const mobileMenuToggle = document.getElementById('mobile-menu-toggle');
     const mobileMenu = document.getElementById('mobile-menu');
     
-    if (mobileMenuButton && mobileMenu) {
-        mobileMenuButton.addEventListener('click', function() {
+    if (mobileMenuToggle && mobileMenu) {
+        mobileMenuToggle.addEventListener('click', function() {
             mobileMenu.classList.toggle('hidden');
-            mobileMenuButton.innerHTML = mobileMenu.classList.contains('hidden') 
-                ? '<i class="fas fa-bars text-2xl"></i>' 
-                : '<i class="fas fa-times text-2xl"></i>';
+            const isOpen = !mobileMenu.classList.contains('hidden');
+            mobileMenuToggle.innerHTML = isOpen ? 
+                '<i class="fas fa-times text-2xl"></i>' : 
+                '<i class="fas fa-bars text-2xl"></i>';
         });
     }
 }
@@ -41,7 +44,7 @@ function initFlashMessages() {
         setTimeout(function() {
             message.style.opacity = '0';
             setTimeout(function() {
-                message.style.display = 'none';
+                message.remove();
             }, 300);
         }, 5000);
         
@@ -51,7 +54,7 @@ function initFlashMessages() {
             closeBtn.addEventListener('click', function() {
                 message.style.opacity = '0';
                 setTimeout(function() {
-                    message.style.display = 'none';
+                    message.remove();
                 }, 300);
             });
         }
@@ -59,7 +62,7 @@ function initFlashMessages() {
 }
 
 /**
- * Quantity Selectors
+ * Quantity Selectors (for products and cart)
  */
 function initQuantitySelectors() {
     const quantitySelectors = document.querySelectorAll('.quantity-selector');
@@ -107,12 +110,15 @@ function initQuantitySelectors() {
 }
 
 /**
- * Update item subtotal
+ * Update item subtotal in cart
  */
 function updateSubtotal(selector) {
+    const cartItem = selector.closest('.cart-item');
+    if (!cartItem) return;
+    
     const input = selector.querySelector('input');
-    const subtotalEl = selector.closest('.cart-item').querySelector('.subtotal');
-    const priceEl = selector.closest('.cart-item').querySelector('.price');
+    const subtotalEl = cartItem.querySelector('.subtotal');
+    const priceEl = cartItem.querySelector('.price');
     
     if (input && subtotalEl && priceEl) {
         const quantity = parseInt(input.value);
@@ -161,73 +167,248 @@ function initFormValidation() {
             form.classList.add('was-validated');
         }, false);
     });
-}
-
-/**
- * Rating System
- */
-function initRatingSystem() {
-    const ratingInputs = document.querySelectorAll('.rating-input');
     
-    ratingInputs.forEach(function(input) {
-        const stars = input.querySelectorAll('.star');
-        const ratingValue = input.querySelector('input[type="hidden"]');
+    // Password strength meter
+    const passwordInputs = document.querySelectorAll('input[type="password"][data-password-strength]');
+    
+    passwordInputs.forEach(function(input) {
+        const strengthMeter = document.createElement('div');
+        strengthMeter.className = 'password-strength-meter mt-1 h-1 rounded-full overflow-hidden bg-gray-200';
         
-        stars.forEach(function(star, index) {
-            star.addEventListener('click', function() {
-                const value = index + 1;
-                ratingValue.value = value;
-                
-                // Update star visuals
-                stars.forEach(function(s, i) {
-                    s.classList.toggle('text-solar-orange', i < value);
-                    s.classList.toggle('text-gray-300', i >= value);
-                });
-            });
+        const strengthBar = document.createElement('div');
+        strengthBar.className = 'h-full transition-all duration-300';
+        strengthMeter.appendChild(strengthBar);
+        
+        input.parentNode.insertBefore(strengthMeter, input.nextSibling);
+        
+        input.addEventListener('input', function() {
+            const strength = calculatePasswordStrength(input.value);
+            let color;
             
-            star.addEventListener('mouseover', function() {
-                const value = index + 1;
-                
-                // Update star visuals on hover
-                stars.forEach(function(s, i) {
-                    s.classList.toggle('text-solar-orange-light', i < value);
-                    s.classList.remove('text-gray-300');
-                });
-            });
+            if (strength < 25) {
+                color = 'bg-red-500';
+                strengthBar.style.width = '25%';
+            } else if (strength < 50) {
+                color = 'bg-orange-500';
+                strengthBar.style.width = '50%';
+            } else if (strength < 75) {
+                color = 'bg-yellow-500';
+                strengthBar.style.width = '75%';
+            } else {
+                color = 'bg-green-500';
+                strengthBar.style.width = '100%';
+            }
             
-            star.addEventListener('mouseout', function() {
-                const value = parseInt(ratingValue.value) || 0;
-                
-                // Restore original star visuals
-                stars.forEach(function(s, i) {
-                    s.classList.toggle('text-solar-orange', i < value);
-                    s.classList.toggle('text-gray-300', i >= value);
-                    s.classList.remove('text-solar-orange-light');
-                });
-            });
+            strengthBar.className = 'h-full ' + color;
         });
     });
 }
 
 /**
- * Update mini cart count
+ * Calculate password strength (simple example)
  */
-function updateMiniCartCount() {
+function calculatePasswordStrength(password) {
+    let strength = 0;
+    
+    if (password.length >= 8) strength += 25;
+    if (password.match(/[a-z]/) && password.match(/[A-Z]/)) strength += 25;
+    if (password.match(/\d/)) strength += 25;
+    if (password.match(/[^a-zA-Z\d]/)) strength += 25;
+    
+    return strength;
+}
+
+/**
+ * Rating System for product reviews
+ */
+function initRatingSystem() {
+    const ratingContainers = document.querySelectorAll('.rating-container');
+    
+    ratingContainers.forEach(function(container) {
+        const stars = container.querySelectorAll('.star');
+        const ratingInput = container.querySelector('input[type="hidden"]');
+        
+        if (stars.length && ratingInput) {
+            stars.forEach(function(star, index) {
+                // Click to select rating
+                star.addEventListener('click', function() {
+                    const rating = index + 1;
+                    ratingInput.value = rating;
+                    
+                    // Update star styling
+                    stars.forEach(function(s, i) {
+                        s.classList.toggle('text-solar-orange', i < rating);
+                        s.classList.toggle('text-gray-300', i >= rating);
+                    });
+                });
+                
+                // Hover effects
+                star.addEventListener('mouseenter', function() {
+                    const rating = index + 1;
+                    
+                    stars.forEach(function(s, i) {
+                        if (i < rating) {
+                            s.classList.add('text-solar-orange-light');
+                            s.classList.remove('text-gray-300', 'text-solar-orange');
+                        }
+                    });
+                });
+                
+                star.addEventListener('mouseleave', function() {
+                    const currentRating = parseInt(ratingInput.value) || 0;
+                    
+                    stars.forEach(function(s, i) {
+                        s.classList.remove('text-solar-orange-light');
+                        s.classList.toggle('text-solar-orange', i < currentRating);
+                        s.classList.toggle('text-gray-300', i >= currentRating);
+                    });
+                });
+            });
+        }
+    });
+}
+
+/**
+ * Product Filters for product listing
+ */
+function initProductFilters() {
+    const categorySelect = document.getElementById('category-filter');
+    const priceRangeMin = document.getElementById('price-min');
+    const priceRangeMax = document.getElementById('price-max');
+    const sortSelect = document.getElementById('sort-by');
+    const filterForm = document.getElementById('filter-form');
+    
+    if (filterForm) {
+        // Update form when filters change
+        const filterInputs = [categorySelect, priceRangeMin, priceRangeMax, sortSelect];
+        
+        filterInputs.forEach(function(input) {
+            if (input) {
+                input.addEventListener('change', function() {
+                    filterForm.submit();
+                });
+            }
+        });
+    }
+}
+
+/**
+ * Animation effects for UI elements
+ */
+function initAnimations() {
+    // Animate elements when they come into view
+    const animateElements = document.querySelectorAll('.animate-on-scroll');
+    
+    if (animateElements.length) {
+        // Simple animation observer
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('animated');
+                    // Stop observing after animation is applied
+                    observer.unobserve(entry.target);
+                }
+            });
+        }, { threshold: 0.1 });
+        
+        animateElements.forEach(element => {
+            observer.observe(element);
+        });
+    }
+    
+    // Add hover effects for product cards
+    const productCards = document.querySelectorAll('.product-card');
+    
+    productCards.forEach(function(card) {
+        card.addEventListener('mouseenter', function() {
+            const button = card.querySelector('.add-to-cart-btn');
+            if (button) {
+                button.classList.remove('opacity-0');
+                button.classList.add('opacity-100');
+            }
+        });
+        
+        card.addEventListener('mouseleave', function() {
+            const button = card.querySelector('.add-to-cart-btn');
+            if (button) {
+                button.classList.remove('opacity-100');
+                button.classList.add('opacity-0');
+            }
+        });
+    });
+}
+
+/**
+ * Update cart count in the header
+ */
+function updateCartCount() {
     fetch('/api/cart/count')
         .then(response => response.json())
         .then(data => {
-            const cartCount = document.getElementById('cart-count');
-            const mobileCartCount = document.getElementById('mobile-cart-count');
-            
-            if (cartCount) {
-                cartCount.textContent = data.count;
-            }
-            
-            if (mobileCartCount) {
-                mobileCartCount.textContent = data.count;
+            if (data.count !== undefined) {
+                const cartCountBadges = document.querySelectorAll('#cart-count, #mobile-cart-count');
+                cartCountBadges.forEach(badge => {
+                    badge.textContent = data.count;
+                    
+                    // Animate if count increased
+                    badge.classList.add('scale-110');
+                    setTimeout(() => {
+                        badge.classList.remove('scale-110');
+                    }, 300);
+                });
             }
         })
-        .catch(error => console.error('Error updating cart count:', error));
+        .catch(error => {
+            console.error('Error updating cart count:', error);
+        });
+}
+
+/**
+ * Add to cart animation
+ */
+function addToCartAnimation(button) {
+    // Create a clone of the button to animate
+    const btnRect = button.getBoundingClientRect();
+    const cart = document.querySelector('#cart-count');
+    
+    if (!cart) return;
+    
+    const cartRect = cart.getBoundingClientRect();
+    
+    // Create flying dot
+    const dot = document.createElement('div');
+    dot.className = 'fixed bg-solar-orange rounded-full w-4 h-4 z-50';
+    dot.style.top = `${btnRect.top + btnRect.height/2}px`;
+    dot.style.left = `${btnRect.left + btnRect.width/2}px`;
+    
+    document.body.appendChild(dot);
+    
+    // Animate
+    dot.animate([
+        { 
+            top: `${btnRect.top + btnRect.height/2}px`,
+            left: `${btnRect.left + btnRect.width/2}px`,
+            opacity: 1,
+            transform: 'scale(1)'
+        },
+        { 
+            top: `${cartRect.top + cartRect.height/2}px`,
+            left: `${cartRect.left + cartRect.width/2}px`,
+            opacity: 0,
+            transform: 'scale(0.5)'
+        }
+    ], {
+        duration: 800,
+        easing: 'ease-in-out'
+    }).onfinish = function() {
+        dot.remove();
+        
+        // Animate cart counter
+        cart.classList.add('scale-150', 'bg-solar-orange-light');
+        setTimeout(() => {
+            cart.classList.remove('scale-150', 'bg-solar-orange-light');
+        }, 300);
+    };
 }
 
 /**
@@ -235,12 +416,12 @@ function updateMiniCartCount() {
  */
 function showToast(message, type = 'success') {
     const toast = document.createElement('div');
-    toast.className = `fixed bottom-4 right-4 p-4 rounded-lg shadow-lg z-50 ${
-        type === 'success' ? 'bg-green-500' :
-        type === 'error' ? 'bg-red-500' :
-        type === 'warning' ? 'bg-yellow-500' :
-        'bg-blue-500'
-    } text-white`;
+    toast.className = `fixed bottom-4 right-4 p-4 rounded-lg shadow-lg z-50 transform translate-y-10 opacity-0 transition-all duration-300 ${
+        type === 'success' ? 'bg-solar-green text-white' :
+        type === 'error' ? 'bg-red-500 text-white' :
+        type === 'warning' ? 'bg-solar-orange text-solar-black' :
+        'bg-blue-500 text-white'
+    }`;
     
     toast.innerHTML = `
         <div class="flex items-center">
@@ -259,11 +440,22 @@ function showToast(message, type = 'success') {
     
     document.body.appendChild(toast);
     
+    // Animate in
+    setTimeout(() => {
+        toast.classList.remove('translate-y-10', 'opacity-0');
+    }, 10);
+    
     // Auto remove after 5 seconds
-    setTimeout(function() {
-        toast.classList.add('opacity-0');
-        setTimeout(function() {
+    setTimeout(() => {
+        toast.classList.add('translate-y-10', 'opacity-0');
+        setTimeout(() => {
             toast.remove();
         }, 300);
     }, 5000);
+    
+    return toast;
 }
+
+// Make helper functions globally accessible
+window.addToCartAnimation = addToCartAnimation;
+window.showToast = showToast;
