@@ -815,6 +815,10 @@ def seed_db():
         {'name': 'Solar Panels', 'description': 'High-efficiency solar panels for residential and commercial use', 'slug': 'solar-panels'},
         {'name': 'Inverters', 'description': 'Convert DC power from solar panels into AC power for home use', 'slug': 'inverters'},
         {'name': 'Batteries', 'description': 'Store solar energy for use during nighttime or power outages', 'slug': 'batteries'},
+        {'name': 'Solar Water Heaters', 'description': 'Efficient water heating using solar energy', 'slug': 'solar-water-heaters'},
+        {'name': 'CCTV', 'description': 'Security camera systems for residential and commercial use', 'slug': 'cctv'},
+        {'name': 'Electronics', 'description': 'Electronic devices and components for various applications', 'slug': 'electronics'},
+        {'name': 'Electricals', 'description': 'Electrical equipment and supplies', 'slug': 'electricals'},
         {'name': 'Accessories', 'description': 'Mounting hardware, cables, and other solar accessories', 'slug': 'accessories'}
     ]
     
