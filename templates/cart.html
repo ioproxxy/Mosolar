@@ -137,7 +137,7 @@
                             <div class="flex justify-between text-lg font-bold">
                                 <span class="text-solar-dark-blue">Total</span>
                                 <span class="text-solar-blue" id="order-total">
-                                    ${{ cart_items[0].cart.total if current_user.is_authenticated and cart_items else '0.00' }}
+                                    KSh {{ "{:,.2f}".format(total) if total else '0.00' }}
                                 </span>
                             </div>
                         </div>
