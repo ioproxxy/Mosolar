@@ -626,7 +626,7 @@ def payment(order_id, payment_type):
             
             if not is_valid:
                 flash(error_message, 'danger')
-                return render_template('payment_card.html', order=order)
+                return render_template('payment.html', order=order, payment_type=payment_type)
             
             # Process payment
             result = process_card_payment(order, {
@@ -646,9 +646,9 @@ def payment(order_id, payment_type):
                 return redirect(url_for('payment_success'))
             else:
                 flash(result.get('message', 'Payment failed'), 'danger')
-                return render_template('payment_card.html', order=order)
+                return render_template('payment.html', order=order, payment_type=payment_type)
         
-        return render_template('payment_card.html', order=order)
+        return render_template('payment.html', order=order, payment_type=payment_type)
         
     elif payment_type == 'mpesa':
         if request.method == 'POST':
@@ -657,7 +657,7 @@ def payment(order_id, payment_type):
             
             if not phone_number:
                 flash('Phone number is required', 'danger')
-                return render_template('payment_mpesa.html', order=order)
+                return render_template('payment.html', order=order, payment_type=payment_type)
             
             # Process payment
             result = process_mpesa_payment(order, phone_number)
@@ -672,9 +672,9 @@ def payment(order_id, payment_type):
                 return redirect(url_for('payment_success'))
             else:
                 flash(result.get('message', 'Payment failed'), 'danger')
-                return render_template('payment_mpesa.html', order=order)
+                return render_template('payment.html', order=order, payment_type=payment_type)
         
-        return render_template('payment_mpesa.html', order=order)
+        return render_template('payment.html', order=order, payment_type=payment_type)
         
     elif payment_type == 'airtel':
         if request.method == 'POST':
@@ -683,7 +683,7 @@ def payment(order_id, payment_type):
             
             if not phone_number:
                 flash('Phone number is required', 'danger')
-                return render_template('payment_airtel.html', order=order)
+                return render_template('payment.html', order=order, payment_type=payment_type)
             
             # Process payment
             result = process_airtel_payment(order, phone_number)
@@ -698,9 +698,9 @@ def payment(order_id, payment_type):
                 return redirect(url_for('payment_success'))
             else:
                 flash(result.get('message', 'Payment failed'), 'danger')
-                return render_template('payment_airtel.html', order=order)
+                return render_template('payment.html', order=order, payment_type=payment_type)
         
-        return render_template('payment_airtel.html', order=order)
+        return render_template('payment.html', order=order, payment_type=payment_type)
     
     flash('Invalid payment method', 'danger')
     return redirect(url_for('checkout'))

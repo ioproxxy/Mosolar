@@ -84,7 +84,7 @@
                                         <div class="col-span-2 text-center mb-4 md:mb-0">
                                             <div class="md:hidden text-sm text-gray-500 mb-1">Total:</div>
                                             <div class="font-medium text-solar-blue subtotal" data-subtotal="{{ item.subtotal }}">
-                                                ${{ item.subtotal }}
+                                                KSh {{ "{:,.2f}".format(item.subtotal) }}
                                             </div>
                                         </div>
                                         
@@ -127,7 +127,7 @@
                             <div class="flex justify-between border-b border-gray-200 pb-4">
                                 <span class="text-gray-600">Subtotal</span>
                                 <span class="font-medium" id="cart-total">
-                                    ${{ cart_items[0].cart.total if current_user.is_authenticated and cart_items else '0.00' }}
+                                    KSh {{ "{:,.2f}".format(total) }}
                                 </span>
                             </div>
                             <div class="flex justify-between border-b border-gray-200 pb-4">
