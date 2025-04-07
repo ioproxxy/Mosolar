@@ -15,4 +15,6 @@ dependencies = [
     "requests>=2.32.3",
     "sqlalchemy>=2.0.40",
     "flask-wtf>=1.2.2",
+    "python-slugify>=8.0.4",
+    "slugify>=0.0.1",
 ]
