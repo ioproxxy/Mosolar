@@ -734,7 +734,8 @@ def register_routes(app):
     @app.route('/contact')
     def contact():
         """Contact page"""
-        return render_template('contact.html')
+        maps_api_key = os.environ.get('GOOGLE_MAPS_API_KEY', '')
+        return render_template('contact.html', maps_api_key=maps_api_key)
 
     @app.route('/about')
     def about():
