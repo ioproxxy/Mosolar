@@ -11,7 +11,7 @@ import string
 def register_routes(app):
     @app.route('/')
     def index():
-        """Homepage of the MoSolar website"""
+        """Homepage of the Mo Solar Technologies website"""
         # Get featured products (limit to 4)
         featured_products = Product.query.filter_by(featured=True).limit(4).all()
         
@@ -813,77 +813,108 @@ def register_routes(app):
         inverters = Category.query.filter_by(slug='inverters').first()
         batteries = Category.query.filter_by(slug='batteries').first()
         accessories = Category.query.filter_by(slug='accessories').first()
+        solar_water_heaters = Category.query.filter_by(slug='solar-water-heaters').first()
+        
+        # If solar-water-heaters category doesn't exist, create it
+        if not solar_water_heaters:
+            solar_water_heaters = Category(
+                name='Solar Water Heaters',
+                description='Energy-efficient solar water heating solutions for residential and commercial use',
+                slug='solar-water-heaters'
+            )
+            db.session.add(solar_water_heaters)
+            db.session.commit()
         
         # Add products
         products = [
             {
-                'name': 'MoSolar 100W Panel', 
+                'name': 'Mo Solar Technologies 100W Panel', 
                 'description': 'High-quality 100W monocrystalline solar panel. Efficient and durable for small applications like camping or small off-grid systems.',
                 'price': 6500, 
                 'stock': 50, 
-                'image_url': 'https://m.media-amazon.com/images/I/71l6QxEpyVL._AC_SL1500_.jpg', 
+                'image_url': '/static/images/products/mo-solar-logo.jpg', 
                 'category_id': solar_panels.id,
-                'slug': 'mosolar-100w-panel',
+                'slug': 'mo-solar-technologies-100w-panel',
                 'featured': True
             },
             {
-                'name': 'MoSolar 250W Panel', 
+                'name': 'Mo Solar Technologies 250W Panel', 
                 'description': 'Premium 250W monocrystalline solar panel. Perfect for residential installations with high efficiency and 25-year warranty.',
                 'price': 12500, 
                 'stock': 30, 
-                'image_url': 'https://m.media-amazon.com/images/I/71l6QxEpyVL._AC_SL1500_.jpg', 
+                'image_url': '/static/images/products/mo-solar-logo.jpg', 
                 'category_id': solar_panels.id,
-                'slug': 'mosolar-250w-panel',
+                'slug': 'mo-solar-technologies-250w-panel',
                 'featured': False
             },
             {
-                'name': 'MoSolar 500W Panel', 
+                'name': 'Mo Solar Technologies 500W Panel', 
                 'description': 'Commercial-grade 500W solar panel. High power output for larger installations and businesses.',
                 'price': 24000, 
                 'stock': 20, 
-                'image_url': 'https://m.media-amazon.com/images/I/71l6QxEpyVL._AC_SL1500_.jpg', 
+                'image_url': '/static/images/products/mo-solar-logo.jpg', 
                 'category_id': solar_panels.id,
-                'slug': 'mosolar-500w-panel',
+                'slug': 'mo-solar-technologies-500w-panel',
                 'featured': False
             },
             {
-                'name': 'MoSolar 1kW Inverter', 
-                'description': 'Pure sine wave 1kW inverter for small to medium solar installations. Reliable and efficient with MPPT technology.',
-                'price': 15000, 
-                'stock': 25, 
-                'image_url': 'https://m.media-amazon.com/images/I/71YH5FULS+L._AC_SL1500_.jpg', 
+                'name': 'Must Solar 5kW Inverter', 
+                'description': 'Premium Must Solar 5kW pure sine wave inverter for medium to large solar installations. Features LCD display, MPPT technology, and high efficiency rate.',
+                'price': 65000, 
+                'stock': 10, 
+                'image_url': '/static/images/products/must-solar-inverter.jpg', 
                 'category_id': inverters.id,
-                'slug': 'mosolar-1kw-inverter',
+                'slug': 'must-solar-5kw-inverter',
                 'featured': True
             },
             {
-                'name': 'MoSolar 3kW Inverter', 
+                'name': 'Must Solar 3kW Inverter', 
                 'description': 'High-capacity 3kW inverter suitable for most home installations. Features smart monitoring and grid tie capability.',
                 'price': 35000, 
                 'stock': 15, 
-                'image_url': 'https://m.media-amazon.com/images/I/71YH5FULS+L._AC_SL1500_.jpg', 
+                'image_url': '/static/images/products/mo-solar-logo.jpg', 
                 'category_id': inverters.id,
-                'slug': 'mosolar-3kw-inverter',
+                'slug': 'mo-solar-technologies-3kw-inverter',
                 'featured': False
             },
             {
-                'name': 'MoSolar 100Ah Battery', 
-                'description': 'Deep cycle 100Ah battery for solar energy storage. Long-lasting and maintenance-free with advanced LiFePO4 technology.',
-                'price': 18000, 
-                'stock': 40, 
-                'image_url': 'https://m.media-amazon.com/images/I/71pMQYCR7FL._AC_SL1500_.jpg', 
+                'name': 'Must LiFePO4 100Ah Battery', 
+                'description': 'Deep cycle 100Ah LiFePO4 lithium battery for solar energy storage. Long-lasting, lightweight and maintenance-free with advanced LiFePO4 technology. Up to 4000 charge cycles and 10-year warranty.',
+                'price': 45000, 
+                'stock': 15, 
+                'image_url': '/static/images/products/must-lifepo4-battery.jpg', 
                 'category_id': batteries.id,
-                'slug': 'mosolar-100ah-battery',
+                'slug': 'must-lifepo4-100ah-battery',
                 'featured': True
             },
             {
-                'name': 'MoSolar 200Ah Battery', 
+                'name': 'Mo Solar Technologies 200Ah Battery', 
                 'description': 'High-capacity 200Ah battery for homes and businesses. Provides reliable backup power for extended periods.',
                 'price': 32000, 
                 'stock': 20, 
-                'image_url': 'https://m.media-amazon.com/images/I/71pMQYCR7FL._AC_SL1500_.jpg', 
+                'image_url': '/static/images/products/mo-solar-logo.jpg', 
                 'category_id': batteries.id,
-                'slug': 'mosolar-200ah-battery',
+                'slug': 'mo-solar-technologies-200ah-battery',
+                'featured': False
+            },
+            {
+                'name': 'AquaHeat Solar Water Heater 200L', 
+                'description': 'Premium AquaHeat 200-liter solar water heating system. High-efficiency vacuum tubes with pressurized tank. Perfect for small to medium families with 5-year warranty.',
+                'price': 85000, 
+                'stock': 8, 
+                'image_url': '/static/images/products/aquaheat-solar-water-heater.jpg', 
+                'category_id': solar_water_heaters.id,
+                'slug': 'aquaheat-solar-water-heater-200l',
+                'featured': True
+            },
+            {
+                'name': 'Seven Stars Solar Water Heater 150L', 
+                'description': 'Seven Stars 150-liter solar water heating system with pressurized tank and integrated water storage. Complete with mounting hardware and 5-year warranty.',
+                'price': 75000, 
+                'stock': 5, 
+                'image_url': '/static/images/products/seven-stars-solar-water-heater.jpg', 
+                'category_id': solar_water_heaters.id,
+                'slug': 'seven-stars-solar-water-heater-150l',
                 'featured': False
             },
             {
@@ -891,7 +922,7 @@ def register_routes(app):
                 'description': 'Complete mounting kit for rooftop solar panel installation. Includes rails, clamps, and hardware.',
                 'price': 7500, 
                 'stock': 35, 
-                'image_url': 'https://m.media-amazon.com/images/I/81uGOAkxQ4L._AC_SL1500_.jpg', 
+                'image_url': '/static/images/products/mo-solar-logo.jpg', 
                 'category_id': accessories.id,
                 'slug': 'solar-panel-mounting-kit',
                 'featured': True
@@ -901,7 +932,7 @@ def register_routes(app):
                 'description': 'High-quality DC cables for connecting solar panels to inverters. UV-resistant and durable for outdoor use.',
                 'price': 3500, 
                 'stock': 60, 
-                'image_url': 'https://m.media-amazon.com/images/I/71o6Xvk1LtL._AC_SL1500_.jpg', 
+                'image_url': '/static/images/products/mo-solar-logo.jpg', 
                 'category_id': accessories.id,
                 'slug': 'solar-dc-cable-set',
                 'featured': False
@@ -911,7 +942,7 @@ def register_routes(app):
                 'description': '30A MPPT solar charge controller for efficient battery charging. Features LCD display and multiple protection functions.',
                 'price': 5500, 
                 'stock': 45, 
-                'image_url': 'https://m.media-amazon.com/images/I/71JbTpqZZbL._AC_SL1500_.jpg', 
+                'image_url': '/static/images/products/mo-solar-logo.jpg', 
                 'category_id': accessories.id,
                 'slug': 'solar-charge-controller',
                 'featured': False

@@ -1,5 +1,5 @@
 /**
- * MoSolar Technologies - Main JavaScript
+ * Mo Solar Technologies - Main JavaScript
  */
 document.addEventListener('DOMContentLoaded', function() {
     // Initialize all components
