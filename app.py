@@ -17,11 +17,19 @@ app = Flask(__name__)
 app.secret_key = os.environ.get("SESSION_SECRET", "mosolartech2025secretkey")
 app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1) # needed for url_for to generate with https
 
-# configure the database, relative to the app instance folder
-app.config["SQLALCHEMY_DATABASE_URI"] = os.environ.get("DATABASE_URL")
+# configure the database
+database_url = os.environ.get("DATABASE_URL")
+if not database_url:
+    raise ValueError("No DATABASE_URL environment variable set. Please create a PostgreSQL database in the Replit Database tool.")
+
+# Add pooler configuration for better connection handling
+database_url = database_url.replace('.us-east-2', '-pooler.us-east-2')
+app.config["SQLALCHEMY_DATABASE_URI"] = database_url
 app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
     "pool_recycle": 300,
     "pool_pre_ping": True,
+    "pool_size": 10,
+    "max_overflow": 15
 }
 # initialize the app with the extension, flask-sqlalchemy >= 3.0.x
 db.init_app(app)
