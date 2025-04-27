@@ -22,14 +22,13 @@ database_url = os.environ.get("DATABASE_URL")
 if not database_url:
     raise ValueError("No DATABASE_URL environment variable set. Please create a PostgreSQL database in the Replit Database tool.")
 
-# Add pooler configuration for better connection handling
-database_url = database_url.replace('.us-east-2', '-pooler.us-east-2')
 app.config["SQLALCHEMY_DATABASE_URI"] = database_url
 app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
-    "pool_recycle": 300,
     "pool_pre_ping": True,
-    "pool_size": 10,
-    "max_overflow": 15
+    "pool_size": 5,
+    "max_overflow": 10,
+    "pool_timeout": 30,
+    "pool_recycle": 1800
 }
 # initialize the app with the extension, flask-sqlalchemy >= 3.0.x
 db.init_app(app)
