@@ -1,0 +1,109 @@
+# Mo Solar Technologies E-commerce Platform
+
+## Overview
+
+Mo Solar Technologies is a Flask-based e-commerce platform specializing in solar energy solutions for the Kenyan market. The application provides a comprehensive online shopping experience for solar panels, accessories, and related products with integrated payment processing for local payment methods.
+
+## System Architecture
+
+### Frontend Architecture
+- **Framework**: Jinja2 templating with Flask
+- **CSS Framework**: Tailwind CSS for responsive design
+- **JavaScript**: Vanilla JavaScript for interactivity
+- **UI Components**: Modular template structure with reusable components
+- **Responsive Design**: Mobile-first approach with adaptive layouts
+
+### Backend Architecture
+- **Framework**: Flask (Python web framework)
+- **Database ORM**: SQLAlchemy with Flask-SQLAlchemy
+- **Authentication**: Flask-Login for user session management
+- **Database**: PostgreSQL with connection pooling
+- **File Structure**: Modular approach with separate models, routes, and utilities
+
+### Authentication System
+- **User Management**: Flask-Login integration
+- **Password Security**: Werkzeug password hashing
+- **Session Management**: Flask sessions with secure configuration
+- **User Roles**: Basic user authentication (can be extended for admin roles)
+
+## Key Components
+
+### Database Models
+- **User**: Customer account management with profile information
+- **Product**: Solar product catalog with pricing and inventory
+- **Category**: Product categorization system
+- **Order/OrderItem**: Order processing and tracking
+- **Cart/CartItem**: Shopping cart functionality
+- **PaymentMethod**: Payment method configuration
+- **Review**: Product review and rating system
+
+### Payment Integration
+- **M-Pesa**: Mobile money integration for Kenyan market
+- **Airtel Money**: Alternative mobile payment option
+- **Card Payments**: Traditional card processing
+- **Payment Processing**: Modular payment handler in `payment.py`
+
+### Core Features
+- **Product Catalog**: Searchable and filterable product listings
+- **Shopping Cart**: Persistent cart with quantity management
+- **User Profiles**: Account management and order history
+- **Order Processing**: Complete checkout and payment flow
+- **Inventory Management**: Stock tracking and management
+- **Review System**: Customer product reviews and ratings
+
+## Data Flow
+
+1. **User Registration/Login**: Users create accounts or authenticate via Flask-Login
+2. **Product Browse**: Users browse categorized solar products with search/filter capabilities
+3. **Cart Management**: Products added to persistent shopping cart
+4. **Checkout Process**: User provides shipping information and selects payment method
+5. **Payment Processing**: Integration with local payment providers (M-Pesa, Airtel Money)
+6. **Order Fulfillment**: Order confirmation and tracking system
+
+## External Dependencies
+
+### Python Packages
+- Flask and extensions (SQLAlchemy, Login)
+- Werkzeug for security utilities
+- python-slugify for URL-friendly slugs
+- python-dotenv for environment configuration
+- requests for external API calls
+
+### Frontend Dependencies
+- Tailwind CSS (CDN)
+- Font Awesome icons (CDN)
+- Google Fonts (Poppins, Montserrat)
+
+### Payment Providers
+- Safaricom M-Pesa API (sandbox/production)
+- Airtel Money API integration
+- Card processing gateway
+
+### Database
+- PostgreSQL with connection pooling
+- Replit Database integration
+
+## Deployment Strategy
+
+### Environment Configuration
+- Environment variables for sensitive data (API keys, database URLs)
+- Separate development/production configurations
+- Database connection pooling for scalability
+
+### Static Assets
+- Local static file serving for images and assets
+- Image upload handling for product catalog
+- Optimized asset delivery
+
+### Security Considerations
+- Password hashing with Werkzeug
+- Secure session management
+- Environment-based secret key configuration
+- Database connection security
+
+## Changelog
+- June 30, 2025. Initial setup
+
+## User Preferences
+
+Preferred communication style: Simple, everyday language.
