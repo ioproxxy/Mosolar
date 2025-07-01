@@ -21,7 +21,7 @@ Your Mo Solar Technologies e-commerce application is ready for deployment to Git
 ### Option A: Using HTTPS
 ```bash
 # Add remote origin
-git remote add origin https://github.com/YOUR_USERNAME/mo-solar-technologies.git
+git remote add origin https://github.com/ioproxxy/mo-solar-technologies.git
 
 # Add all files
 git add .
@@ -44,7 +44,7 @@ git push -u origin main
 ### Option B: Using SSH (if SSH keys are set up)
 ```bash
 # Add remote origin
-git remote add origin git@github.com:YOUR_USERNAME/mo-solar-technologies.git
+git remote add origin git@github.com:ioproxxy/mo-solar-technologies.git
 
 # Follow same add, commit, push steps as above
 ```
@@ -141,7 +141,7 @@ See GitHub_Deploy_Instructions.md for detailed deployment steps.
 ```
 
 ## Important Notes
-- Replace `YOUR_USERNAME` with your actual GitHub username
+- Your GitHub username `ioproxxy` is already configured in the commands above
 - Keep database credentials secure - use environment variables
 - The application is production-ready with proper error handling
 - All product images are included in the attached_assets folder
