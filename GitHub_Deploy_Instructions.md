@@ -8,10 +8,10 @@ Your Mo Solar Technologies e-commerce application is ready for deployment to Git
 2. Git installed on your local machine
 3. GitHub CLI (optional but recommended)
 
-## Step 1: Create GitHub Repository
+## Step 1: Create GitHub Repository (if not exists)
 1. Go to https://github.com/new
-2. Repository name: `mo-solar-technologies`
-3. Description: `E-commerce platform for solar products in Kenya with M-Pesa and Airtel Money integration`
+2. Repository name: `Itara`
+3. Description: `Mo Solar Technologies - E-commerce platform for solar products in Kenya with M-Pesa and Airtel Money integration`
 4. Set to Public or Private (your choice)
 5. Don't initialize with README (we have existing files)
 6. Click "Create repository"
