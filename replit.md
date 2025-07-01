@@ -111,7 +111,7 @@ Mo Solar Technologies is a Flask-based e-commerce platform specializing in solar
   - Payment gateway integration fully functional
 
 ## GitHub Repository
-- Repository: https://github.com/ioproxxy/mo-solar-technologies
+- Repository: https://github.com/ioproxxy/Itara
 - Deployment instructions provided in GitHub_Deploy_Instructions.md
 - README.md created with full project documentation
 - Application ready for production deployment
