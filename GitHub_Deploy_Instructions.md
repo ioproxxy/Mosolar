@@ -21,13 +21,13 @@ Your Mo Solar Technologies e-commerce application is ready for deployment to Git
 ### Option A: Using HTTPS
 ```bash
 # Add remote origin
-git remote add origin https://github.com/ioproxxy/mo-solar-technologies.git
+git remote add origin https://github.com/ioproxxy/Itara.git
 
 # Add all files
 git add .
 
 # Commit changes
-git commit -m "Initial commit: Mo Solar Technologies e-commerce platform
+git commit -m "Mo Solar Technologies e-commerce platform
 
 - Complete Flask application with PostgreSQL database
 - Product catalog with real solar products
@@ -44,7 +44,7 @@ git push -u origin main
 ### Option B: Using SSH (if SSH keys are set up)
 ```bash
 # Add remote origin
-git remote add origin git@github.com:ioproxxy/mo-solar-technologies.git
+git remote add origin git@github.com:ioproxxy/Itara.git
 
 # Follow same add, commit, push steps as above
 ```
