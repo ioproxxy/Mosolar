@@ -105,11 +105,14 @@ def login():
         return redirect(url_for('index'))
         
     if request.method == 'POST':
-        email = request.form.get('email')
+        login_identifier = request.form.get('email')  # Can be email or username
         password = request.form.get('password')
         remember = 'remember' in request.form
         
-        user = User.query.filter_by(email=email).first()
+        # Try to find user by email first, then by username
+        user = User.query.filter_by(email=login_identifier).first()
+        if not user:
+            user = User.query.filter_by(username=login_identifier).first()
         
         if user and user.check_password(password):
             login_user(user, remember=remember)
@@ -166,7 +169,7 @@ def login():
             
             return redirect(next_page or url_for('index'))
         else:
-            flash('Invalid email or password', 'danger')
+            flash('Invalid username/email or password. Please check your credentials and try again.', 'danger')
     
     return render_template('login.html')
 

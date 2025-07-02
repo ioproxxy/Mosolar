@@ -13,12 +13,12 @@
             <div class="p-6">
                 <form action="{{ url_for('login') }}" method="post" data-validate="true">
                     <div class="mb-4">
-                        <label for="email" class="form-label text-gray-700">Email Address</label>
+                        <label for="email" class="form-label text-gray-700">Username or Email</label>
                         <div class="relative">
                             <div class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
-                                <i class="fas fa-envelope text-gray-400"></i>
+                                <i class="fas fa-user text-gray-400"></i>
                             </div>
-                            <input type="email" id="email" name="email" class="border border-gray-300 focus:ring-2 focus:ring-solar-green focus:border-solar-green rounded-md pl-10 w-full p-2.5" placeholder="Enter your email" required>
+                            <input type="text" id="email" name="email" class="border border-gray-300 focus:ring-2 focus:ring-solar-green focus:border-solar-green rounded-md pl-10 w-full p-2.5" placeholder="Enter your username or email" required>
                             <div id="email-error" class="text-red-500 text-sm mt-1 hidden"></div>
                         </div>
                     </div>

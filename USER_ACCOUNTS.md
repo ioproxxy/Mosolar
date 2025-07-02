@@ -107,13 +107,22 @@ Your Mo Solar Technologies platform now has three distinct user roles with diffe
 
 ## Testing Your User Roles
 
-You can now test different access levels by logging in with these sample accounts:
+You can now test different access levels by logging in with these sample accounts. **Note: You can login using either username or email address.**
 
-1. **Test Admin Functions:** Log in as `admin` to access inventory management
-2. **Test Support Features:** Log in as `support` for customer service capabilities  
-3. **Test Customer Experience:** Log in as `customer` for the shopping experience
+### Login Options:
+1. **Test Admin Functions:** 
+   - Login with: `admin` or `admin@mosolar.co.ke`
+   - Access inventory management and full admin features
+   
+2. **Test Support Features:** 
+   - Login with: `support` or `support@mosolar.co.ke`
+   - Access customer service and order management capabilities
+   
+3. **Test Customer Experience:** 
+   - Login with: `customer` or `john.mwangi@gmail.com`
+   - Experience the complete shopping journey
 
-All accounts are active and ready to use immediately.
+All accounts are active and ready to use immediately. The login system accepts both username and email for convenience.
 
 ---
 
