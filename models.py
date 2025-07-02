@@ -18,6 +18,8 @@ class User(UserMixin, db.Model):
     city = db.Column(db.String(64), nullable=True)
     country = db.Column(db.String(64), nullable=True)
     postal_code = db.Column(db.String(20), nullable=True)
+    role = db.Column(db.String(20), default='customer', nullable=False)  # admin, helpdesk, customer
+    account_active = db.Column(db.Boolean, default=True, nullable=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     
@@ -30,6 +32,15 @@ class User(UserMixin, db.Model):
     
     def check_password(self, password):
         return check_password_hash(self.password_hash, password)
+    
+    def is_admin(self):
+        return self.role == 'admin'
+    
+    def is_helpdesk(self):
+        return self.role == 'helpdesk'
+    
+    def is_customer(self):
+        return self.role == 'customer'
     
     def __repr__(self):
         return f'<User {self.username}>'
