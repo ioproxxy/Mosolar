@@ -18,7 +18,7 @@ class User(UserMixin, db.Model):
     city = db.Column(db.String(64), nullable=True)
     country = db.Column(db.String(64), nullable=True)
     postal_code = db.Column(db.String(20), nullable=True)
-    role = db.Column(db.String(20), default='customer', nullable=False)  # admin, helpdesk, customer
+    role = db.Column(db.String(20), default='customer', nullable=False)  # admin, helpdesk, customer, installer, driver
     account_active = db.Column(db.Boolean, default=True, nullable=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
@@ -41,6 +41,12 @@ class User(UserMixin, db.Model):
     
     def is_customer(self):
         return self.role == 'customer'
+    
+    def is_installer(self):
+        return self.role == 'installer'
+        
+    def is_driver(self):
+        return self.role == 'driver'
     
     def __repr__(self):
         return f'<User {self.username}>'

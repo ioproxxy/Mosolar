@@ -76,6 +76,54 @@ Your Mo Solar Technologies platform now has three distinct user roles with diffe
 
 ---
 
+### 4. 🔧 INSTALLER USER (Solar Equipment Installer)
+**Access Level:** Installation and technical operations
+
+**Login Credentials:**
+- **Username:** `installer`
+- **Password:** `Installer123!`
+- **Email:** paul.otieno@mosolar.co.ke
+
+**Profile Details:**
+- **Name:** Paul Otieno
+- **Phone:** +254744556677
+- **Address:** Industrial Area, Enterprise Road, Nairobi
+- **Role:** Solar Equipment Installer
+
+**Permissions:**
+- Access installation schedules and assignments
+- View technical product specifications
+- Update installation status and progress
+- Access customer site information
+- Upload installation photos and documentation
+- View order details for assigned installations
+
+---
+
+### 5. 🚚 DRIVER USER (Delivery Personnel)
+**Access Level:** Delivery and logistics operations
+
+**Login Credentials:**
+- **Username:** `driver`
+- **Password:** `Driver123!`
+- **Email:** samuel.kiplimo@mosolar.co.ke
+
+**Profile Details:**
+- **Name:** Samuel Kiplimo
+- **Phone:** +254755667788
+- **Address:** Embakasi, Outer Ring Road, Nairobi
+- **Role:** Driver/Delivery Personnel
+
+**Permissions:**
+- View delivery schedules and assignments
+- Access customer delivery addresses
+- Update delivery status and confirmations
+- Upload delivery confirmation photos
+- Access route optimization tools
+- View order details for assigned deliveries
+
+---
+
 ## Role-Based Features
 
 ### Admin Features
@@ -103,6 +151,22 @@ Your Mo Solar Technologies platform now has three distinct user roles with diffe
 - Profile management
 - Product reviews
 
+### Installer Features
+- Installation schedule management
+- Technical product specifications access
+- Installation progress tracking
+- Customer site information
+- Photo documentation upload
+- Work order management
+
+### Driver Features
+- Delivery schedule management
+- Route optimization
+- Customer address access
+- Delivery confirmation system
+- Photo delivery proof
+- Real-time status updates
+
 ---
 
 ## Testing Your User Roles
@@ -121,6 +185,14 @@ You can now test different access levels by logging in with these sample account
 3. **Test Customer Experience:** 
    - Login with: `customer` or `john.mwangi@gmail.com`
    - Experience the complete shopping journey
+
+4. **Test Installer Operations:**
+   - Login with: `installer` or `paul.otieno@mosolar.co.ke`
+   - Access technical specs and installation management
+
+5. **Test Driver/Delivery Functions:**
+   - Login with: `driver` or `samuel.kiplimo@mosolar.co.ke`
+   - Manage delivery schedules and confirmations
 
 All accounts are active and ready to use immediately. The login system accepts both username and email for convenience.
 
