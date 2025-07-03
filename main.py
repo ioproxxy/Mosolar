@@ -794,6 +794,12 @@ def about():
     """About page"""
     return render_template('about.html')
 
+# FAQ page
+@app.route('/faq')
+def faq():
+    """Frequently Asked Questions page"""
+    return render_template('faq.html')
+
 # 404 Page not found
 @app.errorhandler(404)
 def page_not_found(e):

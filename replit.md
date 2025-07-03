@@ -102,6 +102,12 @@ Mo Solar Technologies is a Flask-based e-commerce platform specializing in solar
 - Database connection security
 
 ## Recent Changes
+- July 2, 2025: Enhanced user authentication and customer support features
+  - Added role-based user system (admin, helpdesk, customer)
+  - Enhanced login to accept both username and email
+  - Created comprehensive FAQ page with interactive accordion design
+  - Added FAQ navigation links to header, mobile menu, and footer
+  - Three sample user accounts created with realistic Kenyan profiles
 - June 30, 2025: Application successfully deployed and ready for GitHub
   - Fixed database connection issues and reloaded all product data
   - Added quick payment buttons in cart for M-Pesa, Airtel Money, and Credit Cards

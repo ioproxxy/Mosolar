@@ -1,0 +1,279 @@
+{% extends 'base.html' %}
+
+{% block title %}Frequently Asked Questions - Mo Solar Technologies{% endblock %}
+
+{% block content %}
+<section class="py-16 bg-gray-50">
+    <div class="container mx-auto px-4">
+        <!-- Header -->
+        <div class="text-center mb-12">
+            <h1 class="text-4xl font-bold text-gray-800 mb-4">Frequently Asked Questions</h1>
+            <p class="text-xl text-gray-600 max-w-3xl mx-auto">
+                Find answers to common questions about solar energy, our products, and services.
+                Can't find what you're looking for? <a href="{{ url_for('contact') }}" class="text-solar-green hover:text-solar-green-dark">Contact us</a> for more help.
+            </p>
+        </div>
+
+        <!-- FAQ Sections -->
+        <div class="max-w-4xl mx-auto">
+            <!-- Solar Energy Basics -->
+            <div class="bg-white rounded-lg shadow-md mb-8 overflow-hidden">
+                <div class="bg-solar-green text-white p-6">
+                    <h2 class="text-2xl font-bold flex items-center">
+                        <i class="fas fa-sun mr-3"></i>
+                        Solar Energy Basics
+                    </h2>
+                </div>
+                
+                <div class="p-6">
+                    <div class="space-y-6">
+                        <!-- FAQ Item -->
+                        <div class="faq-item">
+                            <button class="faq-question w-full text-left flex justify-between items-center p-4 bg-gray-50 hover:bg-gray-100 rounded-lg transition-colors duration-200" onclick="toggleFAQ(this)">
+                                <span class="font-semibold text-gray-800">How do solar panels work?</span>
+                                <i class="fas fa-chevron-down transform transition-transform duration-200"></i>
+                            </button>
+                            <div class="faq-answer hidden p-4 text-gray-700 bg-white border-l-4 border-solar-green ml-4">
+                                <p>Solar panels work by converting sunlight into electricity through photovoltaic cells. When sunlight hits the panels, it creates an electric field that generates direct current (DC) electricity. An inverter then converts this DC electricity into alternating current (AC) electricity that can power your home or business.</p>
+                            </div>
+                        </div>
+
+                        <div class="faq-item">
+                            <button class="faq-question w-full text-left flex justify-between items-center p-4 bg-gray-50 hover:bg-gray-100 rounded-lg transition-colors duration-200" onclick="toggleFAQ(this)">
+                                <span class="font-semibold text-gray-800">Will solar panels work during cloudy days?</span>
+                                <i class="fas fa-chevron-down transform transition-transform duration-200"></i>
+                            </button>
+                            <div class="faq-answer hidden p-4 text-gray-700 bg-white border-l-4 border-solar-green ml-4">
+                                <p>Yes, solar panels still generate electricity on cloudy days, though at reduced efficiency. Modern panels can produce 10-25% of their rated capacity even under overcast conditions. Kenya's abundant sunshine means you'll have excellent solar production most days of the year.</p>
+                            </div>
+                        </div>
+
+                        <div class="faq-item">
+                            <button class="faq-question w-full text-left flex justify-between items-center p-4 bg-gray-50 hover:bg-gray-100 rounded-lg transition-colors duration-200" onclick="toggleFAQ(this)">
+                                <span class="font-semibold text-gray-800">How long do solar panels last?</span>
+                                <i class="fas fa-chevron-down transform transition-transform duration-200"></i>
+                            </button>
+                            <div class="faq-answer hidden p-4 text-gray-700 bg-white border-l-4 border-solar-green ml-4">
+                                <p>Quality solar panels typically last 25-30 years or more. Most panels come with warranties of 20-25 years and maintain 80-90% of their original efficiency after 25 years. With proper maintenance, your solar investment will provide decades of clean energy.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Products & Installation -->
+            <div class="bg-white rounded-lg shadow-md mb-8 overflow-hidden">
+                <div class="bg-solar-green text-white p-6">
+                    <h2 class="text-2xl font-bold flex items-center">
+                        <i class="fas fa-tools mr-3"></i>
+                        Products & Installation
+                    </h2>
+                </div>
+                
+                <div class="p-6">
+                    <div class="space-y-6">
+                        <div class="faq-item">
+                            <button class="faq-question w-full text-left flex justify-between items-center p-4 bg-gray-50 hover:bg-gray-100 rounded-lg transition-colors duration-200" onclick="toggleFAQ(this)">
+                                <span class="font-semibold text-gray-800">What size solar system do I need for my home?</span>
+                                <i class="fas fa-chevron-down transform transition-transform duration-200"></i>
+                            </button>
+                            <div class="faq-answer hidden p-4 text-gray-700 bg-white border-l-4 border-solar-green ml-4">
+                                <p>The size depends on your monthly electricity consumption, roof space, and budget. A typical Kenyan home uses 200-500 kWh per month, requiring a 3-8kW system. We offer free consultations to assess your needs and recommend the optimal system size for your property.</p>
+                            </div>
+                        </div>
+
+                        <div class="faq-item">
+                            <button class="faq-question w-full text-left flex justify-between items-center p-4 bg-gray-50 hover:bg-gray-100 rounded-lg transition-colors duration-200" onclick="toggleFAQ(this)">
+                                <span class="font-semibold text-gray-800">Do you provide installation services?</span>
+                                <i class="fas fa-chevron-down transform transition-transform duration-200"></i>
+                            </button>
+                            <div class="faq-answer hidden p-4 text-gray-700 bg-white border-l-4 border-solar-green ml-4">
+                                <p>Yes, we provide complete installation services throughout Kenya. Our certified technicians handle everything from system design and permitting to installation and commissioning. We also offer ongoing maintenance and support services.</p>
+                            </div>
+                        </div>
+
+                        <div class="faq-item">
+                            <button class="faq-question w-full text-left flex justify-between items-center p-4 bg-gray-50 hover:bg-gray-100 rounded-lg transition-colors duration-200" onclick="toggleFAQ(this)">
+                                <span class="font-semibold text-gray-800">What warranties do you offer on your products?</span>
+                                <i class="fas fa-chevron-down transform transition-transform duration-200"></i>
+                            </button>
+                            <div class="faq-answer hidden p-4 text-gray-700 bg-white border-l-4 border-solar-green ml-4">
+                                <p>We offer comprehensive warranties: 25 years on solar panels, 10-15 years on inverters, 10 years on batteries, and 2 years on installation workmanship. All our products come from reputable manufacturers with international certifications.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pricing & Payment -->
+            <div class="bg-white rounded-lg shadow-md mb-8 overflow-hidden">
+                <div class="bg-solar-green text-white p-6">
+                    <h2 class="text-2xl font-bold flex items-center">
+                        <i class="fas fa-credit-card mr-3"></i>
+                        Pricing & Payment
+                    </h2>
+                </div>
+                
+                <div class="p-6">
+                    <div class="space-y-6">
+                        <div class="faq-item">
+                            <button class="faq-question w-full text-left flex justify-between items-center p-4 bg-gray-50 hover:bg-gray-100 rounded-lg transition-colors duration-200" onclick="toggleFAQ(this)">
+                                <span class="font-semibold text-gray-800">What payment methods do you accept?</span>
+                                <i class="fas fa-chevron-down transform transition-transform duration-200"></i>
+                            </button>
+                            <div class="faq-answer hidden p-4 text-gray-700 bg-white border-l-4 border-solar-green ml-4">
+                                <p>We accept multiple payment methods for your convenience: M-Pesa, Airtel Money, bank transfers, credit/debit cards, and cash payments. We also offer flexible financing options and payment plans for larger installations.</p>
+                            </div>
+                        </div>
+
+                        <div class="faq-item">
+                            <button class="faq-question w-full text-left flex justify-between items-center p-4 bg-gray-50 hover:bg-gray-100 rounded-lg transition-colors duration-200" onclick="toggleFAQ(this)">
+                                <span class="font-semibold text-gray-800">Do you offer financing options?</span>
+                                <i class="fas fa-chevron-down transform transition-transform duration-200"></i>
+                            </button>
+                            <div class="faq-answer hidden p-4 text-gray-700 bg-white border-l-4 border-solar-green ml-4">
+                                <p>Yes, we partner with financial institutions to offer solar loans and payment plans. Options include 6-60 month payment plans with competitive interest rates. Contact us to discuss financing options that work for your budget.</p>
+                            </div>
+                        </div>
+
+                        <div class="faq-item">
+                            <button class="faq-question w-full text-left flex justify-between items-center p-4 bg-gray-50 hover:bg-gray-100 rounded-lg transition-colors duration-200" onclick="toggleFAQ(this)">
+                                <span class="font-semibold text-gray-800">How much can I save on my electricity bills?</span>
+                                <i class="fas fa-chevron-down transform transition-transform duration-200"></i>
+                            </button>
+                            <div class="faq-answer hidden p-4 text-gray-700 bg-white border-l-4 border-solar-green ml-4">
+                                <p>Savings depend on your current electricity usage and system size. Most customers see 60-90% reduction in their electricity bills. With Kenya's high electricity costs and abundant sunshine, solar typically pays for itself within 3-6 years.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Maintenance & Support -->
+            <div class="bg-white rounded-lg shadow-md mb-8 overflow-hidden">
+                <div class="bg-solar-green text-white p-6">
+                    <h2 class="text-2xl font-bold flex items-center">
+                        <i class="fas fa-wrench mr-3"></i>
+                        Maintenance & Support
+                    </h2>
+                </div>
+                
+                <div class="p-6">
+                    <div class="space-y-6">
+                        <div class="faq-item">
+                            <button class="faq-question w-full text-left flex justify-between items-center p-4 bg-gray-50 hover:bg-gray-100 rounded-lg transition-colors duration-200" onclick="toggleFAQ(this)">
+                                <span class="font-semibold text-gray-800">How much maintenance do solar panels require?</span>
+                                <i class="fas fa-chevron-down transform transition-transform duration-200"></i>
+                            </button>
+                            <div class="faq-answer hidden p-4 text-gray-700 bg-white border-l-4 border-solar-green ml-4">
+                                <p>Solar panels require minimal maintenance. Regular cleaning (monthly during dry seasons) and annual professional inspections are typically sufficient. We offer maintenance packages to keep your system running at peak efficiency.</p>
+                            </div>
+                        </div>
+
+                        <div class="faq-item">
+                            <button class="faq-question w-full text-left flex justify-between items-center p-4 bg-gray-50 hover:bg-gray-100 rounded-lg transition-colors duration-200" onclick="toggleFAQ(this)">
+                                <span class="font-semibold text-gray-800">What happens if my system has a problem?</span>
+                                <i class="fas fa-chevron-down transform transition-transform duration-200"></i>
+                            </button>
+                            <div class="faq-answer hidden p-4 text-gray-700 bg-white border-l-4 border-solar-green ml-4">
+                                <p>We provide comprehensive after-sales support including troubleshooting, repairs, and replacements. Our technical team is available via phone, email, and on-site visits. Most issues are covered under our warranty programs.</p>
+                            </div>
+                        </div>
+
+                        <div class="faq-item">
+                            <button class="faq-question w-full text-left flex justify-between items-center p-4 bg-gray-50 hover:bg-gray-100 rounded-lg transition-colors duration-200" onclick="toggleFAQ(this)">
+                                <span class="font-semibold text-gray-808">Can I monitor my system's performance?</span>
+                                <i class="fas fa-chevron-down transform transition-transform duration-200"></i>
+                            </button>
+                            <div class="faq-answer hidden p-4 text-gray-700 bg-white border-l-4 border-solar-green ml-4">
+                                <p>Yes, many of our systems include monitoring capabilities that allow you to track energy production, consumption, and savings in real-time through mobile apps or web portals. This helps optimize performance and quickly identify any issues.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Delivery & Installation -->
+            <div class="bg-white rounded-lg shadow-md mb-8 overflow-hidden">
+                <div class="bg-solar-green text-white p-6">
+                    <h2 class="text-2xl font-bold flex items-center">
+                        <i class="fas fa-truck mr-3"></i>
+                        Delivery & Installation
+                    </h2>
+                </div>
+                
+                <div class="p-6">
+                    <div class="space-y-6">
+                        <div class="faq-item">
+                            <button class="faq-question w-full text-left flex justify-between items-center p-4 bg-gray-50 hover:bg-gray-100 rounded-lg transition-colors duration-200" onclick="toggleFAQ(this)">
+                                <span class="font-semibold text-gray-800">How long does delivery take?</span>
+                                <i class="fas fa-chevron-down transform transition-transform duration-200"></i>
+                            </button>
+                            <div class="faq-answer hidden p-4 text-gray-700 bg-white border-l-4 border-solar-green ml-4">
+                                <p>Delivery times vary by location and product availability. For Nairobi and major cities, we typically deliver within 2-5 business days. Remote areas may take 5-10 business days. We'll provide accurate delivery estimates when you place your order.</p>
+                            </div>
+                        </div>
+
+                        <div class="faq-item">
+                            <button class="faq-question w-full text-left flex justify-between items-center p-4 bg-gray-50 hover:bg-gray-100 rounded-lg transition-colors duration-200" onclick="toggleFAQ(this)">
+                                <span class="font-semibold text-gray-800">Do you deliver nationwide?</span>
+                                <i class="fas fa-chevron-down transform transition-transform duration-200"></i>
+                            </button>
+                            <div class="faq-answer hidden p-4 text-gray-700 bg-white border-l-4 border-solar-green ml-4">
+                                <p>Yes, we deliver throughout Kenya. We have established logistics networks covering all major towns and cities. Installation services are also available nationwide through our network of certified technicians.</p>
+                            </div>
+                        </div>
+
+                        <div class="faq-item">
+                            <button class="faq-question w-full text-left flex justify-between items-center p-4 bg-gray-50 hover:bg-gray-100 rounded-lg transition-colors duration-200" onclick="toggleFAQ(this)">
+                                <span class="font-semibold text-gray-800">How long does installation take?</span>
+                                <i class="fas fa-chevron-down transform transition-transform duration-200"></i>
+                            </button>
+                            <div class="faq-answer hidden p-4 text-gray-700 bg-white border-l-4 border-solar-green ml-4">
+                                <p>Installation time depends on system size and complexity. Residential systems typically take 1-3 days, while larger commercial installations may take 1-2 weeks. We'll provide a detailed timeline during the consultation phase.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Contact CTA -->
+        <div class="text-center mt-12">
+            <div class="bg-white rounded-lg shadow-md p-8 max-w-2xl mx-auto">
+                <h3 class="text-2xl font-bold text-gray-800 mb-4">Still Have Questions?</h3>
+                <p class="text-gray-600 mb-6">
+                    Our solar experts are here to help you make the best decision for your energy needs.
+                </p>
+                <div class="flex flex-col sm:flex-row gap-4 justify-center">
+                    <a href="{{ url_for('contact') }}" class="bg-solar-green hover:bg-solar-green-dark text-white px-8 py-3 rounded-lg font-semibold transition-colors duration-200 flex items-center justify-center">
+                        <i class="fas fa-envelope mr-2"></i>
+                        Contact Us
+                    </a>
+                    <a href="tel:+254700000000" class="border-2 border-solar-green text-solar-green hover:bg-solar-green hover:text-white px-8 py-3 rounded-lg font-semibold transition-colors duration-200 flex items-center justify-center">
+                        <i class="fas fa-phone mr-2"></i>
+                        Call Us Now
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<script>
+function toggleFAQ(button) {
+    const answer = button.nextElementSibling;
+    const icon = button.querySelector('i');
+    
+    // Toggle answer visibility
+    answer.classList.toggle('hidden');
+    
+    // Rotate icon
+    if (answer.classList.contains('hidden')) {
+        icon.style.transform = 'rotate(0deg)';
+    } else {
+        icon.style.transform = 'rotate(180deg)';
+    }
+}
+</script>
+{% endblock %}
