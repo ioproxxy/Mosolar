@@ -201,6 +201,7 @@ class SupportTicket(db.Model):
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     
     # Relationships
+    user = db.relationship('User', backref='support_tickets', lazy=True)
     messages = db.relationship('TicketMessage', backref='ticket', lazy=True, cascade="all, delete-orphan")
     
     def __repr__(self):
@@ -216,6 +217,9 @@ class TicketMessage(db.Model):
     message = db.Column(db.Text, nullable=False)
     is_staff_reply = db.Column(db.Boolean, default=False, nullable=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    # Relationships
+    user = db.relationship('User', backref='ticket_messages', lazy=True)
     
     def __repr__(self):
         return f'<TicketMessage {self.id} for Ticket {self.ticket_id}>'
