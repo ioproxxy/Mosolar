@@ -1,0 +1,300 @@
+{% extends 'base.html' %}
+
+{% block title %}Live Chat Support - Mo Solar Technologies{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-gray-50 py-8">
+    <div class="container mx-auto px-4">
+        <div class="max-w-4xl mx-auto">
+            
+            <!-- Header -->
+            <div class="text-center mb-8">
+                <h1 class="text-3xl font-bold text-solar-black mb-4 font-montserrat">Live Chat Support</h1>
+                <p class="text-gray-600">
+                    Get instant help from our AI assistant or connect with a human agent.
+                </p>
+            </div>
+
+            <!-- Chat Container -->
+            <div class="bg-white rounded-lg shadow-md overflow-hidden" style="height: 70vh;">
+                
+                <!-- Chat Header -->
+                <div class="bg-solar-green text-white p-4 flex items-center justify-between">
+                    <div class="flex items-center">
+                        <div class="w-10 h-10 bg-white bg-opacity-20 rounded-full flex items-center justify-center mr-3">
+                            <i class="fas fa-headset text-white"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-medium">Mo Solar Support</h3>
+                            <p class="text-sm opacity-90" id="chat-status">AI Assistant Ready</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center space-x-3">
+                        <span class="w-2 h-2 bg-green-400 rounded-full animate-pulse"></span>
+                        <span class="text-sm">Online</span>
+                    </div>
+                </div>
+
+                <!-- Chat Messages Area -->
+                <div id="chat-messages" class="flex-1 overflow-y-auto p-4 space-y-4" style="height: calc(70vh - 160px);">
+                    <div class="text-center py-8">
+                        <div class="inline-flex items-center justify-center w-16 h-16 bg-green-100 rounded-full mb-4">
+                            <i class="fas fa-comments text-2xl text-green-600"></i>
+                        </div>
+                        <p class="text-gray-600 mb-4">Welcome to Mo Solar Live Chat!</p>
+                        <p class="text-sm text-gray-500">Start a conversation to get help with your solar energy questions.</p>
+                    </div>
+                </div>
+
+                <!-- Chat Input Area -->
+                <div class="border-t border-gray-200 p-4">
+                    <div id="chat-start-form" class="{% if current_user.is_authenticated %}hidden{% endif %}">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                            <input type="text" id="guest-name" placeholder="Your Name" 
+                                   class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-solar-green focus:border-transparent">
+                            <input type="email" id="guest-email" placeholder="Email Address" 
+                                   class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-solar-green focus:border-transparent">
+                        </div>
+                        <button id="start-chat-btn" 
+                                class="w-full bg-solar-green text-white px-4 py-3 rounded-lg hover:bg-solar-green-dark transition-colors duration-200">
+                            <i class="fas fa-play mr-2"></i>
+                            Start Chat Session
+                        </button>
+                    </div>
+
+                    <div id="chat-input-form" class="{% if not current_user.is_authenticated %}hidden{% endif %}">
+                        <div class="flex space-x-3">
+                            <input type="text" id="message-input" placeholder="Type your message..." 
+                                   class="flex-1 px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-solar-green focus:border-transparent"
+                                   disabled>
+                            <button id="send-message-btn" 
+                                    class="bg-solar-green text-white px-6 py-3 rounded-lg hover:bg-solar-green-dark transition-colors duration-200 disabled:bg-gray-300 disabled:cursor-not-allowed"
+                                    disabled>
+                                <i class="fas fa-paper-plane"></i>
+                            </button>
+                        </div>
+                        <div class="flex items-center justify-between mt-2">
+                            <div class="flex items-center space-x-4">
+                                <button id="request-human-btn" 
+                                        class="text-sm text-gray-600 hover:text-solar-green disabled:text-gray-400"
+                                        disabled>
+                                    <i class="fas fa-user mr-1"></i>
+                                    Connect with Human Agent
+                                </button>
+                            </div>
+                            <div class="text-xs text-gray-500">
+                                Press Enter to send
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="mt-8 text-center">
+                <p class="text-gray-600 mb-4">Or try these other support options:</p>
+                <div class="flex flex-col sm:flex-row gap-4 justify-center">
+                    <a href="{{ url_for('create_support_ticket') }}" 
+                       class="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition-colors duration-200 inline-flex items-center justify-center">
+                        <i class="fas fa-ticket-alt mr-2"></i>
+                        Create Support Ticket
+                    </a>
+                    <a href="{{ url_for('faq') }}" 
+                       class="bg-orange-600 text-white px-6 py-3 rounded-lg hover:bg-orange-700 transition-colors duration-200 inline-flex items-center justify-center">
+                        <i class="fas fa-question-circle mr-2"></i>
+                        Browse FAQ
+                    </a>
+                    <a href="{{ url_for('support_center') }}" 
+                       class="bg-gray-600 text-white px-6 py-3 rounded-lg hover:bg-gray-700 transition-colors duration-200 inline-flex items-center justify-center">
+                        <i class="fas fa-arrow-left mr-2"></i>
+                        Support Center
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let chatSessionId = null;
+let isAuthenticated = {{ 'true' if current_user.is_authenticated else 'false' }};
+
+// Initialize chat
+document.addEventListener('DOMContentLoaded', function() {
+    if (isAuthenticated) {
+        startChatSession();
+    }
+    
+    // Event listeners
+    document.getElementById('start-chat-btn').addEventListener('click', startChatForGuest);
+    document.getElementById('send-message-btn').addEventListener('click', sendMessage);
+    document.getElementById('message-input').addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+            sendMessage();
+        }
+    });
+    document.getElementById('request-human-btn').addEventListener('click', requestHumanAgent);
+});
+
+async function startChatSession() {
+    const formData = new FormData();
+    
+    if (!isAuthenticated) {
+        return;
+    }
+    
+    try {
+        const response = await fetch('/support/chat/start', {
+            method: 'POST',
+            body: formData
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            chatSessionId = data.session_id;
+            addMessage('bot', data.message);
+            enableChatInput();
+        }
+    } catch (error) {
+        console.error('Error starting chat:', error);
+        addMessage('system', 'Sorry, there was an error starting the chat. Please try again.');
+    }
+}
+
+async function startChatForGuest() {
+    const guestName = document.getElementById('guest-name').value.trim();
+    const guestEmail = document.getElementById('guest-email').value.trim();
+    
+    if (!guestName || !guestEmail) {
+        alert('Please enter your name and email address.');
+        return;
+    }
+    
+    const formData = new FormData();
+    formData.append('guest_name', guestName);
+    formData.append('guest_email', guestEmail);
+    
+    try {
+        const response = await fetch('/support/chat/start', {
+            method: 'POST',
+            body: formData
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            chatSessionId = data.session_id;
+            addMessage('bot', data.message);
+            
+            // Hide guest form, show chat input
+            document.getElementById('chat-start-form').classList.add('hidden');
+            document.getElementById('chat-input-form').classList.remove('hidden');
+            
+            enableChatInput();
+        }
+    } catch (error) {
+        console.error('Error starting chat:', error);
+        addMessage('system', 'Sorry, there was an error starting the chat. Please try again.');
+    }
+}
+
+async function sendMessage() {
+    const messageInput = document.getElementById('message-input');
+    const message = messageInput.value.trim();
+    
+    if (!message || !chatSessionId) {
+        return;
+    }
+    
+    // Add user message to chat
+    addMessage('customer', message);
+    messageInput.value = '';
+    
+    try {
+        const response = await fetch('/support/chat/send', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                session_id: chatSessionId,
+                message: message
+            })
+        });
+        
+        const data = await response.json();
+        
+        if (data.success && data.messages) {
+            data.messages.forEach(msg => {
+                addMessage(msg.sender_type, msg.message);
+            });
+        }
+    } catch (error) {
+        console.error('Error sending message:', error);
+        addMessage('system', 'Sorry, there was an error sending your message. Please try again.');
+    }
+}
+
+function addMessage(sender, message) {
+    const messagesContainer = document.getElementById('chat-messages');
+    const messageDiv = document.createElement('div');
+    
+    const timestamp = new Date().toLocaleTimeString('en-US', { 
+        hour: '2-digit', 
+        minute: '2-digit' 
+    });
+    
+    if (sender === 'customer') {
+        messageDiv.className = 'flex justify-end';
+        messageDiv.innerHTML = `
+            <div class="max-w-xs lg:max-w-md bg-solar-green text-white rounded-lg px-4 py-2">
+                <p class="text-sm">${message}</p>
+                <p class="text-xs opacity-75 mt-1">${timestamp}</p>
+            </div>
+        `;
+    } else if (sender === 'bot' || sender === 'agent') {
+        messageDiv.className = 'flex justify-start';
+        const icon = sender === 'bot' ? 'fa-robot' : 'fa-user';
+        const bgColor = sender === 'bot' ? 'bg-gray-100' : 'bg-blue-100';
+        
+        messageDiv.innerHTML = `
+            <div class="flex items-start max-w-xs lg:max-w-md">
+                <div class="w-8 h-8 ${bgColor} rounded-full flex items-center justify-center mr-2 mt-1">
+                    <i class="fas ${icon} text-sm text-gray-600"></i>
+                </div>
+                <div class="bg-white border border-gray-200 rounded-lg px-4 py-2">
+                    <p class="text-sm whitespace-pre-wrap">${message}</p>
+                    <p class="text-xs text-gray-500 mt-1">${timestamp}</p>
+                </div>
+            </div>
+        `;
+    } else {
+        messageDiv.className = 'flex justify-center';
+        messageDiv.innerHTML = `
+            <div class="text-xs text-gray-500 bg-gray-100 rounded-full px-3 py-1">
+                ${message}
+            </div>
+        `;
+    }
+    
+    messagesContainer.appendChild(messageDiv);
+    messagesContainer.scrollTop = messagesContainer.scrollHeight;
+}
+
+function enableChatInput() {
+    document.getElementById('message-input').disabled = false;
+    document.getElementById('send-message-btn').disabled = false;
+    document.getElementById('request-human-btn').disabled = false;
+    document.getElementById('message-input').focus();
+}
+
+function requestHumanAgent() {
+    if (!chatSessionId) return;
+    
+    const message = "I would like to speak with a human agent";
+    document.getElementById('message-input').value = message;
+    sendMessage();
+}
+</script>
+{% endblock %}

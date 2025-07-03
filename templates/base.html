@@ -163,11 +163,57 @@
     <!-- Footer -->
     {% include 'includes/footer.html' %}
     
+    <!-- Floating Chat Widget -->
+    <div id="floating-chat-widget" class="fixed bottom-6 right-6 z-50">
+        <div id="chat-widget-button" class="bg-solar-green text-white w-14 h-14 rounded-full flex items-center justify-center shadow-lg hover:bg-solar-green-dark transition-all duration-200 cursor-pointer hover:scale-110">
+            <i class="fas fa-comments text-xl"></i>
+        </div>
+        
+        <div id="chat-widget-tooltip" class="absolute bottom-16 right-0 bg-gray-900 text-white text-sm px-3 py-2 rounded-lg opacity-0 pointer-events-none transition-opacity duration-200 whitespace-nowrap">
+            Need help? Start a chat!
+            <div class="absolute top-full right-4 w-2 h-2 bg-gray-900 transform rotate-45 -mt-1"></div>
+        </div>
+    </div>
+    
     <!-- jQuery -->
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     
     <!-- Custom JavaScript -->
     <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    
+    <script>
+    // Floating Chat Widget
+    document.addEventListener('DOMContentLoaded', function() {
+        const chatButton = document.getElementById('chat-widget-button');
+        const chatTooltip = document.getElementById('chat-widget-tooltip');
+        
+        if (chatButton && chatTooltip) {
+            // Show tooltip on hover
+            chatButton.addEventListener('mouseenter', function() {
+                chatTooltip.classList.remove('opacity-0');
+                chatTooltip.classList.add('opacity-100');
+            });
+            
+            chatButton.addEventListener('mouseleave', function() {
+                chatTooltip.classList.remove('opacity-100');
+                chatTooltip.classList.add('opacity-0');
+            });
+            
+            // Click to go to live chat
+            chatButton.addEventListener('click', function() {
+                window.location.href = '{{ url_for("live_chat") }}';
+            });
+            
+            // Auto-hide tooltip after 5 seconds on first page load
+            setTimeout(function() {
+                if (chatTooltip.classList.contains('opacity-100')) {
+                    chatTooltip.classList.remove('opacity-100');
+                    chatTooltip.classList.add('opacity-0');
+                }
+            }, 5000);
+        }
+    });
+    </script>
     
     {% block scripts %}{% endblock %}
 </body>

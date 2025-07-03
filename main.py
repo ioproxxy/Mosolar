@@ -3,8 +3,9 @@ from flask import render_template, request, redirect, url_for, flash, session, j
 from flask_login import login_user, logout_user, login_required, current_user
 from werkzeug.security import generate_password_hash, check_password_hash
 from datetime import datetime
-from models import db, User, Product, Category, Order, OrderItem, Cart, CartItem, PaymentMethod, Review
+from models import db, User, Product, Category, Order, OrderItem, Cart, CartItem, PaymentMethod, Review, SupportTicket, SupportMessage, LiveChatSession, ChatMessage
 from payment import process_card_payment, process_mpesa_payment, process_airtel_payment, validate_card_details
+from support_bot import SupportBot, generate_ticket_number, generate_session_id
 import random
 import string
 
@@ -805,6 +806,301 @@ def faq():
 def eco_dashboard():
     """Eco-Impact visualization dashboard"""
     return render_template('eco_dashboard.html')
+
+# Support Center
+@app.route('/support')
+def support_center():
+    """Support center with tickets and live chat options"""
+    if current_user.is_authenticated:
+        # Get user's support tickets
+        tickets = SupportTicket.query.filter_by(user_id=current_user.id).order_by(SupportTicket.created_at.desc()).all()
+    else:
+        tickets = []
+    
+    return render_template('support/support_center.html', tickets=tickets)
+
+# Create Support Ticket
+@app.route('/support/ticket/new', methods=['GET', 'POST'])
+@login_required
+def create_support_ticket():
+    """Create a new support ticket"""
+    if request.method == 'POST':
+        subject = request.form.get('subject')
+        description = request.form.get('description')
+        category = request.form.get('category')
+        priority = request.form.get('priority', 'medium')
+        
+        if not subject or not description or not category:
+            flash('Please fill in all required fields.', 'error')
+            return render_template('support/create_ticket.html')
+        
+        # Generate ticket number
+        ticket_number = generate_ticket_number()
+        
+        # Create ticket
+        ticket = SupportTicket(
+            ticket_number=ticket_number,
+            user_id=current_user.id,
+            subject=subject,
+            description=description,
+            category=category,
+            priority=priority
+        )
+        
+        db.session.add(ticket)
+        db.session.commit()
+        
+        flash(f'Support ticket {ticket_number} created successfully!', 'success')
+        return redirect(url_for('view_support_ticket', ticket_number=ticket_number))
+    
+    return render_template('support/create_ticket.html')
+
+# View Support Ticket
+@app.route('/support/ticket/<ticket_number>')
+@login_required
+def view_support_ticket(ticket_number):
+    """View a specific support ticket"""
+    ticket = SupportTicket.query.filter_by(ticket_number=ticket_number).first_or_404()
+    
+    # Check if user owns the ticket or is admin/helpdesk
+    if ticket.user_id != current_user.id and not (current_user.is_admin() or current_user.is_helpdesk()):
+        flash('You do not have permission to view this ticket.', 'error')
+        return redirect(url_for('support_center'))
+    
+    # Get messages for this ticket
+    messages = SupportMessage.query.filter_by(ticket_id=ticket.id).order_by(SupportMessage.created_at.asc()).all()
+    
+    return render_template('support/view_ticket.html', ticket=ticket, messages=messages)
+
+# Reply to Support Ticket
+@app.route('/support/ticket/<ticket_number>/reply', methods=['POST'])
+@login_required
+def reply_to_ticket(ticket_number):
+    """Add a reply to a support ticket"""
+    ticket = SupportTicket.query.filter_by(ticket_number=ticket_number).first_or_404()
+    
+    # Check permissions
+    if ticket.user_id != current_user.id and not (current_user.is_admin() or current_user.is_helpdesk()):
+        flash('You do not have permission to reply to this ticket.', 'error')
+        return redirect(url_for('support_center'))
+    
+    message_text = request.form.get('message')
+    is_internal = request.form.get('internal') == 'on' and (current_user.is_admin() or current_user.is_helpdesk())
+    
+    if message_text:
+        message = SupportMessage(
+            ticket_id=ticket.id,
+            user_id=current_user.id,
+            message=message_text,
+            is_internal=is_internal
+        )
+        
+        db.session.add(message)
+        
+        # Update ticket status if it was resolved
+        new_status = request.form.get('status')
+        if new_status and (current_user.is_admin() or current_user.is_helpdesk()):
+            ticket.status = new_status
+            if new_status == 'resolved':
+                ticket.resolved_at = datetime.utcnow()
+        
+        db.session.commit()
+        flash('Reply added successfully!', 'success')
+    
+    return redirect(url_for('view_support_ticket', ticket_number=ticket_number))
+
+# Live Chat
+@app.route('/support/chat')
+def live_chat():
+    """Live chat interface"""
+    return render_template('support/live_chat.html')
+
+# Start Chat Session
+@app.route('/support/chat/start', methods=['POST'])
+def start_chat_session():
+    """Start a new chat session"""
+    session_id = generate_session_id()
+    
+    if current_user.is_authenticated:
+        chat_session = LiveChatSession(
+            session_id=session_id,
+            user_id=current_user.id
+        )
+    else:
+        # Guest user
+        guest_name = request.form.get('guest_name')
+        guest_email = request.form.get('guest_email')
+        
+        chat_session = LiveChatSession(
+            session_id=session_id,
+            guest_name=guest_name,
+            guest_email=guest_email
+        )
+    
+    db.session.add(chat_session)
+    db.session.commit()
+    
+    # Initialize support bot
+    bot = SupportBot()
+    greeting = bot.generate_greeting()
+    
+    # Add bot greeting message
+    welcome_message = ChatMessage(
+        session_id=chat_session.id,
+        sender_type='bot',
+        message=greeting,
+        is_bot_response=True
+    )
+    
+    db.session.add(welcome_message)
+    db.session.commit()
+    
+    return jsonify({
+        'success': True,
+        'session_id': session_id,
+        'message': greeting
+    })
+
+# Send Chat Message
+@app.route('/support/chat/send', methods=['POST'])
+def send_chat_message():
+    """Send a message in chat"""
+    data = request.get_json()
+    session_id = data.get('session_id')
+    message_text = data.get('message')
+    
+    if not session_id or not message_text:
+        return jsonify({'success': False, 'error': 'Missing required fields'})
+    
+    # Find chat session
+    chat_session = LiveChatSession.query.filter_by(session_id=session_id).first()
+    if not chat_session:
+        return jsonify({'success': False, 'error': 'Invalid session'})
+    
+    # Add user message
+    user_message = ChatMessage(
+        session_id=chat_session.id,
+        user_id=current_user.id if current_user.is_authenticated else None,
+        sender_type='customer',
+        message=message_text
+    )
+    
+    db.session.add(user_message)
+    db.session.commit()
+    
+    # Generate bot response
+    bot = SupportBot()
+    bot_response = bot.generate_response(message_text)
+    
+    response_messages = []
+    
+    if bot_response['type'] == 'handoff':
+        # User requested human agent
+        chat_session.status = 'waiting'
+        db.session.commit()
+        
+        bot_message = ChatMessage(
+            session_id=chat_session.id,
+            sender_type='bot',
+            message=bot_response['message'],
+            is_bot_response=True
+        )
+        db.session.add(bot_message)
+        db.session.commit()
+        
+        response_messages.append({
+            'sender_type': 'bot',
+            'message': bot_response['message'],
+            'timestamp': bot_message.created_at.strftime('%H:%M')
+        })
+        
+    else:
+        # Bot provides FAQ suggestions
+        response_message = bot_response['message']
+        
+        if bot_response['suggestions']:
+            response_message += "\n\n"
+            for i, faq in enumerate(bot_response['suggestions'], 1):
+                response_message += f"\n**{i}. {faq['question']}**\n{faq['answer']}\n"
+        
+        if bot_response['type'] == 'no_match':
+            response_message += "\n\nWould you like to speak with a human agent?"
+        
+        bot_message = ChatMessage(
+            session_id=chat_session.id,
+            sender_type='bot',
+            message=response_message,
+            is_bot_response=True
+        )
+        db.session.add(bot_message)
+        db.session.commit()
+        
+        response_messages.append({
+            'sender_type': 'bot',
+            'message': response_message,
+            'timestamp': bot_message.created_at.strftime('%H:%M')
+        })
+    
+    return jsonify({
+        'success': True,
+        'messages': response_messages
+    })
+
+# Get Chat Messages
+@app.route('/support/chat/<session_id>/messages')
+def get_chat_messages(session_id):
+    """Get messages for a chat session"""
+    chat_session = LiveChatSession.query.filter_by(session_id=session_id).first()
+    if not chat_session:
+        return jsonify({'success': False, 'error': 'Invalid session'})
+    
+    messages = ChatMessage.query.filter_by(session_id=chat_session.id).order_by(ChatMessage.created_at.asc()).all()
+    
+    message_list = []
+    for msg in messages:
+        message_list.append({
+            'sender_type': msg.sender_type,
+            'message': msg.message,
+            'timestamp': msg.created_at.strftime('%H:%M'),
+            'is_bot': msg.is_bot_response
+        })
+    
+    return jsonify({
+        'success': True,
+        'messages': message_list,
+        'status': chat_session.status
+    })
+
+# Support Dashboard (Admin/Helpdesk only)
+@app.route('/support/dashboard')
+@login_required
+def support_dashboard():
+    """Support dashboard for admin and helpdesk users"""
+    if not (current_user.is_admin() or current_user.is_helpdesk()):
+        flash('Access denied. This area is for support staff only.', 'error')
+        return redirect(url_for('index'))
+    
+    # Get support statistics
+    open_tickets = SupportTicket.query.filter_by(status='open').count()
+    in_progress_tickets = SupportTicket.query.filter_by(status='in_progress').count()
+    resolved_tickets = SupportTicket.query.filter_by(status='resolved').count()
+    active_chats = LiveChatSession.query.filter_by(status='active').count()
+    waiting_chats = LiveChatSession.query.filter_by(status='waiting').count()
+    
+    # Get recent tickets
+    recent_tickets = SupportTicket.query.order_by(SupportTicket.created_at.desc()).limit(10).all()
+    
+    # Get active chat sessions
+    active_chat_sessions = LiveChatSession.query.filter(LiveChatSession.status.in_(['waiting', 'active'])).order_by(LiveChatSession.started_at.desc()).all()
+    
+    return render_template('support/dashboard.html', 
+                         open_tickets=open_tickets,
+                         in_progress_tickets=in_progress_tickets,
+                         resolved_tickets=resolved_tickets,
+                         active_chats=active_chats,
+                         waiting_chats=waiting_chats,
+                         recent_tickets=recent_tickets,
+                         active_chat_sessions=active_chat_sessions)
 
 # 404 Page not found
 @app.errorhandler(404)

@@ -1,0 +1,137 @@
+{% extends 'base.html' %}
+
+{% block title %}Create Support Ticket - Mo Solar Technologies{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-gray-50 py-8">
+    <div class="container mx-auto px-4">
+        <div class="max-w-2xl mx-auto">
+            
+            <!-- Header -->
+            <div class="text-center mb-8">
+                <h1 class="text-3xl font-bold text-solar-black mb-4 font-montserrat">Create Support Ticket</h1>
+                <p class="text-gray-600">
+                    Describe your issue in detail and we'll get back to you as soon as possible.
+                </p>
+            </div>
+
+            <!-- Support Ticket Form -->
+            <div class="bg-white rounded-lg shadow-md p-8">
+                <form method="POST" action="{{ url_for('create_support_ticket') }}">
+                    
+                    <!-- Subject -->
+                    <div class="mb-6">
+                        <label for="subject" class="block text-sm font-medium text-gray-700 mb-2">
+                            Subject <span class="text-red-500">*</span>
+                        </label>
+                        <input type="text" 
+                               id="subject" 
+                               name="subject" 
+                               required
+                               class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-solar-green focus:border-transparent"
+                               placeholder="Brief description of your issue">
+                    </div>
+
+                    <!-- Category -->
+                    <div class="mb-6">
+                        <label for="category" class="block text-sm font-medium text-gray-700 mb-2">
+                            Category <span class="text-red-500">*</span>
+                        </label>
+                        <select id="category" 
+                                name="category" 
+                                required
+                                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-solar-green focus:border-transparent">
+                            <option value="">Select a category</option>
+                            <option value="technical">Technical Support</option>
+                            <option value="billing">Billing & Payments</option>
+                            <option value="order">Order Support</option>
+                            <option value="installation">Installation</option>
+                            <option value="warranty">Warranty & Maintenance</option>
+                            <option value="general">General Inquiry</option>
+                        </select>
+                    </div>
+
+                    <!-- Priority -->
+                    <div class="mb-6">
+                        <label for="priority" class="block text-sm font-medium text-gray-700 mb-2">
+                            Priority
+                        </label>
+                        <select id="priority" 
+                                name="priority" 
+                                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-solar-green focus:border-transparent">
+                            <option value="low">Low - General question</option>
+                            <option value="medium" selected>Medium - Standard issue</option>
+                            <option value="high">High - Affecting operations</option>
+                            <option value="urgent">Urgent - System down</option>
+                        </select>
+                    </div>
+
+                    <!-- Description -->
+                    <div class="mb-6">
+                        <label for="description" class="block text-sm font-medium text-gray-700 mb-2">
+                            Description <span class="text-red-500">*</span>
+                        </label>
+                        <textarea id="description" 
+                                  name="description" 
+                                  rows="6" 
+                                  required
+                                  class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-solar-green focus:border-transparent"
+                                  placeholder="Please provide detailed information about your issue, including:&#10;- What happened?&#10;- When did it occur?&#10;- What were you trying to do?&#10;- Any error messages you received?&#10;- Steps you've already taken to resolve it"></textarea>
+                    </div>
+
+                    <!-- Helpful Tips -->
+                    <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
+                        <div class="flex">
+                            <div class="flex-shrink-0">
+                                <i class="fas fa-info-circle text-blue-400"></i>
+                            </div>
+                            <div class="ml-3">
+                                <h3 class="text-sm font-medium text-blue-800">Tips for a faster response:</h3>
+                                <div class="mt-2 text-sm text-blue-700">
+                                    <ul class="list-disc list-inside space-y-1">
+                                        <li>Be specific about the problem you're experiencing</li>
+                                        <li>Include your order number if related to a purchase</li>
+                                        <li>Mention your solar panel model or system details</li>
+                                        <li>Attach screenshots if helpful (email us separately)</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Form Actions -->
+                    <div class="flex flex-col sm:flex-row gap-4">
+                        <button type="submit" 
+                                class="flex-1 bg-solar-green text-white px-6 py-3 rounded-lg font-medium hover:bg-solar-green-dark focus:ring-2 focus:ring-solar-green focus:ring-offset-2 transition-colors duration-200">
+                            <i class="fas fa-ticket-alt mr-2"></i>
+                            Create Support Ticket
+                        </button>
+                        <a href="{{ url_for('support_center') }}" 
+                           class="flex-1 bg-gray-300 text-gray-700 px-6 py-3 rounded-lg font-medium hover:bg-gray-400 text-center transition-colors duration-200">
+                            <i class="fas fa-arrow-left mr-2"></i>
+                            Back to Support Center
+                        </a>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="mt-8 text-center">
+                <p class="text-gray-600 mb-4">Need immediate help? Try these options:</p>
+                <div class="flex flex-col sm:flex-row gap-4 justify-center">
+                    <a href="{{ url_for('live_chat') }}" 
+                       class="bg-green-600 text-white px-6 py-3 rounded-lg hover:bg-green-700 transition-colors duration-200 inline-flex items-center justify-center">
+                        <i class="fas fa-comments mr-2"></i>
+                        Start Live Chat
+                    </a>
+                    <a href="{{ url_for('faq') }}" 
+                       class="bg-orange-600 text-white px-6 py-3 rounded-lg hover:bg-orange-700 transition-colors duration-200 inline-flex items-center justify-center">
+                        <i class="fas fa-question-circle mr-2"></i>
+                        Browse FAQ
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

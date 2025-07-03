@@ -1,0 +1,246 @@
+{% extends 'base.html' %}
+
+{% block title %}Support Dashboard - Mo Solar Technologies{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-gray-50 py-8">
+    <div class="container mx-auto px-4">
+        <div class="max-w-7xl mx-auto">
+            
+            <!-- Header -->
+            <div class="mb-8">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h1 class="text-3xl font-bold text-solar-black font-montserrat">Support Dashboard</h1>
+                        <p class="text-gray-600 mt-2">Monitor and manage customer support activities</p>
+                    </div>
+                    <div class="flex items-center space-x-4">
+                        <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-green-100 text-green-800">
+                            <span class="w-2 h-2 bg-green-400 rounded-full mr-2"></span>
+                            {{ current_user.role.title() }} Access
+                        </span>
+                        <a href="{{ url_for('support_center') }}" 
+                           class="bg-gray-300 text-gray-700 px-4 py-2 rounded-lg hover:bg-gray-400 transition-colors duration-200">
+                            <i class="fas fa-arrow-left mr-2"></i>
+                            Back to Support Center
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Statistics Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6 mb-8">
+                
+                <!-- Open Tickets -->
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <div class="flex items-center">
+                        <div class="bg-red-100 w-12 h-12 rounded-lg flex items-center justify-center">
+                            <i class="fas fa-exclamation-circle text-xl text-red-600"></i>
+                        </div>
+                        <div class="ml-4">
+                            <p class="text-sm font-medium text-gray-600">Open Tickets</p>
+                            <p class="text-2xl font-bold text-gray-900">{{ open_tickets }}</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- In Progress Tickets -->
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <div class="flex items-center">
+                        <div class="bg-yellow-100 w-12 h-12 rounded-lg flex items-center justify-center">
+                            <i class="fas fa-clock text-xl text-yellow-600"></i>
+                        </div>
+                        <div class="ml-4">
+                            <p class="text-sm font-medium text-gray-600">In Progress</p>
+                            <p class="text-2xl font-bold text-gray-900">{{ in_progress_tickets }}</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Resolved Tickets -->
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <div class="flex items-center">
+                        <div class="bg-green-100 w-12 h-12 rounded-lg flex items-center justify-center">
+                            <i class="fas fa-check-circle text-xl text-green-600"></i>
+                        </div>
+                        <div class="ml-4">
+                            <p class="text-sm font-medium text-gray-600">Resolved</p>
+                            <p class="text-2xl font-bold text-gray-900">{{ resolved_tickets }}</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Active Chats -->
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <div class="flex items-center">
+                        <div class="bg-blue-100 w-12 h-12 rounded-lg flex items-center justify-center">
+                            <i class="fas fa-comments text-xl text-blue-600"></i>
+                        </div>
+                        <div class="ml-4">
+                            <p class="text-sm font-medium text-gray-600">Active Chats</p>
+                            <p class="text-2xl font-bold text-gray-900">{{ active_chats }}</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Waiting Chats -->
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <div class="flex items-center">
+                        <div class="bg-purple-100 w-12 h-12 rounded-lg flex items-center justify-center">
+                            <i class="fas fa-user-clock text-xl text-purple-600"></i>
+                        </div>
+                        <div class="ml-4">
+                            <p class="text-sm font-medium text-gray-600">Waiting Chats</p>
+                            <p class="text-2xl font-bold text-gray-900">{{ waiting_chats }}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                
+                <!-- Recent Support Tickets -->
+                <div class="bg-white rounded-lg shadow-md">
+                    <div class="border-b border-gray-200 p-6">
+                        <h3 class="text-lg font-medium text-gray-900">Recent Support Tickets</h3>
+                    </div>
+                    <div class="p-6">
+                        {% if recent_tickets %}
+                        <div class="space-y-4">
+                            {% for ticket in recent_tickets %}
+                            <div class="border border-gray-200 rounded-lg p-4 hover:bg-gray-50 transition-colors duration-200">
+                                <div class="flex items-center justify-between mb-2">
+                                    <div class="flex items-center space-x-3">
+                                        <span class="font-mono text-sm text-gray-600">{{ ticket.ticket_number }}</span>
+                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium
+                                            {% if ticket.status == 'open' %}bg-red-100 text-red-800
+                                            {% elif ticket.status == 'in_progress' %}bg-yellow-100 text-yellow-800
+                                            {% elif ticket.status == 'resolved' %}bg-green-100 text-green-800
+                                            {% else %}bg-gray-100 text-gray-800{% endif %}">
+                                            {{ ticket.status.replace('_', ' ').title() }}
+                                        </span>
+                                    </div>
+                                    <span class="text-xs text-gray-500">
+                                        {{ ticket.created_at.strftime('%b %d') }}
+                                    </span>
+                                </div>
+                                <h4 class="font-medium text-gray-900 mb-1">{{ ticket.subject }}</h4>
+                                <p class="text-sm text-gray-600 mb-2">
+                                    By {{ ticket.customer.first_name or ticket.customer.username }}
+                                </p>
+                                <div class="flex items-center justify-between">
+                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium
+                                        {% if ticket.category == 'technical' %}bg-blue-100 text-blue-800
+                                        {% elif ticket.category == 'billing' %}bg-green-100 text-green-800
+                                        {% elif ticket.category == 'order' %}bg-purple-100 text-purple-800
+                                        {% else %}bg-gray-100 text-gray-800{% endif %}">
+                                        {{ ticket.category.title() }}
+                                    </span>
+                                    <a href="{{ url_for('view_support_ticket', ticket_number=ticket.ticket_number) }}" 
+                                       class="text-solar-green hover:text-solar-green-dark font-medium text-sm">
+                                        View <i class="fas fa-arrow-right ml-1"></i>
+                                    </a>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% else %}
+                        <div class="text-center py-8">
+                            <i class="fas fa-ticket-alt text-4xl text-gray-300 mb-4"></i>
+                            <p class="text-gray-600">No support tickets yet.</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Active Chat Sessions -->
+                <div class="bg-white rounded-lg shadow-md">
+                    <div class="border-b border-gray-200 p-6">
+                        <h3 class="text-lg font-medium text-gray-900">Active Chat Sessions</h3>
+                    </div>
+                    <div class="p-6">
+                        {% if active_chat_sessions %}
+                        <div class="space-y-4">
+                            {% for session in active_chat_sessions %}
+                            <div class="border border-gray-200 rounded-lg p-4 hover:bg-gray-50 transition-colors duration-200">
+                                <div class="flex items-center justify-between mb-2">
+                                    <div class="flex items-center space-x-3">
+                                        <span class="font-mono text-sm text-gray-600">{{ session.session_id }}</span>
+                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium
+                                            {% if session.status == 'waiting' %}bg-yellow-100 text-yellow-800
+                                            {% elif session.status == 'active' %}bg-green-100 text-green-800
+                                            {% else %}bg-gray-100 text-gray-800{% endif %}">
+                                            {{ session.status.title() }}
+                                        </span>
+                                    </div>
+                                    <span class="text-xs text-gray-500">
+                                        {{ session.started_at.strftime('%I:%M %p') }}
+                                    </span>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        {% if session.user %}
+                                        <p class="font-medium text-gray-900">
+                                            {{ session.user.first_name or session.user.username }}
+                                        </p>
+                                        <p class="text-sm text-gray-600">{{ session.user.email }}</p>
+                                        {% else %}
+                                        <p class="font-medium text-gray-900">{{ session.guest_name or 'Guest User' }}</p>
+                                        <p class="text-sm text-gray-600">{{ session.guest_email or 'No email' }}</p>
+                                        {% endif %}
+                                    </div>
+                                    {% if session.status == 'waiting' %}
+                                    <button class="bg-solar-green text-white px-3 py-1 rounded text-sm hover:bg-solar-green-dark transition-colors duration-200">
+                                        Join Chat
+                                    </button>
+                                    {% elif session.status == 'active' %}
+                                    <span class="text-xs text-green-600 font-medium">
+                                        {% if session.agent %}
+                                        With {{ session.agent.first_name or session.agent.username }}
+                                        {% else %}
+                                        Active
+                                        {% endif %}
+                                    </span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% else %}
+                        <div class="text-center py-8">
+                            <i class="fas fa-comments text-4xl text-gray-300 mb-4"></i>
+                            <p class="text-gray-600">No active chat sessions.</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="mt-8 bg-gradient-to-r from-solar-green to-green-600 rounded-lg p-8 text-white">
+                <h2 class="text-2xl font-bold mb-4 font-montserrat">Quick Actions</h2>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <a href="{{ url_for('support_center') }}" 
+                       class="bg-white bg-opacity-20 rounded-lg p-4 hover:bg-opacity-30 transition-all duration-200 text-center">
+                        <i class="fas fa-search text-2xl mb-2"></i>
+                        <p class="font-medium">View All Tickets</p>
+                        <p class="text-sm opacity-90">Browse and search tickets</p>
+                    </a>
+                    <a href="{{ url_for('live_chat') }}" 
+                       class="bg-white bg-opacity-20 rounded-lg p-4 hover:bg-opacity-30 transition-all duration-200 text-center">
+                        <i class="fas fa-headset text-2xl mb-2"></i>
+                        <p class="font-medium">Join Live Chat</p>
+                        <p class="text-sm opacity-90">Help customers in real-time</p>
+                    </a>
+                    <a href="{{ url_for('faq') }}" 
+                       class="bg-white bg-opacity-20 rounded-lg p-4 hover:bg-opacity-30 transition-all duration-200 text-center">
+                        <i class="fas fa-book text-2xl mb-2"></i>
+                        <p class="font-medium">Manage FAQ</p>
+                        <p class="text-sm opacity-90">Update knowledge base</p>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -50,6 +50,8 @@ Mo Solar Technologies is a Flask-based e-commerce platform specializing in solar
 - **Order Processing**: Complete checkout and payment flow
 - **Inventory Management**: Stock tracking and management
 - **Review System**: Customer product reviews and ratings
+- **Customer Support System**: AI-powered chatbot with human handoff and ticketing system
+- **Support Dashboard**: Admin/helpdesk interface for managing tickets and live chats
 
 ## Data Flow
 
@@ -102,6 +104,13 @@ Mo Solar Technologies is a Flask-based e-commerce platform specializing in solar
 - Database connection security
 
 ## Recent Changes
+- July 3, 2025: Launched Comprehensive Customer Support System
+  - AI-powered support bot with 15+ FAQ entries covering solar basics and Kenya-specific content
+  - Support ticket system with categories (technical, billing, order, installation, warranty, general)
+  - Live chat interface with bot providing FAQ links before human agent handoff
+  - Support dashboard for admin/helpdesk users to manage tickets and chat sessions
+  - Integration throughout site navigation (header, mobile menu, footer)
+  - Role-based access control for support staff with internal messaging capabilities
 - July 3, 2025: Launched Eco-Impact Visualization Dashboard
   - Interactive dashboard showing environmental benefits of solar adoption
   - Kenya-specific CO₂ calculations and environmental metrics
