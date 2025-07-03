@@ -1,0 +1,204 @@
+{% extends "base.html" %}
+
+{% block title %}My Support Tickets - Mo Solar Technologies{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-gray-50 py-8">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <!-- Header -->
+        <div class="mb-8">
+            <h1 class="text-3xl font-bold text-gray-900">My Support Tickets</h1>
+            <p class="text-gray-600 mt-2">Track your support requests and chat conversations</p>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="mb-8 grid grid-cols-1 md:grid-cols-2 gap-6">
+            <a href="{{ url_for('chat') }}" 
+               class="bg-white p-6 rounded-lg shadow-lg hover:shadow-xl transition-shadow">
+                <div class="flex items-center">
+                    <div class="bg-blue-100 p-3 rounded-full mr-4">
+                        <i class="fas fa-comments text-2xl text-blue-600"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-semibold text-gray-900">Start Live Chat</h3>
+                        <p class="text-gray-600 text-sm">Get instant help with your questions</p>
+                    </div>
+                </div>
+            </a>
+            
+            <a href="{{ url_for('faq') }}" 
+               class="bg-white p-6 rounded-lg shadow-lg hover:shadow-xl transition-shadow">
+                <div class="flex items-center">
+                    <div class="bg-green-100 p-3 rounded-full mr-4">
+                        <i class="fas fa-question-circle text-2xl text-green-600"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-semibold text-gray-900">Browse FAQ</h3>
+                        <p class="text-gray-600 text-sm">Find answers to common questions</p>
+                    </div>
+                </div>
+            </a>
+        </div>
+
+        <!-- Tickets List -->
+        <div class="bg-white rounded-lg shadow-lg overflow-hidden">
+            <div class="px-6 py-4 border-b border-gray-200">
+                <h2 class="text-lg font-semibold text-gray-900">Your Support Tickets</h2>
+            </div>
+            
+            {% if tickets %}
+            <div class="divide-y divide-gray-200">
+                {% for ticket in tickets %}
+                <div class="p-6 hover:bg-gray-50 transition-colors">
+                    <div class="flex items-start justify-between">
+                        <div class="flex-1">
+                            <div class="flex items-center space-x-3 mb-2">
+                                <h3 class="text-lg font-medium text-gray-900">
+                                    Ticket #{{ ticket.id }}
+                                </h3>
+                                <span class="px-2 py-1 text-xs rounded-full font-medium
+                                    {% if ticket.status == 'open' %}bg-red-100 text-red-800
+                                    {% elif ticket.status == 'in_progress' %}bg-blue-100 text-blue-800
+                                    {% elif ticket.status == 'resolved' %}bg-green-100 text-green-800
+                                    {% else %}bg-gray-100 text-gray-800{% endif %}">
+                                    {{ ticket.status.replace('_', ' ').title() }}
+                                </span>
+                                <span class="px-2 py-1 text-xs rounded-full font-medium
+                                    {% if ticket.priority == 'urgent' %}bg-red-100 text-red-800
+                                    {% elif ticket.priority == 'high' %}bg-orange-100 text-orange-800
+                                    {% elif ticket.priority == 'medium' %}bg-yellow-100 text-yellow-800
+                                    {% else %}bg-gray-100 text-gray-800{% endif %}">
+                                    {{ ticket.priority.title() }} Priority
+                                </span>
+                            </div>
+                            
+                            <p class="text-gray-900 mb-3">{{ ticket.subject }}</p>
+                            
+                            <div class="flex items-center space-x-6 text-sm text-gray-500">
+                                <span>
+                                    <i class="fas fa-calendar mr-1"></i>
+                                    Created {{ ticket.created_at.strftime('%Y-%m-%d %H:%M') }}
+                                </span>
+                                <span>
+                                    <i class="fas fa-clock mr-1"></i>
+                                    Updated {{ ticket.updated_at.strftime('%Y-%m-%d %H:%M') }}
+                                </span>
+                                <span>
+                                    <i class="fas fa-comments mr-1"></i>
+                                    {{ ticket.messages|length }} messages
+                                </span>
+                            </div>
+                        </div>
+                        
+                        <div class="ml-6">
+                            <a href="{{ url_for('view_ticket', ticket_id=ticket.id) }}" 
+                               class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors">
+                                View Details
+                            </a>
+                        </div>
+                    </div>
+                    
+                    <!-- Latest Message Preview -->
+                    {% if ticket.messages %}
+                    {% set latest_message = ticket.messages[-1] %}
+                    <div class="mt-4 p-3 bg-gray-50 rounded-lg">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-sm font-medium text-gray-700">
+                                {% if latest_message.is_staff_reply %}
+                                    Latest Response from Support
+                                {% else %}
+                                    Your Latest Message
+                                {% endif %}
+                            </span>
+                            <span class="text-xs text-gray-500">
+                                {{ latest_message.created_at.strftime('%Y-%m-%d %H:%M') }}
+                            </span>
+                        </div>
+                        <p class="text-sm text-gray-900">
+                            {{ latest_message.message[:150] }}{% if latest_message.message|length > 150 %}...{% endif %}
+                        </p>
+                    </div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="text-center py-12">
+                <i class="fas fa-ticket-alt text-4xl text-gray-300 mb-4"></i>
+                <h3 class="text-lg font-medium text-gray-900 mb-2">No Support Tickets Yet</h3>
+                <p class="text-gray-600 mb-6">You haven't created any support tickets. Start a live chat or contact us if you need help.</p>
+                <div class="flex justify-center space-x-4">
+                    <a href="{{ url_for('chat') }}" 
+                       class="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition-colors">
+                        Start Live Chat
+                    </a>
+                    <a href="{{ url_for('contact') }}" 
+                       class="bg-gray-600 text-white px-6 py-3 rounded-lg hover:bg-gray-700 transition-colors">
+                        Contact Us
+                    </a>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Help Section -->
+        <div class="mt-8 bg-white rounded-lg shadow-lg p-6">
+            <h3 class="text-lg font-semibold text-gray-900 mb-4">Need Immediate Help?</h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="text-center">
+                    <div class="bg-green-100 p-3 rounded-full w-12 h-12 mx-auto mb-3 flex items-center justify-center">
+                        <i class="fas fa-phone text-green-600"></i>
+                    </div>
+                    <h4 class="font-medium text-gray-900">Call Us</h4>
+                    <p class="text-sm text-gray-600 mt-1">+254 700 000 000</p>
+                    <p class="text-xs text-gray-500">Mon-Fri 8AM-6PM</p>
+                </div>
+                
+                <div class="text-center">
+                    <div class="bg-blue-100 p-3 rounded-full w-12 h-12 mx-auto mb-3 flex items-center justify-center">
+                        <i class="fas fa-envelope text-blue-600"></i>
+                    </div>
+                    <h4 class="font-medium text-gray-900">Email Us</h4>
+                    <p class="text-sm text-gray-600 mt-1">support@mosolar.co.ke</p>
+                    <p class="text-xs text-gray-500">Response within 24 hours</p>
+                </div>
+                
+                <div class="text-center">
+                    <div class="bg-purple-100 p-3 rounded-full w-12 h-12 mx-auto mb-3 flex items-center justify-center">
+                        <i class="fas fa-comments text-purple-600"></i>
+                    </div>
+                    <h4 class="font-medium text-gray-900">Live Chat</h4>
+                    <p class="text-sm text-gray-600 mt-1">Instant responses</p>
+                    <p class="text-xs text-gray-500">Available 24/7</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Common Issues -->
+        <div class="mt-8 bg-white rounded-lg shadow-lg p-6">
+            <h3 class="text-lg font-semibold text-gray-900 mb-4">Common Questions</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="p-4 border border-gray-200 rounded-lg hover:border-blue-300 transition-colors">
+                    <h4 class="font-medium text-gray-900 mb-2">Installation Timeline</h4>
+                    <p class="text-sm text-gray-600">Most installations are completed within 1-2 days after delivery.</p>
+                </div>
+                
+                <div class="p-4 border border-gray-200 rounded-lg hover:border-blue-300 transition-colors">
+                    <h4 class="font-medium text-gray-900 mb-2">Warranty Coverage</h4>
+                    <p class="text-sm text-gray-600">25-year manufacturer warranty on panels, 5-year installation warranty.</p>
+                </div>
+                
+                <div class="p-4 border border-gray-200 rounded-lg hover:border-blue-300 transition-colors">
+                    <h4 class="font-medium text-gray-900 mb-2">Payment Options</h4>
+                    <p class="text-sm text-gray-600">M-Pesa, Airtel Money, credit cards, and payment plans available.</p>
+                </div>
+                
+                <div class="p-4 border border-gray-200 rounded-lg hover:border-blue-300 transition-colors">
+                    <h4 class="font-medium text-gray-900 mb-2">Maintenance Services</h4>
+                    <p class="text-sm text-gray-600">Regular maintenance and cleaning services to keep your system optimal.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

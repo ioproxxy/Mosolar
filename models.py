@@ -187,3 +187,68 @@ class Review(db.Model):
     
     def __repr__(self):
         return f'<Review {self.id} - {self.rating} stars>'
+
+
+class SupportTicket(db.Model):
+    __tablename__ = 'support_tickets'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    subject = db.Column(db.String(256), nullable=False)
+    status = db.Column(db.String(32), default='open', nullable=False)  # open, in_progress, resolved, closed
+    priority = db.Column(db.String(32), default='medium', nullable=False)  # low, medium, high, urgent
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    
+    # Relationships
+    messages = db.relationship('TicketMessage', backref='ticket', lazy=True, cascade="all, delete-orphan")
+    
+    def __repr__(self):
+        return f'<SupportTicket {self.id} - {self.subject}>'
+
+
+class TicketMessage(db.Model):
+    __tablename__ = 'ticket_messages'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    ticket_id = db.Column(db.Integer, db.ForeignKey('support_tickets.id'), nullable=False)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    message = db.Column(db.Text, nullable=False)
+    is_staff_reply = db.Column(db.Boolean, default=False, nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    def __repr__(self):
+        return f'<TicketMessage {self.id} for Ticket {self.ticket_id}>'
+
+
+class ChatSession(db.Model):
+    __tablename__ = 'chat_sessions'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)  # Nullable for anonymous chats
+    session_token = db.Column(db.String(128), unique=True, nullable=False)
+    is_active = db.Column(db.Boolean, default=True, nullable=False)
+    ticket_id = db.Column(db.Integer, db.ForeignKey('support_tickets.id'), nullable=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    ended_at = db.Column(db.DateTime, nullable=True)
+    
+    # Relationships
+    messages = db.relationship('ChatMessage', backref='session', lazy=True, cascade="all, delete-orphan")
+    
+    def __repr__(self):
+        return f'<ChatSession {self.id} - Active: {self.is_active}>'
+
+
+class ChatMessage(db.Model):
+    __tablename__ = 'chat_messages'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    session_id = db.Column(db.Integer, db.ForeignKey('chat_sessions.id'), nullable=False)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)
+    message = db.Column(db.Text, nullable=False)
+    is_staff_message = db.Column(db.Boolean, default=False, nullable=False)
+    is_system_message = db.Column(db.Boolean, default=False, nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    def __repr__(self):
+        return f'<ChatMessage {self.id} in Session {self.session_id}>'

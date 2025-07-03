@@ -163,11 +163,77 @@
     <!-- Footer -->
     {% include 'includes/footer.html' %}
     
+    <!-- Live Chat Widget -->
+    <div id="chat-widget" class="fixed bottom-4 right-4 z-50">
+        <div id="chat-toggle" class="bg-solar-green text-white p-4 rounded-full shadow-lg cursor-pointer hover:bg-solar-green-dark transition-colors">
+            <i class="fas fa-comments text-xl"></i>
+        </div>
+        
+        <!-- Chat Window (Hidden by default) -->
+        <div id="chat-window" class="hidden mb-4 bg-white rounded-lg shadow-xl w-80 h-96">
+            <div class="bg-solar-green text-white p-4 rounded-t-lg flex items-center justify-between">
+                <div class="flex items-center">
+                    <i class="fas fa-headset mr-2"></i>
+                    <span class="font-medium">Mo Solar Support</span>
+                </div>
+                <button id="chat-close" class="text-white hover:text-gray-200">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <div class="p-4 h-full">
+                <div class="text-center text-gray-600">
+                    <i class="fas fa-comments text-3xl mb-2"></i>
+                    <p class="mb-4">Need help? Start a conversation with our support team!</p>
+                    <a href="{{ url_for('chat') }}" 
+                       class="bg-solar-green text-white px-4 py-2 rounded-lg hover:bg-solar-green-dark transition-colors">
+                        Start Live Chat
+                    </a>
+                    <div class="mt-4 pt-4 border-t border-gray-200">
+                        <p class="text-sm text-gray-500 mb-2">Quick Links:</p>
+                        <div class="space-y-2">
+                            <a href="{{ url_for('faq') }}" class="block text-blue-600 hover:text-blue-700 text-sm">FAQ</a>
+                            {% if current_user.is_authenticated %}
+                            <a href="{{ url_for('my_tickets') }}" class="block text-blue-600 hover:text-blue-700 text-sm">My Tickets</a>
+                            {% endif %}
+                            <a href="{{ url_for('contact') }}" class="block text-blue-600 hover:text-blue-700 text-sm">Contact Us</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
     <!-- jQuery -->
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     
     <!-- Custom JavaScript -->
     <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    
+    <!-- Chat Widget JavaScript -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const chatToggle = document.getElementById('chat-toggle');
+            const chatWindow = document.getElementById('chat-window');
+            const chatClose = document.getElementById('chat-close');
+            
+            chatToggle.addEventListener('click', function() {
+                chatWindow.classList.toggle('hidden');
+            });
+            
+            chatClose.addEventListener('click', function() {
+                chatWindow.classList.add('hidden');
+            });
+            
+            // Auto-hide when clicking outside
+            document.addEventListener('click', function(event) {
+                const chatWidget = document.getElementById('chat-widget');
+                if (!chatWidget.contains(event.target)) {
+                    chatWindow.classList.add('hidden');
+                }
+            });
+        });
+    </script>
     
     {% block scripts %}{% endblock %}
 </body>

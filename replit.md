@@ -102,13 +102,21 @@ Mo Solar Technologies is a Flask-based e-commerce platform specializing in solar
 - Database connection security
 
 ## Recent Changes
+- July 3, 2025: Launched Live Chat & Support Ticket System
+  - Complete live chat interface with real-time messaging
+  - Automated FAQ responses for common questions (pricing, installation, warranty, payments)
+  - Chat sessions automatically create support tickets for complex queries
+  - Support ticket management system for helpdesk staff
+  - Customer portal for viewing and replying to support tickets
+  - Live chat widget on all pages for instant access
+  - Integration between chat and support dashboard for staff monitoring
 - July 3, 2025: Launched Comprehensive Role-Based Dashboard System
   - Created 5 specialized dashboards for different user roles
   - Admin Dashboard: Business overview, revenue tracking, inventory alerts, user management
-  - Support Dashboard: Customer service tools, pending orders, quick contact system
+  - Support Dashboard: Customer service tools, pending orders, quick contact system, ticket management
   - Installer Dashboard: Installation scheduling, technical specs, progress tracking
   - Driver Dashboard: Delivery routes, GPS tools, completion tracking
-  - Customer Dashboard: Order tracking, account management, environmental impact
+  - Customer Dashboard: Order tracking, account management, environmental impact, ticket access
   - Each dashboard includes Grid, List, and Chart views with interactive data
   - Integrated dashboard navigation in header menu
 - July 3, 2025: Enhanced User Profile System

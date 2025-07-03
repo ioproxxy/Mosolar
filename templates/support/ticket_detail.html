@@ -1,0 +1,244 @@
+{% extends "base.html" %}
+
+{% block title %}Ticket #{{ ticket.id }} - Mo Solar Technologies{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-gray-50 py-8">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+        <!-- Header -->
+        <div class="flex items-center justify-between mb-8">
+            <div>
+                <div class="flex items-center space-x-4">
+                    <a href="{{ url_for('support_tickets') }}" class="text-blue-600 hover:text-blue-700">
+                        <i class="fas fa-arrow-left mr-2"></i>Back to Tickets
+                    </a>
+                </div>
+                <h1 class="text-3xl font-bold text-gray-900 mt-2">Ticket #{{ ticket.id }}</h1>
+                <p class="text-gray-600">{{ ticket.subject }}</p>
+            </div>
+            <div class="text-right">
+                <span class="px-3 py-1 rounded-full text-sm font-medium
+                    {% if ticket.status == 'open' %}bg-red-100 text-red-800
+                    {% elif ticket.status == 'in_progress' %}bg-blue-100 text-blue-800
+                    {% elif ticket.status == 'resolved' %}bg-green-100 text-green-800
+                    {% else %}bg-gray-100 text-gray-800{% endif %}">
+                    {{ ticket.status.replace('_', ' ').title() }}
+                </span>
+                <div class="text-sm text-gray-500 mt-1">
+                    Created {{ ticket.created_at.strftime('%Y-%m-%d %H:%M') }}
+                </div>
+            </div>
+        </div>
+
+        <!-- Ticket Info -->
+        <div class="bg-white rounded-lg shadow-lg p-6 mb-8">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div>
+                    <h3 class="text-sm font-medium text-gray-500 uppercase tracking-wider">Customer</h3>
+                    <div class="mt-2">
+                        <p class="text-lg font-semibold text-gray-900">{{ ticket.user.first_name }} {{ ticket.user.last_name }}</p>
+                        <p class="text-gray-600">{{ ticket.user.email }}</p>
+                        {% if ticket.user.phone_number %}
+                        <p class="text-gray-600">{{ ticket.user.phone_number }}</p>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <div>
+                    <h3 class="text-sm font-medium text-gray-500 uppercase tracking-wider">Priority</h3>
+                    <div class="mt-2">
+                        <span class="px-2 py-1 rounded-full text-sm font-medium
+                            {% if ticket.priority == 'urgent' %}bg-red-100 text-red-800
+                            {% elif ticket.priority == 'high' %}bg-orange-100 text-orange-800
+                            {% elif ticket.priority == 'medium' %}bg-yellow-100 text-yellow-800
+                            {% else %}bg-gray-100 text-gray-800{% endif %}">
+                            {{ ticket.priority.title() }}
+                        </span>
+                    </div>
+                </div>
+                
+                <div>
+                    <h3 class="text-sm font-medium text-gray-500 uppercase tracking-wider">Last Updated</h3>
+                    <div class="mt-2">
+                        <p class="text-gray-900">{{ ticket.updated_at.strftime('%Y-%m-%d %H:%M') }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Messages -->
+        <div class="bg-white rounded-lg shadow-lg overflow-hidden mb-8">
+            <div class="px-6 py-4 border-b border-gray-200">
+                <h2 class="text-lg font-semibold text-gray-900">Conversation</h2>
+            </div>
+            
+            <div class="p-6 space-y-6 max-h-96 overflow-y-auto">
+                {% for message in ticket.messages %}
+                <div class="flex space-x-4 {% if message.is_staff_reply %}flex-row-reverse space-x-reverse{% endif %}">
+                    <div class="flex-shrink-0">
+                        <div class="w-10 h-10 rounded-full flex items-center justify-center
+                            {% if message.is_staff_reply %}bg-blue-100{% else %}bg-gray-100{% endif %}">
+                            <i class="fas fa-{% if message.is_staff_reply %}headset{% else %}user{% endif %} 
+                               text-{% if message.is_staff_reply %}blue{% else %}gray{% endif %}-600"></i>
+                        </div>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center space-x-2">
+                                <h4 class="text-sm font-medium text-gray-900">
+                                    {% if message.is_staff_reply %}
+                                        {{ message.user.first_name }} {{ message.user.last_name }} (Staff)
+                                    {% else %}
+                                        {{ message.user.first_name or 'Customer' }} {{ message.user.last_name or '' }}
+                                    {% endif %}
+                                </h4>
+                                {% if message.is_staff_reply %}
+                                <span class="px-2 py-1 bg-blue-100 text-blue-800 text-xs rounded-full">Staff</span>
+                                {% endif %}
+                            </div>
+                            <span class="text-xs text-gray-500">{{ message.created_at.strftime('%Y-%m-%d %H:%M') }}</span>
+                        </div>
+                        <div class="mt-2 p-4 rounded-lg {% if message.is_staff_reply %}bg-blue-50 border border-blue-200{% else %}bg-gray-50{% endif %}">
+                            <p class="text-gray-900 whitespace-pre-wrap">{{ message.message }}</p>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Reply Form -->
+        <div class="bg-white rounded-lg shadow-lg p-6">
+            <h3 class="text-lg font-semibold text-gray-900 mb-4">Reply to Ticket</h3>
+            
+            <form action="{{ url_for('reply_to_ticket', ticket_id=ticket.id) }}" method="POST" class="space-y-4">
+                <div>
+                    <label for="message" class="block text-sm font-medium text-gray-700 mb-2">Your Reply</label>
+                    <textarea name="message" id="message" rows="6" required
+                              class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                              placeholder="Type your reply to the customer..."></textarea>
+                </div>
+                
+                <!-- Quick Reply Templates -->
+                <div class="border-t border-gray-200 pt-4">
+                    <p class="text-sm font-medium text-gray-700 mb-3">Quick Reply Templates:</p>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+                        <button type="button" onclick="insertTemplate('thank_you')" 
+                                class="text-left px-3 py-2 text-sm bg-gray-50 rounded hover:bg-gray-100">
+                            Thank you for contacting us...
+                        </button>
+                        <button type="button" onclick="insertTemplate('investigating')" 
+                                class="text-left px-3 py-2 text-sm bg-gray-50 rounded hover:bg-gray-100">
+                            We are investigating your issue...
+                        </button>
+                        <button type="button" onclick="insertTemplate('resolved')" 
+                                class="text-left px-3 py-2 text-sm bg-gray-50 rounded hover:bg-gray-100">
+                            Your issue has been resolved...
+                        </button>
+                        <button type="button" onclick="insertTemplate('more_info')" 
+                                class="text-left px-3 py-2 text-sm bg-gray-50 rounded hover:bg-gray-100">
+                            Could you provide more information...
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Action Buttons -->
+                <div class="flex items-center justify-between pt-4 border-t border-gray-200">
+                    <div class="flex space-x-3">
+                        {% if ticket.status != 'resolved' %}
+                        <button type="button" onclick="updateStatusAndReply('resolved')" 
+                                class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700">
+                            Reply & Mark Resolved
+                        </button>
+                        {% endif %}
+                        
+                        {% if ticket.status == 'open' %}
+                        <button type="button" onclick="updateStatusAndReply('in_progress')" 
+                                class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+                            Reply & Mark In Progress
+                        </button>
+                        {% endif %}
+                    </div>
+                    
+                    <button type="submit" 
+                            class="px-6 py-2 bg-gray-800 text-white rounded-lg hover:bg-gray-900">
+                        Send Reply
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Ticket Actions -->
+        <div class="mt-8 grid grid-cols-1 md:grid-cols-3 gap-4">
+            <button onclick="contactCustomer('{{ ticket.user.email }}')" 
+                    class="p-4 bg-white rounded-lg shadow hover:shadow-md transition text-center">
+                <i class="fas fa-envelope text-blue-600 text-xl mb-2"></i>
+                <p class="text-sm font-medium text-gray-900">Email Customer</p>
+            </button>
+            
+            {% if ticket.user.phone_number %}
+            <button onclick="callCustomer('{{ ticket.user.phone_number }}')" 
+                    class="p-4 bg-white rounded-lg shadow hover:shadow-md transition text-center">
+                <i class="fas fa-phone text-green-600 text-xl mb-2"></i>
+                <p class="text-sm font-medium text-gray-900">Call Customer</p>
+            </button>
+            {% endif %}
+            
+            <button onclick="escalateTicket({{ ticket.id }})" 
+                    class="p-4 bg-white rounded-lg shadow hover:shadow-md transition text-center">
+                <i class="fas fa-exclamation-triangle text-red-600 text-xl mb-2"></i>
+                <p class="text-sm font-medium text-gray-900">Escalate Ticket</p>
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+const templates = {
+    thank_you: "Thank you for contacting Mo Solar Technologies. We have received your inquiry and will get back to you as soon as possible.",
+    investigating: "We are currently investigating your issue and will provide an update within 24 hours. Thank you for your patience.",
+    resolved: "Your issue has been resolved. If you have any further questions or concerns, please don't hesitate to contact us.",
+    more_info: "Could you please provide more information about your issue? This will help us assist you better. Please include any relevant details such as order numbers, product names, or error messages."
+};
+
+function insertTemplate(templateKey) {
+    const textarea = document.getElementById('message');
+    const template = templates[templateKey];
+    if (template) {
+        textarea.value = template;
+        textarea.focus();
+    }
+}
+
+function updateStatusAndReply(status) {
+    const form = document.querySelector('form');
+    const hiddenInput = document.createElement('input');
+    hiddenInput.type = 'hidden';
+    hiddenInput.name = 'update_status';
+    hiddenInput.value = status;
+    form.appendChild(hiddenInput);
+    form.submit();
+}
+
+function contactCustomer(email) {
+    window.location.href = `mailto:${email}?subject=Re: Support Ticket #{{ ticket.id }}`;
+}
+
+function callCustomer(phone) {
+    window.location.href = `tel:${phone}`;
+}
+
+function escalateTicket(ticketId) {
+    if (confirm('Escalate this ticket to a senior support agent?')) {
+        alert(`Ticket #${ticketId} has been escalated to senior support.`);
+        // In a real implementation, this would make an API call
+    }
+}
+
+// Auto-resize textarea
+document.getElementById('message').addEventListener('input', function() {
+    this.style.height = 'auto';
+    this.style.height = this.scrollHeight + 'px';
+});
+</script>
+{% endblock %}

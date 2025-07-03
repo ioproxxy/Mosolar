@@ -854,19 +854,22 @@ def admin_dashboard():
 @login_required
 def support_dashboard():
     """Support dashboard for customer service operations"""
-    if not current_user.is_helpdesk():
+    if not current_user.is_helpdesk() and not current_user.is_admin():
         flash('Access denied. Support privileges required.', 'error')
         return redirect(url_for('index'))
     
     # Get support-specific data
+    from models import SupportTicket
     pending_orders = Order.query.filter(Order.status == 'pending').all()
     recent_orders = Order.query.order_by(Order.created_at.desc()).limit(15).all()
     customers = User.query.filter(User.role == 'customer').all()
+    support_tickets = SupportTicket.query.filter(SupportTicket.status.in_(['open', 'in_progress'])).order_by(SupportTicket.created_at.desc()).limit(10).all()
     
     return render_template('dashboards/support_dashboard.html',
                          pending_orders=pending_orders,
                          recent_orders=recent_orders,
-                         customers=customers)
+                         customers=customers,
+                         support_tickets=support_tickets)
 
 @app.route('/dashboard/installer')
 @login_required
@@ -1318,6 +1321,250 @@ def update_stock():
         'message': 'Stock updated successfully',
         'new_stock': product.stock
     })
+
+
+# Chat and Support Ticket Routes
+@app.route('/chat')
+def chat():
+    """Live chat interface"""
+    return render_template('chat.html')
+
+
+@app.route('/api/chat/start', methods=['POST'])
+def start_chat():
+    """Start a new chat session"""
+    import uuid
+    
+    session_token = str(uuid.uuid4())
+    user_id = current_user.id if current_user.is_authenticated else None
+    
+    # Create new chat session
+    from models import ChatSession, ChatMessage
+    chat_session = ChatSession(
+        user_id=user_id,
+        session_token=session_token,
+        is_active=True
+    )
+    db.session.add(chat_session)
+    db.session.commit()
+    
+    # Add welcome message
+    welcome_message = ChatMessage(
+        session_id=chat_session.id,
+        user_id=None,
+        message="Hello! Welcome to Mo Solar Technologies support. How can I help you today?",
+        is_staff_message=False,
+        is_system_message=True
+    )
+    db.session.add(welcome_message)
+    db.session.commit()
+    
+    return jsonify({
+        'success': True,
+        'session_token': session_token,
+        'session_id': chat_session.id
+    })
+
+
+@app.route('/api/chat/send', methods=['POST'])
+def send_chat_message():
+    """Send a message in chat"""
+    data = request.get_json()
+    session_token = data.get('session_token')
+    message_text = data.get('message')
+    
+    if not session_token or not message_text:
+        return jsonify({'success': False, 'message': 'Missing required fields'}), 400
+    
+    from models import ChatSession, ChatMessage
+    chat_session = ChatSession.query.filter_by(session_token=session_token, is_active=True).first()
+    if not chat_session:
+        return jsonify({'success': False, 'message': 'Invalid or expired session'}), 404
+    
+    # Add user message
+    user_message = ChatMessage(
+        session_id=chat_session.id,
+        user_id=current_user.id if current_user.is_authenticated else None,
+        message=message_text,
+        is_staff_message=False,
+        is_system_message=False
+    )
+    db.session.add(user_message)
+    
+    # Auto-reply logic for common questions
+    auto_reply = get_auto_reply(message_text)
+    if auto_reply:
+        reply_message = ChatMessage(
+            session_id=chat_session.id,
+            user_id=None,
+            message=auto_reply,
+            is_staff_message=False,
+            is_system_message=True
+        )
+        db.session.add(reply_message)
+    else:
+        # Create a support ticket for complex queries
+        from models import SupportTicket
+        ticket_subject = f"Live Chat: {message_text[:50]}..."
+        
+        # Check if ticket already exists for this session
+        if not chat_session.ticket_id:
+            support_ticket = SupportTicket(
+                user_id=current_user.id if current_user.is_authenticated else 1,  # Default to admin for anonymous
+                subject=ticket_subject,
+                status='open',
+                priority='medium'
+            )
+            db.session.add(support_ticket)
+            db.session.flush()  # Get the ticket ID
+            
+            chat_session.ticket_id = support_ticket.id
+            
+            # Add initial ticket message
+            from models import TicketMessage
+            ticket_message = TicketMessage(
+                ticket_id=support_ticket.id,
+                user_id=current_user.id if current_user.is_authenticated else 1,
+                message=message_text,
+                is_staff_reply=False
+            )
+            db.session.add(ticket_message)
+    
+    db.session.commit()
+    
+    return jsonify({'success': True, 'message': 'Message sent successfully'})
+
+
+@app.route('/api/chat/messages/<session_token>')
+def get_chat_messages(session_token):
+    """Get messages for a chat session"""
+    from models import ChatSession, ChatMessage
+    
+    chat_session = ChatSession.query.filter_by(session_token=session_token).first()
+    if not chat_session:
+        return jsonify({'success': False, 'message': 'Session not found'}), 404
+    
+    messages = ChatMessage.query.filter_by(session_id=chat_session.id).order_by(ChatMessage.created_at).all()
+    
+    return jsonify({
+        'success': True,
+        'messages': [{
+            'id': msg.id,
+            'message': msg.message,
+            'is_staff_message': msg.is_staff_message,
+            'is_system_message': msg.is_system_message,
+            'created_at': msg.created_at.strftime('%H:%M'),
+            'user_name': msg.user.first_name if msg.user and msg.user.first_name else 'You'
+        } for msg in messages]
+    })
+
+
+@app.route('/support/tickets')
+@login_required
+def support_tickets():
+    """View support tickets (helpdesk staff only)"""
+    if not current_user.is_helpdesk() and not current_user.is_admin():
+        flash('Access denied. Helpdesk privileges required.', 'error')
+        return redirect(url_for('index'))
+    
+    from models import SupportTicket
+    tickets = SupportTicket.query.order_by(SupportTicket.created_at.desc()).all()
+    
+    return render_template('support/tickets.html', tickets=tickets)
+
+
+@app.route('/support/ticket/<int:ticket_id>')
+@login_required
+def view_ticket(ticket_id):
+    """View individual support ticket"""
+    from models import SupportTicket
+    
+    ticket = SupportTicket.query.get_or_404(ticket_id)
+    
+    # Check permissions
+    if not (current_user.is_helpdesk() or current_user.is_admin() or current_user.id == ticket.user_id):
+        flash('Access denied.', 'error')
+        return redirect(url_for('index'))
+    
+    return render_template('support/ticket_detail.html', ticket=ticket)
+
+
+@app.route('/support/ticket/<int:ticket_id>/reply', methods=['POST'])
+@login_required
+def reply_to_ticket(ticket_id):
+    """Reply to a support ticket"""
+    from models import SupportTicket, TicketMessage
+    
+    ticket = SupportTicket.query.get_or_404(ticket_id)
+    
+    # Check permissions
+    if not (current_user.is_helpdesk() or current_user.is_admin() or current_user.id == ticket.user_id):
+        return jsonify({'success': False, 'message': 'Access denied'}), 403
+    
+    message_text = request.form.get('message')
+    if not message_text:
+        return jsonify({'success': False, 'message': 'Message is required'}), 400
+    
+    # Create ticket reply
+    reply = TicketMessage(
+        ticket_id=ticket.id,
+        user_id=current_user.id,
+        message=message_text,
+        is_staff_reply=current_user.is_helpdesk() or current_user.is_admin()
+    )
+    db.session.add(reply)
+    
+    # Update ticket status
+    if current_user.is_helpdesk() or current_user.is_admin():
+        ticket.status = 'in_progress'
+    
+    ticket.updated_at = datetime.utcnow()
+    db.session.commit()
+    
+    flash('Reply sent successfully', 'success')
+    return redirect(url_for('view_ticket', ticket_id=ticket.id))
+
+
+@app.route('/my-tickets')
+@login_required
+def my_tickets():
+    """View current user's support tickets"""
+    from models import SupportTicket
+    
+    tickets = SupportTicket.query.filter_by(user_id=current_user.id).order_by(SupportTicket.created_at.desc()).all()
+    
+    return render_template('support/my_tickets.html', tickets=tickets)
+
+
+def get_auto_reply(message):
+    """Get automated reply for common questions"""
+    message_lower = message.lower()
+    
+    # FAQ-style auto replies
+    if any(word in message_lower for word in ['price', 'cost', 'how much']):
+        return "Our solar panels start from KSh 15,000. You can view all our products and prices at our Products page. Would you like me to connect you with a sales representative for a detailed quote?"
+    
+    elif any(word in message_lower for word in ['installation', 'install', 'setup']):
+        return "We provide professional installation services for all our solar products. Our certified technicians will handle the complete setup. Installation typically takes 1-2 days depending on system size. Would you like to schedule a site assessment?"
+    
+    elif any(word in message_lower for word in ['warranty', 'guarantee']):
+        return "All our solar panels come with a 25-year manufacturer warranty and 5-year installation warranty. We also provide ongoing maintenance support. Need specific warranty details for a product?"
+    
+    elif any(word in message_lower for word in ['delivery', 'shipping']):
+        return "We offer free delivery within Nairobi and Kiambu. Delivery to other counties available with charges. Standard delivery takes 2-3 business days. Would you like to check delivery options for your area?"
+    
+    elif any(word in message_lower for word in ['mpesa', 'payment', 'pay']):
+        return "We accept M-Pesa, Airtel Money, and credit card payments. You can pay during checkout or contact us for payment plans on larger systems. Need help with payment options?"
+    
+    elif any(word in message_lower for word in ['hello', 'hi', 'hey']):
+        return "Hello! I'm here to help you with any questions about our solar products and services. What would you like to know?"
+    
+    elif any(word in message_lower for word in ['thank', 'thanks']):
+        return "You're welcome! Is there anything else I can help you with regarding our solar solutions?"
+    
+    else:
+        return None  # No auto-reply, create ticket
+
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=5000, debug=True)

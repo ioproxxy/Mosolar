@@ -1,0 +1,355 @@
+{% extends "base.html" %}
+
+{% block title %}Live Chat - Mo Solar Technologies{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-gray-50 py-8">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+        <!-- Header -->
+        <div class="text-center mb-8">
+            <h1 class="text-3xl font-bold text-gray-900 mb-2">Live Chat Support</h1>
+            <p class="text-lg text-gray-600">Get instant help with your solar energy questions</p>
+        </div>
+
+        <!-- Chat Container -->
+        <div class="bg-white rounded-lg shadow-lg overflow-hidden">
+            <!-- Chat Header -->
+            <div class="bg-solar-green text-white p-4">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center">
+                        <div class="bg-green-400 rounded-full p-2 mr-3">
+                            <i class="fas fa-comments text-lg"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-semibold">Mo Solar Support</h3>
+                            <p class="text-sm text-green-100" id="status-indicator">Connecting...</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <span class="bg-green-400 rounded-full w-3 h-3 animate-pulse"></span>
+                        <span class="text-sm">Online</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Messages Area -->
+            <div id="chat-messages" class="h-96 overflow-y-auto p-4 space-y-4 bg-gray-50">
+                <!-- Messages will be dynamically added here -->
+            </div>
+
+            <!-- Typing Indicator -->
+            <div id="typing-indicator" class="hidden px-4 py-2 text-sm text-gray-500">
+                <div class="flex items-center">
+                    <div class="typing-dots">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </div>
+                    <span class="ml-2">Support is typing...</span>
+                </div>
+            </div>
+
+            <!-- Message Input -->
+            <div class="border-t border-gray-200 p-4">
+                <form id="chat-form" class="flex space-x-3">
+                    <input type="text" 
+                           id="message-input" 
+                           placeholder="Type your message..." 
+                           class="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-solar-green focus:border-transparent"
+                           autocomplete="off">
+                    <button type="submit" 
+                            id="send-button"
+                            class="bg-solar-green text-white px-6 py-2 rounded-lg hover:bg-solar-green-dark transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                        <i class="fas fa-paper-plane"></i>
+                    </button>
+                </form>
+                <div class="flex items-center justify-between mt-2 text-xs text-gray-500">
+                    <span>Press Enter to send</span>
+                    <span id="connection-status">Connected</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- FAQ Quick Actions -->
+        <div class="mt-8 bg-white rounded-lg shadow-lg p-6">
+            <h3 class="text-lg font-semibold text-gray-900 mb-4">Quick Questions</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <button onclick="sendQuickMessage('What are your solar panel prices?')" 
+                        class="text-left p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors">
+                    <div class="flex items-center">
+                        <i class="fas fa-dollar-sign text-solar-green mr-3"></i>
+                        <span class="text-gray-700">Solar panel prices</span>
+                    </div>
+                </button>
+                <button onclick="sendQuickMessage('How does installation work?')" 
+                        class="text-left p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors">
+                    <div class="flex items-center">
+                        <i class="fas fa-tools text-solar-green mr-3"></i>
+                        <span class="text-gray-700">Installation process</span>
+                    </div>
+                </button>
+                <button onclick="sendQuickMessage('What warranty do you offer?')" 
+                        class="text-left p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors">
+                    <div class="flex items-center">
+                        <i class="fas fa-shield-alt text-solar-green mr-3"></i>
+                        <span class="text-gray-700">Warranty information</span>
+                    </div>
+                </button>
+                <button onclick="sendQuickMessage('Do you accept M-Pesa payments?')" 
+                        class="text-left p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors">
+                    <div class="flex items-center">
+                        <i class="fas fa-mobile-alt text-solar-green mr-3"></i>
+                        <span class="text-gray-700">Payment options</span>
+                    </div>
+                </button>
+            </div>
+        </div>
+
+        <!-- Support Info -->
+        <div class="mt-6 text-center text-gray-600">
+            <p class="mb-2">Need immediate assistance? Call us at <strong>+254 700 000 000</strong></p>
+            <p class="text-sm">Or email us at <strong>support@mosolar.co.ke</strong></p>
+        </div>
+    </div>
+</div>
+
+<style>
+/* Typing indicator animation */
+.typing-dots span {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    background-color: #9ca3af;
+    border-radius: 50%;
+    margin: 0 1px;
+    animation: typing 1.4s infinite ease-in-out;
+}
+
+.typing-dots span:nth-child(1) { animation-delay: 0s; }
+.typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+.typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+@keyframes typing {
+    0%, 60%, 100% { transform: translateY(0); }
+    30% { transform: translateY(-10px); }
+}
+
+/* Message styles */
+.message {
+    max-width: 80%;
+    padding: 10px 15px;
+    border-radius: 18px;
+    margin-bottom: 10px;
+}
+
+.message.user {
+    background-color: #10b981;
+    color: white;
+    margin-left: auto;
+    border-bottom-right-radius: 5px;
+}
+
+.message.system, .message.staff {
+    background-color: white;
+    color: #374151;
+    border: 1px solid #e5e7eb;
+    margin-right: auto;
+    border-bottom-left-radius: 5px;
+}
+
+.message.system {
+    background-color: #f3f4f6;
+    font-style: italic;
+}
+
+.message-time {
+    font-size: 11px;
+    opacity: 0.7;
+    margin-top: 5px;
+}
+</style>
+
+<script>
+let chatSession = null;
+let sessionToken = null;
+let messagePolling = null;
+
+document.addEventListener('DOMContentLoaded', function() {
+    initializeChat();
+    
+    // Form submission
+    document.getElementById('chat-form').addEventListener('submit', function(e) {
+        e.preventDefault();
+        sendMessage();
+    });
+    
+    // Enter key handling
+    document.getElementById('message-input').addEventListener('keypress', function(e) {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            sendMessage();
+        }
+    });
+});
+
+async function initializeChat() {
+    try {
+        const response = await fetch('/api/chat/start', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            }
+        });
+        
+        const data = await response.json();
+        if (data.success) {
+            sessionToken = data.session_token;
+            document.getElementById('status-indicator').textContent = 'Connected';
+            document.getElementById('connection-status').textContent = 'Connected';
+            
+            // Start polling for messages
+            startMessagePolling();
+        } else {
+            throw new Error('Failed to start chat session');
+        }
+    } catch (error) {
+        console.error('Error initializing chat:', error);
+        document.getElementById('status-indicator').textContent = 'Connection failed';
+        document.getElementById('connection-status').textContent = 'Disconnected';
+    }
+}
+
+async function sendMessage() {
+    const messageInput = document.getElementById('message-input');
+    const message = messageInput.value.trim();
+    
+    if (!message || !sessionToken) return;
+    
+    // Add user message to UI immediately
+    addMessageToUI(message, 'user', 'You');
+    messageInput.value = '';
+    
+    // Show typing indicator
+    showTypingIndicator();
+    
+    try {
+        const response = await fetch('/api/chat/send', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                session_token: sessionToken,
+                message: message
+            })
+        });
+        
+        const data = await response.json();
+        if (!data.success) {
+            throw new Error(data.message || 'Failed to send message');
+        }
+        
+        // Hide typing indicator and refresh messages
+        hideTypingIndicator();
+        setTimeout(loadMessages, 500); // Small delay for better UX
+        
+    } catch (error) {
+        console.error('Error sending message:', error);
+        hideTypingIndicator();
+        addMessageToUI('Sorry, there was an error sending your message. Please try again.', 'system', 'System');
+    }
+}
+
+async function sendQuickMessage(message) {
+    const messageInput = document.getElementById('message-input');
+    messageInput.value = message;
+    sendMessage();
+}
+
+async function loadMessages() {
+    if (!sessionToken) return;
+    
+    try {
+        const response = await fetch(`/api/chat/messages/${sessionToken}`);
+        const data = await response.json();
+        
+        if (data.success) {
+            displayMessages(data.messages);
+        }
+    } catch (error) {
+        console.error('Error loading messages:', error);
+    }
+}
+
+function displayMessages(messages) {
+    const messagesContainer = document.getElementById('chat-messages');
+    messagesContainer.innerHTML = '';
+    
+    messages.forEach(msg => {
+        addMessageToUI(msg.message, getMessageType(msg), msg.user_name, msg.created_at, false);
+    });
+    
+    scrollToBottom();
+}
+
+function addMessageToUI(message, type, sender, time = null, scroll = true) {
+    const messagesContainer = document.getElementById('chat-messages');
+    const messageDiv = document.createElement('div');
+    
+    const displayTime = time || new Date().toLocaleTimeString('en-US', { 
+        hour: '2-digit', 
+        minute: '2-digit',
+        hour12: false 
+    });
+    
+    messageDiv.className = `message ${type}`;
+    messageDiv.innerHTML = `
+        <div>${message}</div>
+        <div class="message-time">${displayTime}</div>
+    `;
+    
+    messagesContainer.appendChild(messageDiv);
+    
+    if (scroll) {
+        scrollToBottom();
+    }
+}
+
+function getMessageType(msg) {
+    if (msg.is_system_message) return 'system';
+    if (msg.is_staff_message) return 'staff';
+    return 'user';
+}
+
+function showTypingIndicator() {
+    document.getElementById('typing-indicator').classList.remove('hidden');
+    scrollToBottom();
+}
+
+function hideTypingIndicator() {
+    document.getElementById('typing-indicator').classList.add('hidden');
+}
+
+function scrollToBottom() {
+    const messagesContainer = document.getElementById('chat-messages');
+    messagesContainer.scrollTop = messagesContainer.scrollHeight;
+}
+
+function startMessagePolling() {
+    // Poll for new messages every 3 seconds
+    messagePolling = setInterval(loadMessages, 3000);
+}
+
+function stopMessagePolling() {
+    if (messagePolling) {
+        clearInterval(messagePolling);
+        messagePolling = null;
+    }
+}
+
+// Clean up on page unload
+window.addEventListener('beforeunload', function() {
+    stopMessagePolling();
+});
+</script>
+{% endblock %}
