@@ -1502,6 +1502,8 @@ def reply_to_ticket(ticket_id):
         return jsonify({'success': False, 'message': 'Access denied'}), 403
     
     message_text = request.form.get('message')
+    new_status = request.form.get('status')
+    
     if not message_text:
         return jsonify({'success': False, 'message': 'Message is required'}), 400
     
@@ -1516,7 +1518,10 @@ def reply_to_ticket(ticket_id):
     
     # Update ticket status
     if current_user.is_helpdesk() or current_user.is_admin():
-        ticket.status = 'in_progress'
+        if new_status and new_status in ['open', 'in_progress', 'resolved', 'closed']:
+            ticket.status = new_status
+        elif ticket.status == 'open':
+            ticket.status = 'in_progress'
     
     ticket.updated_at = datetime.utcnow()
     db.session.commit()
