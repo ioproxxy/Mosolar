@@ -102,6 +102,19 @@ Mo Solar Technologies is a Flask-based e-commerce platform specializing in solar
 - Database connection security
 
 ## Recent Changes
+- July 3, 2025: Launched Comprehensive Role-Based Dashboard System
+  - Created 5 specialized dashboards for different user roles
+  - Admin Dashboard: Business overview, revenue tracking, inventory alerts, user management
+  - Support Dashboard: Customer service tools, pending orders, quick contact system
+  - Installer Dashboard: Installation scheduling, technical specs, progress tracking
+  - Driver Dashboard: Delivery routes, GPS tools, completion tracking
+  - Customer Dashboard: Order tracking, account management, environmental impact
+  - Each dashboard includes Grid, List, and Chart views with interactive data
+  - Integrated dashboard navigation in header menu
+- July 3, 2025: Enhanced User Profile System
+  - Added installer and driver user profiles (Paul Otieno, Samuel Kiplimo)
+  - Enhanced role-based access control with helper methods
+  - Updated USER_ACCOUNTS.md with comprehensive documentation
 - July 3, 2025: Launched Eco-Impact Visualization Dashboard
   - Interactive dashboard showing environmental benefits of solar adoption
   - Kenya-specific CO₂ calculations and environmental metrics

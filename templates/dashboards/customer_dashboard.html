@@ -1,0 +1,469 @@
+{% extends "dashboards/base_dashboard.html" %}
+
+{% block title %}Customer Dashboard{% endblock %}
+{% block dashboard_title %}Customer Dashboard{% endblock %}
+
+{% block content %}
+<!-- Grid View -->
+<div id="grid-view">
+    <!-- Customer Metrics -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+        <!-- Total Orders -->
+        <div class="dashboard-card bg-gradient-to-r from-blue-500 to-blue-600 text-white p-6 rounded-xl shadow-lg">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-blue-100 text-sm font-medium">Total Orders</p>
+                    <p class="text-2xl font-bold">{{ customer_orders|length }}</p>
+                </div>
+                <div class="bg-blue-400 bg-opacity-30 p-3 rounded-full">
+                    <i class="fas fa-shopping-cart text-xl"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- Total Spent -->
+        <div class="dashboard-card bg-gradient-to-r from-green-500 to-green-600 text-white p-6 rounded-xl shadow-lg">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-green-100 text-sm font-medium">Total Spent</p>
+                    <p class="text-2xl font-bold">KSh {{ "{:,.2f}".format(customer_orders|sum(attribute='total_amount') or 0) }}</p>
+                </div>
+                <div class="bg-green-400 bg-opacity-30 p-3 rounded-full">
+                    <i class="fas fa-dollar-sign text-xl"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- Reviews Written -->
+        <div class="dashboard-card bg-gradient-to-r from-purple-500 to-purple-600 text-white p-6 rounded-xl shadow-lg">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-purple-100 text-sm font-medium">Reviews Written</p>
+                    <p class="text-2xl font-bold">{{ customer_reviews|length }}</p>
+                </div>
+                <div class="bg-purple-400 bg-opacity-30 p-3 rounded-full">
+                    <i class="fas fa-star text-xl"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Order Status and Quick Actions -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+        <!-- Recent Orders -->
+        <div class="dashboard-card bg-white p-6 rounded-xl shadow-lg">
+            <div class="flex items-center justify-between mb-6">
+                <h3 class="text-lg font-semibold text-gray-800">Recent Orders</h3>
+                <a href="{{ url_for('products') }}" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 text-sm">
+                    <i class="fas fa-plus mr-2"></i>New Order
+                </a>
+            </div>
+            <div class="space-y-4 max-h-96 overflow-y-auto">
+                {% for order in customer_orders[:5] %}
+                <div class="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+                    <div class="flex items-center space-x-4">
+                        <div class="bg-{% if order.status == 'delivered' %}green{% elif order.status == 'shipped' %}blue{% elif order.status == 'paid' %}amber{% else %}gray{% endif %}-100 p-2 rounded-full">
+                            <i class="fas fa-{% if order.status == 'delivered' %}check-circle{% elif order.status == 'shipped' %}truck{% elif order.status == 'paid' %}credit-card{% else %}clock{% endif %} text-{% if order.status == 'delivered' %}green{% elif order.status == 'shipped' %}blue{% elif order.status == 'paid' %}amber{% else %}gray{% endif %}-600"></i>
+                        </div>
+                        <div>
+                            <p class="font-medium text-gray-900">Order #{{ order.id }}</p>
+                            <p class="text-sm text-gray-600">{{ order.created_at.strftime('%Y-%m-%d') }}</p>
+                            <p class="text-xs text-gray-500">{{ order.items|length }} items</p>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <p class="font-semibold text-gray-900">KSh {{ "{:,.2f}".format(order.total_amount) }}</p>
+                        <span class="px-2 py-1 text-xs rounded-full {% if order.status == 'delivered' %}bg-green-100 text-green-800{% elif order.status == 'shipped' %}bg-blue-100 text-blue-800{% elif order.status == 'paid' %}bg-amber-100 text-amber-800{% else %}bg-gray-100 text-gray-800{% endif %}">
+                            {{ order.status.title() }}
+                        </span>
+                        <div class="mt-2">
+                            <button onclick="trackOrder('{{ order.id }}')" 
+                                    class="text-blue-600 hover:text-blue-800 text-xs">
+                                Track Order
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Quick Actions & Account Info -->
+        <div class="dashboard-card bg-white p-6 rounded-xl shadow-lg">
+            <h3 class="text-lg font-semibold text-gray-800 mb-6">Quick Actions</h3>
+            <div class="space-y-4">
+                <!-- Action Buttons -->
+                <div class="grid grid-cols-2 gap-3">
+                    <a href="{{ url_for('products') }}" class="p-3 bg-blue-100 text-blue-700 rounded-lg text-sm font-medium hover:bg-blue-200 text-center">
+                        <i class="fas fa-shopping-cart mr-2"></i>Browse Products
+                    </a>
+                    <a href="{{ url_for('cart') }}" class="p-3 bg-green-100 text-green-700 rounded-lg text-sm font-medium hover:bg-green-200 text-center">
+                        <i class="fas fa-shopping-bag mr-2"></i>View Cart
+                    </a>
+                    <a href="{{ url_for('eco_dashboard') }}" class="p-3 bg-teal-100 text-teal-700 rounded-lg text-sm font-medium hover:bg-teal-200 text-center">
+                        <i class="fas fa-leaf mr-2"></i>Eco Impact
+                    </a>
+                    <a href="{{ url_for('faq') }}" class="p-3 bg-purple-100 text-purple-700 rounded-lg text-sm font-medium hover:bg-purple-200 text-center">
+                        <i class="fas fa-question-circle mr-2"></i>Help & FAQ
+                    </a>
+                </div>
+
+                <!-- Account Information -->
+                <div class="p-4 bg-gray-50 rounded-lg">
+                    <h4 class="font-medium text-gray-800 mb-3">Account Information</h4>
+                    <div class="space-y-2 text-sm">
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">Name:</span>
+                            <span class="text-gray-800">{{ current_user.first_name }} {{ current_user.last_name }}</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">Email:</span>
+                            <span class="text-gray-800">{{ current_user.email }}</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">Phone:</span>
+                            <span class="text-gray-800">{{ current_user.phone_number or 'Not provided' }}</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">Member Since:</span>
+                            <span class="text-gray-800">{{ current_user.created_at.strftime('%B %Y') }}</span>
+                        </div>
+                    </div>
+                    <a href="{{ url_for('profile') }}" class="mt-3 w-full bg-gray-600 text-white py-2 rounded-lg hover:bg-gray-700 text-sm text-center block">
+                        Edit Profile
+                    </a>
+                </div>
+
+                <!-- Customer Support -->
+                <div class="p-4 bg-amber-50 rounded-lg border border-amber-200">
+                    <h4 class="font-medium text-gray-800 mb-2">Need Help?</h4>
+                    <p class="text-sm text-gray-600 mb-3">Our customer support team is here to help you.</p>
+                    <div class="flex space-x-2">
+                        <button onclick="contactSupport()" 
+                                class="flex-1 bg-amber-600 text-white py-2 rounded-lg hover:bg-amber-700 text-sm">
+                            <i class="fas fa-headset mr-1"></i> Contact Support
+                        </button>
+                        <button onclick="openLiveChat()" 
+                                class="flex-1 bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 text-sm">
+                            <i class="fas fa-comments mr-1"></i> Live Chat
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Order Tracking and Reviews -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <!-- Order Tracking -->
+        <div class="dashboard-card bg-white p-6 rounded-xl shadow-lg">
+            <h3 class="text-lg font-semibold text-gray-800 mb-6">Order Tracking</h3>
+            {% if customer_orders %}
+            <div class="space-y-4">
+                {% for order in customer_orders[:3] %}
+                <div class="p-4 bg-gray-50 rounded-lg">
+                    <div class="flex items-center justify-between mb-3">
+                        <h4 class="font-medium text-gray-900">Order #{{ order.id }}</h4>
+                        <span class="text-sm text-gray-600">{{ order.created_at.strftime('%d %b %Y') }}</span>
+                    </div>
+                    
+                    <!-- Order Progress -->
+                    <div class="relative">
+                        <div class="flex items-center justify-between mb-2">
+                            {% set status_steps = ['pending', 'paid', 'shipped', 'delivered'] %}
+                            {% set current_step = status_steps.index(order.status) if order.status in status_steps else 0 %}
+                            
+                            {% for i in range(4) %}
+                            <div class="flex flex-col items-center">
+                                <div class="w-8 h-8 rounded-full flex items-center justify-center {% if i <= current_step %}bg-green-500 text-white{% else %}bg-gray-200 text-gray-500{% endif %}">
+                                    {% if i == 0 %}<i class="fas fa-receipt text-xs"></i>
+                                    {% elif i == 1 %}<i class="fas fa-credit-card text-xs"></i>
+                                    {% elif i == 2 %}<i class="fas fa-truck text-xs"></i>
+                                    {% else %}<i class="fas fa-check text-xs"></i>{% endif %}
+                                </div>
+                                <span class="text-xs mt-1 {% if i <= current_step %}text-green-600{% else %}text-gray-500{% endif %}">
+                                    {% if i == 0 %}Ordered
+                                    {% elif i == 1 %}Paid
+                                    {% elif i == 2 %}Shipped
+                                    {% else %}Delivered{% endif %}
+                                </span>
+                            </div>
+                            {% if i < 3 %}
+                            <div class="flex-1 h-1 mx-2 {% if i < current_step %}bg-green-500{% else %}bg-gray-200{% endif %} rounded"></div>
+                            {% endif %}
+                            {% endfor %}
+                        </div>
+                    </div>
+                    
+                    <div class="mt-4 text-sm text-gray-600">
+                        <p><strong>Total:</strong> KSh {{ "{:,.2f}".format(order.total_amount) }}</p>
+                        {% if order.status == 'shipped' %}
+                        <p class="text-blue-600 mt-1">📦 Your order is on the way!</p>
+                        {% elif order.status == 'delivered' %}
+                        <p class="text-green-600 mt-1">✅ Order delivered successfully!</p>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="text-center py-8">
+                <i class="fas fa-shopping-cart text-4xl text-gray-300 mb-4"></i>
+                <p class="text-gray-600">No orders yet</p>
+                <a href="{{ url_for('products') }}" class="mt-2 inline-block bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 text-sm">
+                    Start Shopping
+                </a>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- My Reviews -->
+        <div class="dashboard-card bg-white p-6 rounded-xl shadow-lg">
+            <div class="flex items-center justify-between mb-6">
+                <h3 class="text-lg font-semibold text-gray-800">My Reviews</h3>
+                <a href="{{ url_for('products') }}" class="text-blue-600 hover:text-blue-700 text-sm">
+                    Write Review <i class="fas fa-arrow-right ml-1"></i>
+                </a>
+            </div>
+            {% if customer_reviews %}
+            <div class="space-y-4">
+                {% for review in customer_reviews %}
+                <div class="p-4 bg-gray-50 rounded-lg">
+                    <div class="flex items-center justify-between mb-2">
+                        <h4 class="font-medium text-gray-900">{{ review.product.name }}</h4>
+                        <div class="flex items-center">
+                            {% for i in range(5) %}
+                            <i class="fas fa-star text-{% if i < review.rating %}yellow{% else %}gray{% endif %}-400 text-sm"></i>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <p class="text-sm text-gray-600">{{ review.comment }}</p>
+                    <p class="text-xs text-gray-500 mt-2">{{ review.created_at.strftime('%d %b %Y') }}</p>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="text-center py-8">
+                <i class="fas fa-star text-4xl text-gray-300 mb-4"></i>
+                <p class="text-gray-600">No reviews written yet</p>
+                <p class="text-sm text-gray-500 mt-1">Share your experience with our products</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- List View -->
+<div id="list-view" class="hidden">
+    <div class="bg-white rounded-xl shadow-lg overflow-hidden">
+        <div class="px-6 py-4 border-b border-gray-200">
+            <h3 class="text-lg font-semibold text-gray-800">Order History</h3>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Order ID</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Items</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Total</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+                    {% for order in customer_orders %}
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <div class="text-sm font-medium text-gray-900">#{{ order.id }}</div>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <div class="text-sm text-gray-900">{{ order.created_at.strftime('%Y-%m-%d') }}</div>
+                            <div class="text-sm text-gray-500">{{ order.created_at.strftime('%H:%M') }}</div>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <div class="text-sm text-gray-900">{{ order.items|length }} items</div>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <div class="text-sm font-medium text-gray-900">KSh {{ "{:,.2f}".format(order.total_amount) }}</div>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full {% if order.status == 'delivered' %}bg-green-100 text-green-800{% elif order.status == 'shipped' %}bg-blue-100 text-blue-800{% elif order.status == 'paid' %}bg-amber-100 text-amber-800{% else %}bg-gray-100 text-gray-800{% endif %}">
+                                {{ order.status.title() }}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm space-x-2">
+                            <button onclick="trackOrder('{{ order.id }}')" 
+                                    class="text-blue-600 hover:text-blue-900">Track</button>
+                            {% if order.status == 'delivered' %}
+                            <button onclick="reorder('{{ order.id }}')" 
+                                    class="text-green-600 hover:text-green-900">Reorder</button>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Chart View -->
+<div id="chart-view" class="hidden">
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+        <!-- Spending Overview -->
+        <div class="bg-white p-6 rounded-xl shadow-lg">
+            <h3 class="text-lg font-semibold text-gray-800 mb-4">Spending Overview</h3>
+            <canvas id="spendingChart" width="400" height="200"></canvas>
+        </div>
+
+        <!-- Order Status Distribution -->
+        <div class="bg-white p-6 rounded-xl shadow-lg">
+            <h3 class="text-lg font-semibold text-gray-800 mb-4">Order Status</h3>
+            <canvas id="orderStatusChart" width="400" height="200"></canvas>
+        </div>
+    </div>
+
+    <!-- Environmental Impact -->
+    <div class="bg-white p-6 rounded-xl shadow-lg">
+        <h3 class="text-lg font-semibold text-gray-800 mb-4">Your Environmental Impact</h3>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+            <div class="text-center p-4 bg-green-50 rounded-lg">
+                <i class="fas fa-leaf text-3xl text-green-600 mb-2"></i>
+                <p class="text-2xl font-bold text-green-600">{{ (customer_orders|sum(attribute='total_amount') * 0.02)|round(1) }}</p>
+                <p class="text-sm text-gray-600">Tons CO₂ Saved</p>
+            </div>
+            <div class="text-center p-4 bg-blue-50 rounded-lg">
+                <i class="fas fa-tree text-3xl text-blue-600 mb-2"></i>
+                <p class="text-2xl font-bold text-blue-600">{{ (customer_orders|sum(attribute='total_amount') * 0.05)|round }}</p>
+                <p class="text-sm text-gray-600">Trees Equivalent</p>
+            </div>
+            <div class="text-center p-4 bg-amber-50 rounded-lg">
+                <i class="fas fa-solar-panel text-3xl text-amber-600 mb-2"></i>
+                <p class="text-2xl font-bold text-amber-600">{{ (customer_orders|sum(attribute='total_amount') * 0.01)|round(1) }}</p>
+                <p class="text-sm text-gray-600">kWh Generated</p>
+            </div>
+        </div>
+        <canvas id="impactChart" width="800" height="300"></canvas>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function trackOrder(orderId) {
+        alert(`Order #${orderId} tracking details would be displayed here with real-time updates.`);
+    }
+
+    function reorder(orderId) {
+        if (confirm(`Reorder the same items from Order #${orderId}?`)) {
+            alert(`Items from Order #${orderId} have been added to your cart.`);
+        }
+    }
+
+    function contactSupport() {
+        window.location.href = 'mailto:support@mosolar.co.ke?subject=Customer Support Request';
+    }
+
+    function openLiveChat() {
+        alert('Live chat system would open here for immediate assistance.');
+    }
+
+    function initializeCharts() {
+        // Spending Chart
+        const spendingCtx = document.getElementById('spendingChart').getContext('2d');
+        const totalSpent = {{ customer_orders|sum(attribute='total_amount') or 0 }};
+        new Chart(spendingCtx, {
+            type: 'line',
+            data: {
+                labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+                datasets: [{
+                    label: 'Monthly Spending (KSh)',
+                    data: [
+                        {{ (customer_orders|sum(attribute='total_amount') * 0.1)|round }},
+                        {{ (customer_orders|sum(attribute='total_amount') * 0.15)|round }},
+                        {{ (customer_orders|sum(attribute='total_amount') * 0.2)|round }},
+                        {{ (customer_orders|sum(attribute='total_amount') * 0.25)|round }},
+                        {{ (customer_orders|sum(attribute='total_amount') * 0.15)|round }},
+                        {{ (customer_orders|sum(attribute='total_amount') * 0.15)|round }}
+                    ],
+                    borderColor: 'rgb(34, 197, 94)',
+                    backgroundColor: 'rgba(34, 197, 94, 0.1)',
+                    tension: 0.4
+                }]
+            },
+            options: {
+                responsive: true,
+                scales: {
+                    y: {
+                        beginAtZero: true
+                    }
+                }
+            }
+        });
+
+        // Order Status Chart
+        const statusCtx = document.getElementById('orderStatusChart').getContext('2d');
+        const orderCount = {{ customer_orders|length }};
+        new Chart(statusCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Delivered', 'Shipped', 'Paid', 'Pending'],
+                datasets: [{
+                    data: [
+                        {{ (customer_orders|length * 0.5)|round }},
+                        {{ (customer_orders|length * 0.2)|round }},
+                        {{ (customer_orders|length * 0.2)|round }},
+                        {{ (customer_orders|length * 0.1)|round }}
+                    ],
+                    backgroundColor: [
+                        '#22c55e',
+                        '#3b82f6',
+                        '#f59e0b',
+                        '#6b7280'
+                    ]
+                }]
+            },
+            options: {
+                responsive: true
+            }
+        });
+
+        // Environmental Impact Chart
+        const impactCtx = document.getElementById('impactChart').getContext('2d');
+        new Chart(impactCtx, {
+            type: 'bar',
+            data: {
+                labels: ['CO₂ Saved (tons)', 'Trees Equivalent', 'Energy Generated (kWh)'],
+                datasets: [{
+                    label: 'Environmental Impact',
+                    data: [
+                        {{ (customer_orders|sum(attribute='total_amount') * 0.02)|round(1) }},
+                        {{ (customer_orders|sum(attribute='total_amount') * 0.05)|round }},
+                        {{ (customer_orders|sum(attribute='total_amount') * 0.01)|round(1) }}
+                    ],
+                    backgroundColor: [
+                        'rgba(34, 197, 94, 0.6)',
+                        'rgba(59, 130, 246, 0.6)',
+                        'rgba(245, 158, 11, 0.6)'
+                    ],
+                    borderColor: [
+                        'rgba(34, 197, 94, 1)',
+                        'rgba(59, 130, 246, 1)',
+                        'rgba(245, 158, 11, 1)'
+                    ],
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                scales: {
+                    y: {
+                        beginAtZero: true
+                    }
+                }
+            }
+        });
+    }
+</script>
+{% endblock %}

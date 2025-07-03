@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Dashboard{% endblock %} - Mo Solar Technologies</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { font-family: 'Poppins', sans-serif; }
+        .dashboard-card { transition: all 0.3s ease; }
+        .dashboard-card:hover { transform: translateY(-2px); box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+        .view-toggle-btn { transition: all 0.2s ease; }
+        .view-toggle-btn.active { background: linear-gradient(135deg, #f59e0b, #d97706); color: white; }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- Header -->
+    <header class="bg-white shadow-sm border-b">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center py-4">
+                <div class="flex items-center space-x-4">
+                    <a href="{{ url_for('index') }}" class="flex items-center space-x-2">
+                        <i class="fas fa-solar-panel text-2xl text-amber-600"></i>
+                        <span class="text-xl font-bold text-gray-900">Mo Solar</span>
+                    </a>
+                    <span class="text-gray-400">|</span>
+                    <h1 class="text-xl font-semibold text-gray-800">{% block dashboard_title %}Dashboard{% endblock %}</h1>
+                </div>
+                
+                <div class="flex items-center space-x-4">
+                    <!-- View Toggle -->
+                    <div class="flex bg-gray-100 rounded-lg p-1">
+                        <button onclick="toggleView('grid')" class="view-toggle-btn px-3 py-1 rounded-md text-sm font-medium" id="grid-btn">
+                            <i class="fas fa-th-large mr-1"></i> Grid
+                        </button>
+                        <button onclick="toggleView('list')" class="view-toggle-btn px-3 py-1 rounded-md text-sm font-medium" id="list-btn">
+                            <i class="fas fa-list mr-1"></i> List
+                        </button>
+                        <button onclick="toggleView('chart')" class="view-toggle-btn px-3 py-1 rounded-md text-sm font-medium" id="chart-btn">
+                            <i class="fas fa-chart-bar mr-1"></i> Chart
+                        </button>
+                    </div>
+                    
+                    <!-- User Menu -->
+                    <div class="flex items-center space-x-3">
+                        <span class="text-sm text-gray-600">Welcome, {{ current_user.first_name or current_user.username }}</span>
+                        <div class="relative">
+                            <button onclick="toggleUserMenu()" class="flex items-center space-x-1 bg-amber-600 text-white px-3 py-2 rounded-lg hover:bg-amber-700 transition">
+                                <i class="fas fa-user"></i>
+                                <i class="fas fa-chevron-down text-xs"></i>
+                            </button>
+                            <div id="user-menu" class="hidden absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg py-1 z-10">
+                                <a href="{{ url_for('profile') }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                                    <i class="fas fa-user mr-2"></i> Profile
+                                </a>
+                                <a href="{{ url_for('index') }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                                    <i class="fas fa-home mr-2"></i> Home
+                                </a>
+                                <div class="border-t border-gray-100"></div>
+                                <a href="{{ url_for('logout') }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                                    <i class="fas fa-sign-out-alt mr-2"></i> Logout
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="mb-6">
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ 'danger' if category == 'error' else category }} bg-{{ 'red' if category == 'error' else 'green' }}-100 border border-{{ 'red' if category == 'error' else 'green' }}-400 text-{{ 'red' if category == 'error' else 'green' }}-700 px-4 py-3 rounded mb-4">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </div>
+
+    <!-- JavaScript -->
+    <script>
+        // View Toggle Functionality
+        let currentView = 'grid';
+        
+        function toggleView(view) {
+            currentView = view;
+            
+            // Update button states
+            document.querySelectorAll('.view-toggle-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById(view + '-btn').classList.add('active');
+            
+            // Update content view
+            const gridView = document.getElementById('grid-view');
+            const listView = document.getElementById('list-view');
+            const chartView = document.getElementById('chart-view');
+            
+            // Hide all views
+            if (gridView) gridView.classList.add('hidden');
+            if (listView) listView.classList.add('hidden');
+            if (chartView) chartView.classList.add('hidden');
+            
+            // Show selected view
+            const selectedView = document.getElementById(view + '-view');
+            if (selectedView) {
+                selectedView.classList.remove('hidden');
+                
+                // Initialize charts if chart view is selected
+                if (view === 'chart') {
+                    initializeCharts();
+                }
+            }
+        }
+        
+        // User Menu Toggle
+        function toggleUserMenu() {
+            const menu = document.getElementById('user-menu');
+            menu.classList.toggle('hidden');
+        }
+        
+        // Close user menu when clicking outside
+        document.addEventListener('click', function(e) {
+            const menu = document.getElementById('user-menu');
+            const button = e.target.closest('button');
+            if (!button || !button.onclick || button.onclick.toString().indexOf('toggleUserMenu') === -1) {
+                menu.classList.add('hidden');
+            }
+        });
+        
+        // Initialize default view
+        document.addEventListener('DOMContentLoaded', function() {
+            toggleView('grid');
+        });
+        
+        // Chart initialization function (to be overridden by specific dashboards)
+        function initializeCharts() {
+            // Override this in specific dashboard templates
+        }
+    </script>
+    
+    {% block scripts %}{% endblock %}
+</body>
+</html>

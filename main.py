@@ -806,6 +806,118 @@ def eco_dashboard():
     """Eco-Impact visualization dashboard"""
     return render_template('eco_dashboard.html')
 
+# Role-Based Dashboards
+@app.route('/dashboard')
+@login_required
+def dashboard():
+    """Main dashboard - redirects to role-specific dashboard"""
+    if current_user.is_admin():
+        return redirect(url_for('admin_dashboard'))
+    elif current_user.is_helpdesk():
+        return redirect(url_for('support_dashboard'))
+    elif current_user.is_installer():
+        return redirect(url_for('installer_dashboard'))
+    elif current_user.is_driver():
+        return redirect(url_for('driver_dashboard'))
+    else:
+        return redirect(url_for('customer_dashboard'))
+
+@app.route('/dashboard/admin')
+@login_required
+def admin_dashboard():
+    """Admin dashboard with comprehensive business overview"""
+    if not current_user.is_admin():
+        flash('Access denied. Admin privileges required.', 'error')
+        return redirect(url_for('index'))
+    
+    # Get dashboard data
+    total_users = User.query.count()
+    total_orders = Order.query.count()
+    total_products = Product.query.count()
+    recent_orders = Order.query.order_by(Order.created_at.desc()).limit(10).all()
+    low_stock_products = Product.query.filter(Product.stock <= 10).all()
+    
+    # Revenue calculation
+    total_revenue = db.session.query(db.func.sum(Order.total_amount)).filter(
+        Order.status.in_(['paid', 'shipped', 'delivered'])
+    ).scalar() or 0
+    
+    return render_template('dashboards/admin_dashboard.html', 
+                         total_users=total_users,
+                         total_orders=total_orders,
+                         total_products=total_products,
+                         total_revenue=total_revenue,
+                         recent_orders=recent_orders,
+                         low_stock_products=low_stock_products)
+
+@app.route('/dashboard/support')
+@login_required
+def support_dashboard():
+    """Support dashboard for customer service operations"""
+    if not current_user.is_helpdesk():
+        flash('Access denied. Support privileges required.', 'error')
+        return redirect(url_for('index'))
+    
+    # Get support-specific data
+    pending_orders = Order.query.filter(Order.status == 'pending').all()
+    recent_orders = Order.query.order_by(Order.created_at.desc()).limit(15).all()
+    customers = User.query.filter(User.role == 'customer').all()
+    
+    return render_template('dashboards/support_dashboard.html',
+                         pending_orders=pending_orders,
+                         recent_orders=recent_orders,
+                         customers=customers)
+
+@app.route('/dashboard/installer')
+@login_required
+def installer_dashboard():
+    """Installer dashboard for installation management"""
+    if not current_user.is_installer():
+        flash('Access denied. Installer privileges required.', 'error')
+        return redirect(url_for('index'))
+    
+    # Get installer-specific data
+    paid_orders = Order.query.filter(Order.status == 'paid').all()
+    in_progress_orders = Order.query.filter(Order.status == 'shipped').all()
+    all_products = Product.query.all()
+    
+    return render_template('dashboards/installer_dashboard.html',
+                         paid_orders=paid_orders,
+                         in_progress_orders=in_progress_orders,
+                         all_products=all_products)
+
+@app.route('/dashboard/driver')
+@login_required
+def driver_dashboard():
+    """Driver dashboard for delivery management"""
+    if not current_user.is_driver():
+        flash('Access denied. Driver privileges required.', 'error')
+        return redirect(url_for('index'))
+    
+    # Get driver-specific data
+    delivery_orders = Order.query.filter(Order.status.in_(['paid', 'shipped'])).all()
+    completed_deliveries = Order.query.filter(Order.status == 'delivered').limit(10).all()
+    
+    return render_template('dashboards/driver_dashboard.html',
+                         delivery_orders=delivery_orders,
+                         completed_deliveries=completed_deliveries)
+
+@app.route('/dashboard/customer')
+@login_required
+def customer_dashboard():
+    """Customer dashboard for order tracking and account management"""
+    if not current_user.is_customer():
+        flash('Access denied. Customer account required.', 'error')
+        return redirect(url_for('index'))
+    
+    # Get customer-specific data
+    customer_orders = Order.query.filter(Order.user_id == current_user.id).order_by(Order.created_at.desc()).all()
+    customer_reviews = Review.query.filter(Review.user_id == current_user.id).all()
+    
+    return render_template('dashboards/customer_dashboard.html',
+                         customer_orders=customer_orders,
+                         customer_reviews=customer_reviews)
+
 # 404 Page not found
 @app.errorhandler(404)
 def page_not_found(e):

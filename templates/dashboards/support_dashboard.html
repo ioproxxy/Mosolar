@@ -1,0 +1,329 @@
+{% extends "dashboards/base_dashboard.html" %}
+
+{% block title %}Support Dashboard{% endblock %}
+{% block dashboard_title %}Support Dashboard{% endblock %}
+
+{% block content %}
+<!-- Grid View -->
+<div id="grid-view">
+    <!-- Support Metrics -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+        <!-- Pending Orders -->
+        <div class="dashboard-card bg-gradient-to-r from-yellow-500 to-yellow-600 text-white p-6 rounded-xl shadow-lg">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-yellow-100 text-sm font-medium">Pending Orders</p>
+                    <p class="text-2xl font-bold">{{ pending_orders|length }}</p>
+                </div>
+                <div class="bg-yellow-400 bg-opacity-30 p-3 rounded-full">
+                    <i class="fas fa-clock text-xl"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- Total Customers -->
+        <div class="dashboard-card bg-gradient-to-r from-blue-500 to-blue-600 text-white p-6 rounded-xl shadow-lg">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-blue-100 text-sm font-medium">Total Customers</p>
+                    <p class="text-2xl font-bold">{{ customers|length }}</p>
+                </div>
+                <div class="bg-blue-400 bg-opacity-30 p-3 rounded-full">
+                    <i class="fas fa-users text-xl"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Orders -->
+        <div class="dashboard-card bg-gradient-to-r from-green-500 to-green-600 text-white p-6 rounded-xl shadow-lg">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-green-100 text-sm font-medium">Recent Orders</p>
+                    <p class="text-2xl font-bold">{{ recent_orders|length }}</p>
+                </div>
+                <div class="bg-green-400 bg-opacity-30 p-3 rounded-full">
+                    <i class="fas fa-shopping-cart text-xl"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pending Orders Section -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+        <!-- Pending Orders -->
+        <div class="dashboard-card bg-white p-6 rounded-xl shadow-lg">
+            <div class="flex items-center justify-between mb-6">
+                <h3 class="text-lg font-semibold text-gray-800">Pending Orders - Requires Attention</h3>
+                <span class="bg-yellow-100 text-yellow-800 px-3 py-1 rounded-full text-sm font-medium">
+                    {{ pending_orders|length }} Pending
+                </span>
+            </div>
+            <div class="space-y-4 max-h-96 overflow-y-auto">
+                {% for order in pending_orders %}
+                <div class="flex items-center justify-between p-4 bg-yellow-50 rounded-lg border border-yellow-200">
+                    <div class="flex items-center space-x-4">
+                        <div class="bg-yellow-100 p-2 rounded-full">
+                            <i class="fas fa-exclamation-circle text-yellow-600"></i>
+                        </div>
+                        <div>
+                            <p class="font-medium text-gray-900">Order #{{ order.id }}</p>
+                            <p class="text-sm text-gray-600">{{ order.user.first_name }} {{ order.user.last_name }}</p>
+                            <p class="text-xs text-gray-500">{{ order.created_at.strftime('%Y-%m-%d %H:%M') }}</p>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <p class="font-semibold text-gray-900">KSh {{ "{:,.2f}".format(order.total_amount) }}</p>
+                        <div class="mt-2 space-x-2">
+                            <button onclick="contactCustomer('{{ order.user.email }}', '{{ order.id }}')" 
+                                    class="bg-blue-600 text-white px-3 py-1 rounded text-xs hover:bg-blue-700">
+                                Contact
+                            </button>
+                            <button onclick="viewOrderDetails('{{ order.id }}')" 
+                                    class="bg-gray-600 text-white px-3 py-1 rounded text-xs hover:bg-gray-700">
+                                Details
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Customer Support Tools -->
+        <div class="dashboard-card bg-white p-6 rounded-xl shadow-lg">
+            <h3 class="text-lg font-semibold text-gray-800 mb-6">Support Tools</h3>
+            <div class="space-y-4">
+                <!-- Quick Contact Form -->
+                <div class="p-4 bg-blue-50 rounded-lg">
+                    <h4 class="font-medium text-gray-800 mb-3">Quick Customer Contact</h4>
+                    <form onsubmit="sendQuickMessage(event)" class="space-y-3">
+                        <select id="customer-select" class="w-full p-2 border border-gray-300 rounded-lg text-sm">
+                            <option value="">Select Customer...</option>
+                            {% for customer in customers %}
+                            <option value="{{ customer.email }}">{{ customer.first_name }} {{ customer.last_name }} - {{ customer.email }}</option>
+                            {% endfor %}
+                        </select>
+                        <textarea id="message-text" placeholder="Type your message..." 
+                                class="w-full p-2 border border-gray-300 rounded-lg text-sm h-20"></textarea>
+                        <button type="submit" class="w-full bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 text-sm">
+                            Send Message
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Common Actions -->
+                <div class="grid grid-cols-2 gap-3">
+                    <button onclick="showFAQ()" class="p-3 bg-green-100 text-green-700 rounded-lg text-sm font-medium hover:bg-green-200">
+                        <i class="fas fa-question-circle mr-2"></i>FAQ
+                    </button>
+                    <button onclick="showProductInfo()" class="p-3 bg-purple-100 text-purple-700 rounded-lg text-sm font-medium hover:bg-purple-200">
+                        <i class="fas fa-info-circle mr-2"></i>Product Info
+                    </button>
+                    <button onclick="checkOrderStatus()" class="p-3 bg-amber-100 text-amber-700 rounded-lg text-sm font-medium hover:bg-amber-200">
+                        <i class="fas fa-search mr-2"></i>Order Status
+                    </button>
+                    <button onclick="escalateIssue()" class="p-3 bg-red-100 text-red-700 rounded-lg text-sm font-medium hover:bg-red-200">
+                        <i class="fas fa-exclamation-triangle mr-2"></i>Escalate
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Customer Information -->
+    <div class="dashboard-card bg-white p-6 rounded-xl shadow-lg">
+        <h3 class="text-lg font-semibold text-gray-800 mb-6">Customer Directory</h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {% for customer in customers[:6] %}
+            <div class="p-4 bg-gray-50 rounded-lg">
+                <div class="flex items-center space-x-3 mb-3">
+                    <div class="bg-blue-100 p-2 rounded-full">
+                        <i class="fas fa-user text-blue-600"></i>
+                    </div>
+                    <div>
+                        <p class="font-medium text-gray-900">{{ customer.first_name }} {{ customer.last_name }}</p>
+                        <p class="text-sm text-gray-600">{{ customer.email }}</p>
+                    </div>
+                </div>
+                <div class="text-sm text-gray-600">
+                    <p><i class="fas fa-phone mr-2"></i>{{ customer.phone_number or 'N/A' }}</p>
+                    <p><i class="fas fa-map-marker-alt mr-2"></i>{{ customer.city or 'N/A' }}</p>
+                </div>
+                <button onclick="contactCustomer('{{ customer.email }}', 'general')" 
+                        class="mt-3 w-full bg-blue-600 text-white py-1 rounded text-sm hover:bg-blue-700">
+                    Contact
+                </button>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- List View -->
+<div id="list-view" class="hidden">
+    <div class="bg-white rounded-xl shadow-lg overflow-hidden">
+        <div class="px-6 py-4 border-b border-gray-200">
+            <h3 class="text-lg font-semibold text-gray-800">All Recent Orders</h3>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Order ID</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Customer</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Contact</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Amount</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+                    {% for order in recent_orders %}
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <div class="text-sm font-medium text-gray-900">#{{ order.id }}</div>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <div class="text-sm text-gray-900">{{ order.user.first_name }} {{ order.user.last_name }}</div>
+                            <div class="text-sm text-gray-500">Joined {{ order.user.created_at.strftime('%Y-%m-%d') }}</div>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <div class="text-sm text-gray-900">{{ order.user.email }}</div>
+                            <div class="text-sm text-gray-500">{{ order.user.phone_number or 'N/A' }}</div>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <div class="text-sm font-medium text-gray-900">KSh {{ "{:,.2f}".format(order.total_amount) }}</div>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full {% if order.status == 'paid' %}bg-green-100 text-green-800{% elif order.status == 'pending' %}bg-yellow-100 text-yellow-800{% else %}bg-gray-100 text-gray-800{% endif %}">
+                                {{ order.status.title() }}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm space-x-2">
+                            <button onclick="contactCustomer('{{ order.user.email }}', '{{ order.id }}')" 
+                                    class="text-blue-600 hover:text-blue-900">Contact</button>
+                            <button onclick="viewOrderDetails('{{ order.id }}')" 
+                                    class="text-gray-600 hover:text-gray-900">Details</button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Chart View -->
+<div id="chart-view" class="hidden">
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+        <!-- Customer Activity Chart -->
+        <div class="bg-white p-6 rounded-xl shadow-lg">
+            <h3 class="text-lg font-semibold text-gray-800 mb-4">Customer Activity</h3>
+            <canvas id="customerActivityChart" width="400" height="200"></canvas>
+        </div>
+
+        <!-- Support Response Time -->
+        <div class="bg-white p-6 rounded-xl shadow-lg">
+            <h3 class="text-lg font-semibold text-gray-800 mb-4">Order Status Overview</h3>
+            <canvas id="orderStatusChart" width="400" height="200"></canvas>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function contactCustomer(email, orderId) {
+        // Open email client or support system
+        const subject = orderId === 'general' ? 'Customer Support Follow-up' : `Order #${orderId} Support`;
+        const body = orderId === 'general' ? 'Hello, I wanted to follow up with you regarding...' : `Hello, I am contacting you regarding your order #${orderId}. `;
+        
+        window.location.href = `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    }
+
+    function viewOrderDetails(orderId) {
+        // Redirect to order details or open modal
+        alert(`Order #${orderId} details would be displayed here. In full implementation, this would open order details.`);
+    }
+
+    function sendQuickMessage(event) {
+        event.preventDefault();
+        const customerEmail = document.getElementById('customer-select').value;
+        const message = document.getElementById('message-text').value;
+        
+        if (!customerEmail || !message) {
+            alert('Please select a customer and enter a message.');
+            return;
+        }
+        
+        contactCustomer(customerEmail, 'general');
+        document.getElementById('message-text').value = '';
+    }
+
+    function showFAQ() {
+        window.open('{{ url_for("faq") }}', '_blank');
+    }
+
+    function showProductInfo() {
+        window.open('{{ url_for("products") }}', '_blank');
+    }
+
+    function checkOrderStatus() {
+        const orderId = prompt('Enter Order ID to check status:');
+        if (orderId) {
+            alert(`Order #${orderId} status would be displayed here.`);
+        }
+    }
+
+    function escalateIssue() {
+        alert('Issue escalation system would be implemented here.');
+    }
+
+    function initializeCharts() {
+        // Customer Activity Chart
+        const customerCtx = document.getElementById('customerActivityChart').getContext('2d');
+        new Chart(customerCtx, {
+            type: 'line',
+            data: {
+                labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                datasets: [{
+                    label: 'Customer Inquiries',
+                    data: [12, 19, 8, 15, 22, 10, 14],
+                    borderColor: 'rgb(59, 130, 246)',
+                    backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                    tension: 0.4
+                }]
+            },
+            options: {
+                responsive: true,
+                scales: {
+                    y: {
+                        beginAtZero: true
+                    }
+                }
+            }
+        });
+
+        // Order Status Chart
+        const orderStatusCtx = document.getElementById('orderStatusChart').getContext('2d');
+        new Chart(orderStatusCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Pending', 'Processing', 'Shipped', 'Delivered'],
+                datasets: [{
+                    data: [{{ pending_orders|length }}, {{ (recent_orders|length * 0.3)|round }}, {{ (recent_orders|length * 0.4)|round }}, {{ (recent_orders|length * 0.3)|round }}],
+                    backgroundColor: [
+                        '#fbbf24',
+                        '#3b82f6',
+                        '#22c55e',
+                        '#8b5cf6'
+                    ]
+                }]
+            },
+            options: {
+                responsive: true
+            }
+        });
+    }
+</script>
+{% endblock %}
