@@ -102,6 +102,12 @@ Mo Solar Technologies is a Flask-based e-commerce platform specializing in solar
 - Database connection security
 
 ## Recent Changes
+- July 3, 2025: Launched Eco-Impact Visualization Dashboard
+  - Interactive dashboard showing environmental benefits of solar adoption
+  - Kenya-specific CO₂ calculations and environmental metrics
+  - Real-time impact calculator with Charts.js visualizations
+  - National solar statistics and renewable energy progress tracking
+  - Homepage integration with prominent eco-impact highlight section
 - July 2, 2025: Enhanced user authentication and customer support features
   - Added role-based user system (admin, helpdesk, customer)
   - Enhanced login to accept both username and email

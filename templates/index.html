@@ -70,6 +70,42 @@
     </div>
 </section>
 
+<!-- Eco-Impact Highlight -->
+<section class="py-16 bg-gradient-to-r from-green-600 to-blue-600">
+    <div class="container mx-auto px-4">
+        <div class="text-center text-white">
+            <h2 class="text-3xl font-bold mb-4 font-montserrat">See Your Environmental Impact</h2>
+            <p class="text-xl mb-8 max-w-3xl mx-auto">
+                Discover how much CO₂ you're saving, how many trees you're equivalent to planting, 
+                and your contribution to Kenya's clean energy future.
+            </p>
+            
+            <!-- Quick Impact Stats -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                <div class="bg-white bg-opacity-20 backdrop-blur-sm rounded-lg p-6">
+                    <div class="text-4xl font-bold mb-2">850K+</div>
+                    <div class="text-sm">Kenyan households using solar</div>
+                </div>
+                <div class="bg-white bg-opacity-20 backdrop-blur-sm rounded-lg p-6">
+                    <div class="text-4xl font-bold mb-2">1.2M</div>
+                    <div class="text-sm">Tons CO₂ avoided annually</div>
+                </div>
+                <div class="bg-white bg-opacity-20 backdrop-blur-sm rounded-lg p-6">
+                    <div class="text-4xl font-bold mb-2">5.7</div>
+                    <div class="text-sm">Daily solar hours in Kenya</div>
+                </div>
+            </div>
+            
+            <a href="{{ url_for('eco_dashboard') }}" 
+               class="bg-white text-green-600 px-8 py-4 rounded-lg font-bold text-lg hover:bg-gray-100 transition-colors duration-200 inline-flex items-center">
+                <i class="fas fa-leaf mr-3"></i>
+                Explore Eco-Impact Dashboard
+                <i class="fas fa-arrow-right ml-3"></i>
+            </a>
+        </div>
+    </div>
+</section>
+
 <!-- Featured Products -->
 <section class="py-16 bg-gray-50">
     <div class="container mx-auto px-4">

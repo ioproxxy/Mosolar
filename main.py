@@ -800,6 +800,12 @@ def faq():
     """Frequently Asked Questions page"""
     return render_template('faq.html')
 
+# Eco-Impact Dashboard
+@app.route('/eco-dashboard')
+def eco_dashboard():
+    """Eco-Impact visualization dashboard"""
+    return render_template('eco_dashboard.html')
+
 # 404 Page not found
 @app.errorhandler(404)
 def page_not_found(e):
