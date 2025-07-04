@@ -5,6 +5,7 @@ from werkzeug.security import generate_password_hash, check_password_hash
 from datetime import datetime
 from models import db, User, Product, Category, Order, OrderItem, Cart, CartItem, PaymentMethod, Review
 from payment import process_card_payment, process_mpesa_payment, process_airtel_payment, validate_card_details
+from slugify import slugify
 import random
 import string
 
@@ -1171,19 +1172,67 @@ def inventory():
     Display inventory management page (admin only)
     """
     # Check if user is admin
-    if current_user.email != 'admin@mo-solar-technologies.co.ke':
+    if not current_user.is_admin():
         flash('Access denied. Admin privileges required.', 'danger')
         return redirect(url_for('index'))
         
     # Get all products with pagination
+    # Get filter parameters
+    category_filter = request.args.get('category')
+    stock_filter = request.args.get('stock')
+    search_query = request.args.get('search', '').strip()
+    
+    # Build query with filters
+    query = Product.query
+    
+    if category_filter:
+        query = query.filter(Product.category_id == category_filter)
+        
+    if stock_filter:
+        if stock_filter == 'low':
+            query = query.filter(Product.stock < 10, Product.stock > 0)
+        elif stock_filter == 'out':
+            query = query.filter(Product.stock == 0)
+            
+    if search_query:
+        query = query.filter(
+            db.or_(
+                Product.name.ilike(f'%{search_query}%'),
+                Product.description.ilike(f'%{search_query}%'),
+                Product.id.like(f'%{search_query}%')
+            )
+        )
+    
+    # Pagination
     page = request.args.get('page', 1, type=int)
     per_page = 10
-    products = Product.query.paginate(page=page, per_page=per_page, error_out=False)
+    products = query.paginate(page=page, per_page=per_page, error_out=False)
     
     # Get all categories for filtering
     categories = Category.query.all()
     
-    return render_template('inventory.html', products=products.items, categories=categories)
+    # Get inventory stats
+    total_products = Product.query.count()
+    low_stock_count = Product.query.filter(Product.stock < 10, Product.stock > 0).count()
+    out_of_stock_count = Product.query.filter(Product.stock == 0).count()
+    
+    stats = {
+        'total': total_products,
+        'low_stock': low_stock_count,
+        'out_of_stock': out_of_stock_count,
+        'in_stock': total_products - out_of_stock_count
+    }
+    
+    return render_template('admin_inventory.html', 
+                         products=products.items, 
+                         categories=categories,
+                         pagination=products,
+                         stats=stats,
+                         current_filters={
+                             'category': category_filter,
+                             'stock': stock_filter,
+                             'search': search_query
+                         })
     
 # Add a new product or update an existing one
 @app.route('/inventory/product', methods=['POST'])
@@ -1193,7 +1242,7 @@ def add_product():
     Add a new product or update an existing one
     """
     # Check if user is admin
-    if current_user.email != 'admin@mo-solar-technologies.co.ke':
+    if not current_user.is_admin():
         return jsonify({'success': False, 'message': 'Access denied. Admin privileges required.'}), 403
         
     # Get form data
@@ -1267,7 +1316,7 @@ def delete_product(product_id):
     Delete a product
     """
     # Check if user is admin
-    if current_user.email != 'admin@mo-solar-technologies.co.ke':
+    if not current_user.is_admin():
         return jsonify({'success': False, 'message': 'Access denied. Admin privileges required.'}), 403
         
     product = Product.query.get_or_404(product_id)
@@ -1301,7 +1350,7 @@ def update_stock():
     Update product stock
     """
     # Check if user is admin
-    if current_user.email != 'admin@mo-solar-technologies.co.ke':
+    if not current_user.is_admin():
         return jsonify({'success': False, 'message': 'Access denied. Admin privileges required.'}), 403
         
     # Get form data
@@ -1334,6 +1383,127 @@ def update_stock():
         'message': 'Stock updated successfully',
         'new_stock': product.stock
     })
+
+# Get product by ID for editing
+@app.route('/api/product/<int:product_id>', methods=['GET'])
+@login_required
+def get_product(product_id):
+    """
+    Get product details by ID for editing
+    """
+    # Check if user is admin
+    if not current_user.is_admin():
+        return jsonify({'success': False, 'message': 'Access denied. Admin privileges required.'}), 403
+        
+    product = Product.query.get_or_404(product_id)
+    
+    return jsonify({
+        'success': True,
+        'product': {
+            'id': product.id,
+            'name': product.name,
+            'category_id': product.category_id,
+            'price': float(product.price),
+            'stock': product.stock,
+            'description': product.description or '',
+            'image_url': product.image_url or '',
+            'slug': product.slug,
+            'featured': product.featured
+        }
+    })
+
+# Bulk actions for products
+@app.route('/api/products/bulk', methods=['POST'])
+@login_required
+def bulk_product_actions():
+    """
+    Handle bulk actions on products
+    """
+    # Check if user is admin
+    if not current_user.is_admin():
+        return jsonify({'success': False, 'message': 'Access denied. Admin privileges required.'}), 403
+        
+    data = request.get_json()
+    action = data.get('action')
+    product_ids = data.get('product_ids', [])
+    
+    if not action or not product_ids:
+        return jsonify({'success': False, 'message': 'Action and product IDs required'}), 400
+        
+    products = Product.query.filter(Product.id.in_(product_ids)).all()
+    
+    if not products:
+        return jsonify({'success': False, 'message': 'No products found'}), 404
+        
+    try:
+        if action == 'delete':
+            # Check if any product is in orders
+            for product in products:
+                order_items = OrderItem.query.filter_by(product_id=product.id).first()
+                if order_items:
+                    return jsonify({'success': False, 'message': f'Cannot delete "{product.name}" - it has been ordered. Consider marking it as out of stock instead.'}), 400
+            
+            # Delete products
+            for product in products:
+                db.session.delete(product)
+            message = f'Successfully deleted {len(products)} products'
+            
+        elif action == 'feature':
+            for product in products:
+                product.featured = True
+                product.updated_at = datetime.utcnow()
+            message = f'Successfully featured {len(products)} products'
+            
+        elif action == 'unfeature':
+            for product in products:
+                product.featured = False
+                product.updated_at = datetime.utcnow()
+            message = f'Successfully unfeatured {len(products)} products'
+            
+        elif action == 'mark_out_of_stock':
+            for product in products:
+                product.stock = 0
+                product.updated_at = datetime.utcnow()
+            message = f'Successfully marked {len(products)} products as out of stock'
+            
+        else:
+            return jsonify({'success': False, 'message': 'Invalid action'}), 400
+            
+        db.session.commit()
+        return jsonify({'success': True, 'message': message})
+        
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'message': f'Error performing bulk action: {str(e)}'}), 500
+
+# Generate slug from product name
+@app.route('/api/generate-slug', methods=['POST'])
+@login_required
+def generate_slug_api():
+    """
+    Generate a URL-friendly slug from product name
+    """
+    if not current_user.is_admin():
+        return jsonify({'success': False, 'message': 'Access denied'}), 403
+        
+    data = request.get_json()
+    name = data.get('name', '').strip()
+    
+    if not name:
+        return jsonify({'success': False, 'message': 'Product name required'}), 400
+        
+    # Generate base slug
+    base_slug = slugify(name)
+    
+    # Check if slug exists and add number if needed
+    slug = base_slug
+    counter = 1
+    
+    while Product.query.filter_by(slug=slug).first():
+        slug = f"{base_slug}-{counter}"
+        counter += 1
+        
+    return jsonify({'success': True, 'slug': slug})
 
 
 # Chat and Support Ticket Routes

@@ -1,0 +1,818 @@
+{% extends 'base.html' %}
+
+{% block title %}Product Management - Mo Solar Technologies{% endblock %}
+
+{% block content %}
+<section class="py-8">
+    <div class="container mx-auto px-4">
+        <!-- Header with Stats -->
+        <div class="mb-8">
+            <div class="flex justify-between items-center mb-6">
+                <h1 class="text-3xl font-bold text-solar-green-dark">Product Management</h1>
+                <div class="flex space-x-3">
+                    <button id="bulk-actions-btn" class="bg-gray-600 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded-md transition-colors duration-200 hidden">
+                        <i class="fas fa-tasks mr-2"></i> Bulk Actions
+                    </button>
+                    <button id="add-product-btn" class="bg-solar-green hover:bg-solar-green-dark text-white font-bold py-2 px-4 rounded-md transition-colors duration-200 flex items-center transform hover:scale-105">
+                        <i class="fas fa-plus mr-2"></i> Add New Product
+                    </button>
+                </div>
+            </div>
+
+            <!-- Inventory Stats Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+                <div class="bg-white p-4 rounded-lg shadow-md border-l-4 border-blue-500">
+                    <div class="flex items-center">
+                        <div class="p-3 rounded-full bg-blue-100 mr-4">
+                            <i class="fas fa-box text-blue-600"></i>
+                        </div>
+                        <div>
+                            <p class="text-sm font-medium text-gray-600">Total Products</p>
+                            <p class="text-2xl font-bold text-gray-900">{{ stats.total }}</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-white p-4 rounded-lg shadow-md border-l-4 border-green-500">
+                    <div class="flex items-center">
+                        <div class="p-3 rounded-full bg-green-100 mr-4">
+                            <i class="fas fa-check-circle text-green-600"></i>
+                        </div>
+                        <div>
+                            <p class="text-sm font-medium text-gray-600">In Stock</p>
+                            <p class="text-2xl font-bold text-gray-900">{{ stats.in_stock }}</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-white p-4 rounded-lg shadow-md border-l-4 border-orange-500">
+                    <div class="flex items-center">
+                        <div class="p-3 rounded-full bg-orange-100 mr-4">
+                            <i class="fas fa-exclamation-triangle text-orange-600"></i>
+                        </div>
+                        <div>
+                            <p class="text-sm font-medium text-gray-600">Low Stock</p>
+                            <p class="text-2xl font-bold text-gray-900">{{ stats.low_stock }}</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-white p-4 rounded-lg shadow-md border-l-4 border-red-500">
+                    <div class="flex items-center">
+                        <div class="p-3 rounded-full bg-red-100 mr-4">
+                            <i class="fas fa-times-circle text-red-600"></i>
+                        </div>
+                        <div>
+                            <p class="text-sm font-medium text-gray-600">Out of Stock</p>
+                            <p class="text-2xl font-bold text-gray-900">{{ stats.out_of_stock }}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filters and Search -->
+        <div class="bg-white p-6 rounded-lg shadow-md mb-6">
+            <form method="GET" id="filter-form" class="space-y-4">
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <div>
+                        <label for="category-filter" class="block text-sm font-medium text-gray-700 mb-1">Category</label>
+                        <select name="category" id="category-filter" class="border border-gray-300 rounded-md w-full p-2 focus:ring-2 focus:ring-solar-green focus:border-solar-green">
+                            <option value="">All Categories</option>
+                            {% for category in categories %}
+                            <option value="{{ category.id }}" {% if current_filters.category == category.id|string %}selected{% endif %}>{{ category.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <div>
+                        <label for="stock-filter" class="block text-sm font-medium text-gray-700 mb-1">Stock Status</label>
+                        <select name="stock" id="stock-filter" class="border border-gray-300 rounded-md w-full p-2 focus:ring-2 focus:ring-solar-green focus:border-solar-green">
+                            <option value="">All Products</option>
+                            <option value="low" {% if current_filters.stock == 'low' %}selected{% endif %}>Low Stock (< 10)</option>
+                            <option value="out" {% if current_filters.stock == 'out' %}selected{% endif %}>Out of Stock</option>
+                        </select>
+                    </div>
+                    
+                    <div>
+                        <label for="search-product" class="block text-sm font-medium text-gray-700 mb-1">Search</label>
+                        <div class="relative">
+                            <div class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
+                                <i class="fas fa-search text-gray-400"></i>
+                            </div>
+                            <input type="text" name="search" id="search-product" value="{{ current_filters.search or '' }}" class="border border-gray-300 rounded-md pl-10 w-full p-2 focus:ring-2 focus:ring-solar-green focus:border-solar-green" placeholder="Search products...">
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-end">
+                        <button type="submit" class="bg-solar-green hover:bg-solar-green-dark text-white font-bold py-2 px-4 rounded-md transition-colors duration-200 w-full">
+                            <i class="fas fa-filter mr-2"></i> Apply Filters
+                        </button>
+                    </div>
+                </div>
+                
+                {% if current_filters.category or current_filters.stock or current_filters.search %}
+                <div class="flex justify-between items-center pt-2">
+                    <div class="flex flex-wrap gap-2">
+                        {% if current_filters.category %}
+                        <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                            Category: {% for cat in categories %}{% if cat.id|string == current_filters.category %}{{ cat.name }}{% endif %}{% endfor %}
+                        </span>
+                        {% endif %}
+                        {% if current_filters.stock %}
+                        <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-orange-100 text-orange-800">
+                            Stock: {{ current_filters.stock|title }}
+                        </span>
+                        {% endif %}
+                        {% if current_filters.search %}
+                        <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                            Search: {{ current_filters.search }}
+                        </span>
+                        {% endif %}
+                    </div>
+                    <a href="{{ url_for('inventory') }}" class="text-sm text-solar-green hover:text-solar-green-dark">
+                        <i class="fas fa-times mr-1"></i> Clear All
+                    </a>
+                </div>
+                {% endif %}
+            </form>
+        </div>
+
+        <!-- Products Table -->
+        <div class="bg-white rounded-lg shadow-md overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-solar-green-light">
+                        <tr>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">
+                                <input type="checkbox" id="select-all" class="rounded border-gray-300 text-solar-green focus:ring-solar-green">
+                            </th>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">Product</th>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">Category</th>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">Price</th>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">Stock</th>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">Status</th>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">Featured</th>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-gray-200">
+                        {% for product in products %}
+                        <tr class="hover:bg-gray-50" data-product-id="{{ product.id }}">
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <input type="checkbox" class="product-checkbox rounded border-gray-300 text-solar-green focus:ring-solar-green" value="{{ product.id }}">
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <div class="flex items-center">
+                                    <div class="h-12 w-12 flex-shrink-0">
+                                        <img class="h-12 w-12 rounded-md object-cover" src="{{ product.image_url or '/static/images/placeholder-product.png' }}" alt="{{ product.name }}">
+                                    </div>
+                                    <div class="ml-4">
+                                        <div class="text-sm font-medium text-gray-900">{{ product.name }}</div>
+                                        <div class="text-sm text-gray-500">ID: {{ product.id }} | Slug: {{ product.slug }}</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <div class="text-sm text-gray-900">{{ product.category.name }}</div>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <div class="text-sm font-medium text-gray-900">KSh {{ "{:,.2f}".format(product.price) }}</div>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <div class="text-sm text-gray-900 font-medium">{{ product.stock }}</div>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                {% if product.stock <= 0 %}
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800">
+                                    Out of Stock
+                                </span>
+                                {% elif product.stock < 10 %}
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-orange-100 text-orange-800">
+                                    Low Stock
+                                </span>
+                                {% else %}
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">
+                                    In Stock
+                                </span>
+                                {% endif %}
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                {% if product.featured %}
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-yellow-100 text-yellow-800">
+                                    <i class="fas fa-star mr-1"></i> Featured
+                                </span>
+                                {% else %}
+                                <span class="text-gray-400 text-xs">Not Featured</span>
+                                {% endif %}
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                <div class="flex space-x-3">
+                                    <button data-product-id="{{ product.id }}" class="edit-product-btn text-solar-green hover:text-solar-green-dark transition-colors" title="Edit Product">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                    <button data-product-id="{{ product.id }}" class="update-stock-btn text-blue-600 hover:text-blue-800 transition-colors" title="Update Stock">
+                                        <i class="fas fa-cubes"></i>
+                                    </button>
+                                    <button data-product-id="{{ product.id }}" class="duplicate-product-btn text-green-600 hover:text-green-800 transition-colors" title="Duplicate Product">
+                                        <i class="fas fa-copy"></i>
+                                    </button>
+                                    <button data-product-id="{{ product.id }}" class="delete-product-btn text-red-600 hover:text-red-900 transition-colors" title="Delete Product">
+                                        <i class="fas fa-trash-alt"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            
+            {% if not products %}
+            <div class="text-center py-12">
+                <i class="fas fa-box-open text-6xl text-gray-300 mb-4"></i>
+                <h3 class="text-lg font-medium text-gray-900 mb-2">No products found</h3>
+                <p class="text-gray-500 mb-4">Get started by adding your first solar product.</p>
+                <button id="add-first-product-btn" class="bg-solar-green hover:bg-solar-green-dark text-white font-bold py-2 px-4 rounded-md transition-colors duration-200">
+                    <i class="fas fa-plus mr-2"></i> Add First Product
+                </button>
+            </div>
+            {% endif %}
+            
+            <!-- Pagination -->
+            {% if pagination.pages > 1 %}
+            <div class="flex items-center justify-between p-4 bg-gray-50 border-t">
+                <div class="flex-1 flex justify-between sm:hidden">
+                    {% if pagination.has_prev %}
+                    <a href="{{ url_for('inventory', page=pagination.prev_num, **current_filters) }}" class="relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50">
+                        Previous
+                    </a>
+                    {% endif %}
+                    {% if pagination.has_next %}
+                    <a href="{{ url_for('inventory', page=pagination.next_num, **current_filters) }}" class="ml-3 relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50">
+                        Next
+                    </a>
+                    {% endif %}
+                </div>
+                <div class="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
+                    <div>
+                        <p class="text-sm text-gray-700">
+                            Showing <span class="font-medium">{{ pagination.per_page * (pagination.page - 1) + 1 }}</span> to 
+                            <span class="font-medium">{{ pagination.per_page * (pagination.page - 1) + products|length }}</span> of 
+                            <span class="font-medium">{{ pagination.total }}</span> results
+                        </p>
+                    </div>
+                    <div>
+                        <nav class="relative z-0 inline-flex rounded-md shadow-sm -space-x-px" aria-label="Pagination">
+                            {% if pagination.has_prev %}
+                            <a href="{{ url_for('inventory', page=pagination.prev_num, **current_filters) }}" class="relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50">
+                                <i class="fas fa-chevron-left text-xs"></i>
+                            </a>
+                            {% endif %}
+                            
+                            {% for page_num in pagination.iter_pages() %}
+                                {% if page_num %}
+                                    {% if page_num != pagination.page %}
+                                    <a href="{{ url_for('inventory', page=page_num, **current_filters) }}" class="bg-white border-gray-300 text-gray-500 hover:bg-gray-50 relative inline-flex items-center px-4 py-2 border text-sm font-medium">
+                                        {{ page_num }}
+                                    </a>
+                                    {% else %}
+                                    <span aria-current="page" class="z-10 bg-solar-green border-solar-green text-white relative inline-flex items-center px-4 py-2 border text-sm font-medium">
+                                        {{ page_num }}
+                                    </span>
+                                    {% endif %}
+                                {% else %}
+                                <span class="relative inline-flex items-center px-4 py-2 border border-gray-300 bg-white text-sm font-medium text-gray-700">
+                                    ...
+                                </span>
+                                {% endif %}
+                            {% endfor %}
+                            
+                            {% if pagination.has_next %}
+                            <a href="{{ url_for('inventory', page=pagination.next_num, **current_filters) }}" class="relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50">
+                                <i class="fas fa-chevron-right text-xs"></i>
+                            </a>
+                            {% endif %}
+                        </nav>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</section>
+
+<!-- Add/Edit Product Modal -->
+<div id="product-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-lg shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+        <div class="sticky top-0 bg-white border-b p-4 flex justify-between items-center">
+            <h2 id="modal-title" class="text-2xl font-bold text-solar-green-dark">Add New Product</h2>
+            <button id="close-modal-btn" class="text-gray-500 hover:text-gray-800 text-2xl">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        
+        <form id="product-form" class="p-6 space-y-4">
+            <input type="hidden" id="product-id" value="">
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="md:col-span-2">
+                    <label for="product-name" class="block text-sm font-medium text-gray-700 mb-1">Product Name *</label>
+                    <input type="text" id="product-name" class="border border-gray-300 rounded-md w-full p-3 focus:ring-2 focus:ring-solar-green focus:border-solar-green" required>
+                    <div class="mt-1">
+                        <button type="button" id="generate-slug-btn" class="text-sm text-solar-green hover:text-solar-green-dark">
+                            <i class="fas fa-magic mr-1"></i> Auto-generate slug from name
+                        </button>
+                    </div>
+                </div>
+                
+                <div>
+                    <label for="product-category" class="block text-sm font-medium text-gray-700 mb-1">Category *</label>
+                    <select id="product-category" class="border border-gray-300 rounded-md w-full p-3 focus:ring-2 focus:ring-solar-green focus:border-solar-green" required>
+                        <option value="">Select a category</option>
+                        {% for category in categories %}
+                        <option value="{{ category.id }}">{{ category.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <div>
+                    <label for="product-slug" class="block text-sm font-medium text-gray-700 mb-1">URL Slug *</label>
+                    <input type="text" id="product-slug" class="border border-gray-300 rounded-md w-full p-3 focus:ring-2 focus:ring-solar-green focus:border-solar-green" required>
+                    <p class="text-gray-500 text-xs mt-1">Used in the product URL (e.g., 'solar-panel-100w')</p>
+                </div>
+                
+                <div>
+                    <label for="product-price" class="block text-sm font-medium text-gray-700 mb-1">Price (KSh) *</label>
+                    <input type="number" id="product-price" min="0" step="0.01" class="border border-gray-300 rounded-md w-full p-3 focus:ring-2 focus:ring-solar-green focus:border-solar-green" required>
+                </div>
+                
+                <div>
+                    <label for="product-stock" class="block text-sm font-medium text-gray-700 mb-1">Stock Quantity *</label>
+                    <input type="number" id="product-stock" min="0" class="border border-gray-300 rounded-md w-full p-3 focus:ring-2 focus:ring-solar-green focus:border-solar-green" required>
+                </div>
+                
+                <div class="md:col-span-2">
+                    <label for="product-image" class="block text-sm font-medium text-gray-700 mb-1">Image URL</label>
+                    <input type="url" id="product-image" class="border border-gray-300 rounded-md w-full p-3 focus:ring-2 focus:ring-solar-green focus:border-solar-green" placeholder="https://example.com/image.jpg">
+                </div>
+                
+                <div class="md:col-span-2">
+                    <label for="product-description" class="block text-sm font-medium text-gray-700 mb-1">Description</label>
+                    <textarea id="product-description" rows="4" class="border border-gray-300 rounded-md w-full p-3 focus:ring-2 focus:ring-solar-green focus:border-solar-green" placeholder="Detailed product description..."></textarea>
+                </div>
+                
+                <div class="md:col-span-2 flex items-center">
+                    <input type="checkbox" id="product-featured" class="text-solar-green focus:ring-solar-green rounded">
+                    <label for="product-featured" class="ml-2 text-gray-700">
+                        <i class="fas fa-star text-yellow-500 mr-1"></i> Feature this product on homepage
+                    </label>
+                </div>
+            </div>
+            
+            <div class="flex justify-end space-x-3 pt-6 border-t">
+                <button type="button" id="cancel-btn" class="px-6 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-solar-green">
+                    Cancel
+                </button>
+                <button type="submit" class="px-6 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-solar-green hover:bg-solar-green-dark focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-solar-green">
+                    <i class="fas fa-save mr-2"></i> Save Product
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Stock Update Modal -->
+<div id="stock-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-lg shadow-xl w-full max-w-md">
+        <div class="p-6">
+            <h3 class="text-lg font-medium text-gray-900 mb-4">Update Stock</h3>
+            
+            <form id="stock-form">
+                <input type="hidden" id="stock-product-id" value="">
+                
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Current Stock: <span id="current-stock" class="font-bold"></span></label>
+                </div>
+                
+                <div class="mb-4">
+                    <label for="stock-action" class="block text-sm font-medium text-gray-700 mb-1">Action</label>
+                    <select id="stock-action" class="border border-gray-300 rounded-md w-full p-2 focus:ring-2 focus:ring-solar-green focus:border-solar-green">
+                        <option value="add">Add to stock</option>
+                        <option value="remove">Remove from stock</option>
+                        <option value="set">Set exact stock</option>
+                    </select>
+                </div>
+                
+                <div class="mb-4">
+                    <label for="stock-quantity" class="block text-sm font-medium text-gray-700 mb-1">Quantity</label>
+                    <input type="number" id="stock-quantity" min="0" class="border border-gray-300 rounded-md w-full p-2 focus:ring-2 focus:ring-solar-green focus:border-solar-green" required>
+                </div>
+                
+                <div class="mb-4">
+                    <label for="stock-note" class="block text-sm font-medium text-gray-700 mb-1">Note (optional)</label>
+                    <input type="text" id="stock-note" class="border border-gray-300 rounded-md w-full p-2 focus:ring-2 focus:ring-solar-green focus:border-solar-green" placeholder="Reason for stock update...">
+                </div>
+                
+                <div class="flex justify-end space-x-3">
+                    <button type="button" id="cancel-stock-btn" class="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 bg-white hover:bg-gray-50">
+                        Cancel
+                    </button>
+                    <button type="submit" class="px-4 py-2 border border-transparent rounded-md text-sm font-medium text-white bg-solar-green hover:bg-solar-green-dark">
+                        Update Stock
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Bulk Actions Modal -->
+<div id="bulk-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-lg shadow-xl w-full max-w-md">
+        <div class="p-6">
+            <h3 class="text-lg font-medium text-gray-900 mb-4">Bulk Actions</h3>
+            
+            <form id="bulk-form">
+                <div class="mb-4">
+                    <p class="text-sm text-gray-600 mb-2">Selected products: <span id="selected-count" class="font-bold">0</span></p>
+                </div>
+                
+                <div class="mb-4">
+                    <label for="bulk-action" class="block text-sm font-medium text-gray-700 mb-1">Action</label>
+                    <select id="bulk-action" class="border border-gray-300 rounded-md w-full p-2 focus:ring-2 focus:ring-solar-green focus:border-solar-green">
+                        <option value="">Select an action</option>
+                        <option value="delete">Delete products</option>
+                        <option value="feature">Mark as featured</option>
+                        <option value="unfeature">Remove from featured</option>
+                        <option value="mark_out_of_stock">Mark as out of stock</option>
+                    </select>
+                </div>
+                
+                <div id="bulk-warning" class="hidden mb-4 p-3 bg-red-50 border border-red-200 rounded-md">
+                    <p class="text-sm text-red-600">
+                        <i class="fas fa-exclamation-triangle mr-2"></i>
+                        This action cannot be undone. Are you sure you want to proceed?
+                    </p>
+                </div>
+                
+                <div class="flex justify-end space-x-3">
+                    <button type="button" id="cancel-bulk-btn" class="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 bg-white hover:bg-gray-50">
+                        Cancel
+                    </button>
+                    <button type="submit" class="px-4 py-2 border border-transparent rounded-md text-sm font-medium text-white bg-red-600 hover:bg-red-700">
+                        Execute Action
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Elements
+    const productModal = document.getElementById('product-modal');
+    const stockModal = document.getElementById('stock-modal');
+    const bulkModal = document.getElementById('bulk-modal');
+    const productForm = document.getElementById('product-form');
+    const stockForm = document.getElementById('stock-form');
+    const bulkForm = document.getElementById('bulk-form');
+    const selectAllCheckbox = document.getElementById('select-all');
+    const productCheckboxes = document.querySelectorAll('.product-checkbox');
+    const bulkActionsBtn = document.getElementById('bulk-actions-btn');
+    
+    // Show success message
+    function showMessage(message, type = 'success') {
+        const alertClass = type === 'success' ? 'bg-green-100 border-green-400 text-green-700' : 'bg-red-100 border-red-400 text-red-700';
+        const alertDiv = document.createElement('div');
+        alertDiv.className = `fixed top-4 right-4 p-4 border ${alertClass} rounded-md z-50`;
+        alertDiv.innerHTML = `
+            <div class="flex items-center">
+                <i class="fas fa-${type === 'success' ? 'check-circle' : 'exclamation-circle'} mr-2"></i>
+                <span>${message}</span>
+                <button onclick="this.parentElement.parentElement.remove()" class="ml-4 text-lg">&times;</button>
+            </div>
+        `;
+        document.body.appendChild(alertDiv);
+        setTimeout(() => alertDiv.remove(), 5000);
+    }
+    
+    // Modal functions
+    function openModal(modal) {
+        modal.classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+    }
+    
+    function closeModal(modal) {
+        modal.classList.add('hidden');
+        document.body.style.overflow = 'auto';
+    }
+    
+    // Product modal handlers
+    document.getElementById('add-product-btn').addEventListener('click', () => {
+        document.getElementById('modal-title').textContent = 'Add New Product';
+        productForm.reset();
+        document.getElementById('product-id').value = '';
+        openModal(productModal);
+    });
+    
+    document.getElementById('add-first-product-btn')?.addEventListener('click', () => {
+        document.getElementById('add-product-btn').click();
+    });
+    
+    document.getElementById('close-modal-btn').addEventListener('click', () => {
+        closeModal(productModal);
+    });
+    
+    document.getElementById('cancel-btn').addEventListener('click', () => {
+        closeModal(productModal);
+    });
+    
+    // Edit product handlers
+    document.querySelectorAll('.edit-product-btn').forEach(btn => {
+        btn.addEventListener('click', async () => {
+            const productId = btn.dataset.productId;
+            
+            try {
+                const response = await fetch(`/api/product/${productId}`);
+                const data = await response.json();
+                
+                if (data.success) {
+                    const product = data.product;
+                    document.getElementById('modal-title').textContent = 'Edit Product';
+                    document.getElementById('product-id').value = product.id;
+                    document.getElementById('product-name').value = product.name;
+                    document.getElementById('product-category').value = product.category_id;
+                    document.getElementById('product-price').value = product.price;
+                    document.getElementById('product-stock').value = product.stock;
+                    document.getElementById('product-description').value = product.description;
+                    document.getElementById('product-image').value = product.image_url;
+                    document.getElementById('product-slug').value = product.slug;
+                    document.getElementById('product-featured').checked = product.featured;
+                    
+                    openModal(productModal);
+                } else {
+                    showMessage(data.message, 'error');
+                }
+            } catch (error) {
+                showMessage('Error loading product data', 'error');
+            }
+        });
+    });
+    
+    // Auto-generate slug
+    document.getElementById('generate-slug-btn').addEventListener('click', async () => {
+        const productName = document.getElementById('product-name').value.trim();
+        
+        if (!productName) {
+            showMessage('Please enter a product name first', 'error');
+            return;
+        }
+        
+        try {
+            const response = await fetch('/api/generate-slug', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ name: productName })
+            });
+            
+            const data = await response.json();
+            
+            if (data.success) {
+                document.getElementById('product-slug').value = data.slug;
+                showMessage('Slug generated successfully!');
+            } else {
+                showMessage(data.message, 'error');
+            }
+        } catch (error) {
+            showMessage('Error generating slug', 'error');
+        }
+    });
+    
+    // Product form submit
+    productForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        const formData = new FormData();
+        formData.append('product_id', document.getElementById('product-id').value);
+        formData.append('name', document.getElementById('product-name').value);
+        formData.append('category_id', document.getElementById('product-category').value);
+        formData.append('price', document.getElementById('product-price').value);
+        formData.append('stock', document.getElementById('product-stock').value);
+        formData.append('description', document.getElementById('product-description').value);
+        formData.append('image_url', document.getElementById('product-image').value);
+        formData.append('slug', document.getElementById('product-slug').value);
+        if (document.getElementById('product-featured').checked) {
+            formData.append('featured', 'on');
+        }
+        
+        try {
+            const response = await fetch('/inventory/product', {
+                method: 'POST',
+                body: formData
+            });
+            
+            const data = await response.json();
+            
+            if (data.success) {
+                showMessage(data.message);
+                closeModal(productModal);
+                location.reload();
+            } else {
+                showMessage(data.message, 'error');
+            }
+        } catch (error) {
+            showMessage('Error saving product', 'error');
+        }
+    });
+    
+    // Stock update handlers
+    document.querySelectorAll('.update-stock-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const productId = btn.dataset.productId;
+            const row = btn.closest('tr');
+            const currentStock = row.querySelector('td:nth-child(5) div').textContent;
+            
+            document.getElementById('stock-product-id').value = productId;
+            document.getElementById('current-stock').textContent = currentStock;
+            stockForm.reset();
+            
+            openModal(stockModal);
+        });
+    });
+    
+    document.getElementById('cancel-stock-btn').addEventListener('click', () => {
+        closeModal(stockModal);
+    });
+    
+    // Stock form submit
+    stockForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        const formData = new FormData();
+        formData.append('product_id', document.getElementById('stock-product-id').value);
+        formData.append('action', document.getElementById('stock-action').value);
+        formData.append('quantity', document.getElementById('stock-quantity').value);
+        formData.append('note', document.getElementById('stock-note').value);
+        
+        try {
+            const response = await fetch('/inventory/stock', {
+                method: 'POST',
+                body: formData
+            });
+            
+            const data = await response.json();
+            
+            if (data.success) {
+                showMessage(data.message);
+                closeModal(stockModal);
+                location.reload();
+            } else {
+                showMessage(data.message, 'error');
+            }
+        } catch (error) {
+            showMessage('Error updating stock', 'error');
+        }
+    });
+    
+    // Delete product handlers
+    document.querySelectorAll('.delete-product-btn').forEach(btn => {
+        btn.addEventListener('click', async () => {
+            if (!confirm('Are you sure you want to delete this product? This action cannot be undone.')) {
+                return;
+            }
+            
+            const productId = btn.dataset.productId;
+            
+            try {
+                const response = await fetch(`/inventory/product/${productId}`, {
+                    method: 'DELETE'
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    showMessage(data.message);
+                    location.reload();
+                } else {
+                    showMessage(data.message, 'error');
+                }
+            } catch (error) {
+                showMessage('Error deleting product', 'error');
+            }
+        });
+    });
+    
+    // Checkbox selection handling
+    selectAllCheckbox.addEventListener('change', () => {
+        productCheckboxes.forEach(checkbox => {
+            checkbox.checked = selectAllCheckbox.checked;
+        });
+        updateBulkActionsButton();
+    });
+    
+    productCheckboxes.forEach(checkbox => {
+        checkbox.addEventListener('change', updateBulkActionsButton);
+    });
+    
+    function updateBulkActionsButton() {
+        const checkedBoxes = document.querySelectorAll('.product-checkbox:checked');
+        if (checkedBoxes.length > 0) {
+            bulkActionsBtn.classList.remove('hidden');
+            document.getElementById('selected-count').textContent = checkedBoxes.length;
+        } else {
+            bulkActionsBtn.classList.add('hidden');
+        }
+    }
+    
+    // Bulk actions
+    bulkActionsBtn.addEventListener('click', () => {
+        openModal(bulkModal);
+    });
+    
+    document.getElementById('cancel-bulk-btn').addEventListener('click', () => {
+        closeModal(bulkModal);
+    });
+    
+    document.getElementById('bulk-action').addEventListener('change', (e) => {
+        const warning = document.getElementById('bulk-warning');
+        if (e.target.value === 'delete') {
+            warning.classList.remove('hidden');
+        } else {
+            warning.classList.add('hidden');
+        }
+    });
+    
+    // Bulk form submit
+    bulkForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        const action = document.getElementById('bulk-action').value;
+        const checkedBoxes = document.querySelectorAll('.product-checkbox:checked');
+        const productIds = Array.from(checkedBoxes).map(cb => cb.value);
+        
+        if (!action || productIds.length === 0) {
+            showMessage('Please select an action and products', 'error');
+            return;
+        }
+        
+        try {
+            const response = await fetch('/api/products/bulk', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    action: action,
+                    product_ids: productIds
+                })
+            });
+            
+            const data = await response.json();
+            
+            if (data.success) {
+                showMessage(data.message);
+                closeModal(bulkModal);
+                location.reload();
+            } else {
+                showMessage(data.message, 'error');
+            }
+        } catch (error) {
+            showMessage('Error performing bulk action', 'error');
+        }
+    });
+    
+    // Filter form auto-submit
+    document.getElementById('category-filter').addEventListener('change', () => {
+        document.getElementById('filter-form').submit();
+    });
+    
+    document.getElementById('stock-filter').addEventListener('change', () => {
+        document.getElementById('filter-form').submit();
+    });
+    
+    // Close modals on background click
+    [productModal, stockModal, bulkModal].forEach(modal => {
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) {
+                closeModal(modal);
+            }
+        });
+    });
+    
+    // Close modals on Escape key
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            if (!productModal.classList.contains('hidden')) closeModal(productModal);
+            if (!stockModal.classList.contains('hidden')) closeModal(stockModal);
+            if (!bulkModal.classList.contains('hidden')) closeModal(bulkModal);
+        }
+    });
+});
+</script>
+{% endblock %}
