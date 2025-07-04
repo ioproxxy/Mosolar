@@ -1,0 +1,207 @@
+{% extends "base.html" %}
+
+{% block title %}Installation Tickets - Mo Solar Technologies{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-gray-50 py-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <!-- Header -->
+        <div class="mb-8">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h1 class="text-3xl font-bold text-gray-900">Installation Tickets</h1>
+                    <p class="mt-2 text-gray-600">Manage your installation progress and communicate with admin</p>
+                </div>
+                <div class="text-right">
+                    <p class="text-sm text-gray-500">Installer: {{ current_user.first_name }} {{ current_user.last_name }}</p>
+                    <p class="text-xs text-gray-400">{{ tickets|length }} total tickets</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tickets Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {% for ticket in tickets %}
+            <div class="bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow">
+                <!-- Ticket Header -->
+                <div class="p-4 bg-gradient-to-r {% if ticket.status == 'completed' %}from-green-500 to-green-600{% elif ticket.status == 'in_progress' %}from-blue-500 to-blue-600{% elif ticket.status == 'on_hold' %}from-red-500 to-red-600{% else %}from-gray-500 to-gray-600{% endif %} text-white">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-lg font-semibold truncate">{{ ticket.title }}</h3>
+                        <span class="px-2 py-1 bg-white bg-opacity-20 rounded-full text-xs font-medium">
+                            {% if ticket.priority == 'urgent' %}🔴 Urgent
+                            {% elif ticket.priority == 'high' %}🟠 High
+                            {% elif ticket.priority == 'medium' %}🟡 Medium
+                            {% else %}🟢 Low{% endif %}
+                        </span>
+                    </div>
+                    <p class="text-sm opacity-90 mt-1">Order #{{ ticket.order_id }}</p>
+                </div>
+
+                <!-- Ticket Content -->
+                <div class="p-4">
+                    <!-- Progress Bar -->
+                    <div class="mb-4">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-sm font-medium text-gray-700">Progress</span>
+                            <span class="text-sm text-gray-600">{{ ticket.progress_percentage }}%</span>
+                        </div>
+                        <div class="w-full bg-gray-200 rounded-full h-2">
+                            <div class="{% if ticket.progress_percentage == 100 %}bg-green-500{% elif ticket.progress_percentage >= 75 %}bg-blue-500{% elif ticket.progress_percentage >= 50 %}bg-yellow-500{% else %}bg-gray-400{% endif %} h-2 rounded-full" style="width: {{ ticket.progress_percentage }}%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Installation Stage -->
+                    <div class="mb-4">
+                        <p class="text-sm text-gray-600 mb-1">Current Stage:</p>
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium {% if ticket.installation_stage == 'completed' %}bg-green-100 text-green-800{% elif ticket.installation_stage == 'testing' %}bg-blue-100 text-blue-800{% elif ticket.installation_stage == 'installation' %}bg-yellow-100 text-yellow-800{% elif ticket.installation_stage == 'site_prep' %}bg-orange-100 text-orange-800{% else %}bg-gray-100 text-gray-800{% endif %}">
+                            {{ ticket.installation_stage.replace('_', ' ').title() }}
+                        </span>
+                    </div>
+
+                    <!-- Customer Info -->
+                    <div class="mb-4 p-3 bg-gray-50 rounded-lg">
+                        <p class="text-sm font-medium text-gray-700">Customer:</p>
+                        <p class="text-sm text-gray-600">{{ ticket.order.user.first_name }} {{ ticket.order.user.last_name }}</p>
+                        <p class="text-xs text-gray-500">{{ ticket.order.contact_phone }}</p>
+                        <p class="text-xs text-gray-500">{{ ticket.order.shipping_address }}, {{ ticket.order.shipping_city }}</p>
+                    </div>
+
+                    <!-- Dates -->
+                    <div class="mb-4">
+                        <div class="grid grid-cols-2 gap-2 text-xs">
+                            <div>
+                                <p class="text-gray-500">Created:</p>
+                                <p class="text-gray-700">{{ ticket.created_at.strftime('%d %b %Y') }}</p>
+                            </div>
+                            {% if ticket.estimated_completion %}
+                            <div>
+                                <p class="text-gray-500">Est. Completion:</p>
+                                <p class="text-gray-700">{{ ticket.estimated_completion.strftime('%d %b %Y') }}</p>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Messages Count -->
+                    <div class="mb-4">
+                        <p class="text-xs text-gray-500">
+                            <i class="fas fa-comments mr-1"></i>{{ ticket.messages|length }} messages
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Actions -->
+                <div class="px-4 pb-4">
+                    <div class="flex space-x-2">
+                        <a href="{{ url_for('view_installation_ticket', ticket_id=ticket.id) }}" 
+                           class="flex-1 bg-blue-600 text-white text-center py-2 px-3 rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors">
+                            <i class="fas fa-eye mr-1"></i>View Details
+                        </a>
+                        {% if ticket.status != 'completed' %}
+                        <button onclick="quickUpdate({{ ticket.id }})" 
+                                class="bg-green-600 text-white py-2 px-3 rounded-lg text-sm font-medium hover:bg-green-700 transition-colors">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+
+            {% if not tickets %}
+            <!-- Empty State -->
+            <div class="col-span-full text-center py-12">
+                <div class="bg-white rounded-lg p-8 shadow-sm">
+                    <i class="fas fa-ticket-alt text-4xl text-gray-400 mb-4"></i>
+                    <h3 class="text-lg font-medium text-gray-900 mb-2">No Installation Tickets</h3>
+                    <p class="text-gray-500 mb-4">You don't have any installation tickets yet.</p>
+                    <a href="{{ url_for('installer_dashboard') }}" 
+                       class="inline-flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
+                        <i class="fas fa-arrow-left mr-2"></i>Back to Dashboard
+                    </a>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Quick Update Modal -->
+<div id="quickUpdateModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 hidden items-center justify-center z-50">
+    <div class="bg-white rounded-lg p-6 max-w-md w-full mx-4">
+        <h3 class="text-lg font-medium text-gray-900 mb-4">Quick Progress Update</h3>
+        <form id="quickUpdateForm" method="POST">
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Progress (%)</label>
+                    <input type="range" id="progressSlider" name="progress_percentage" min="0" max="100" 
+                           class="w-full" oninput="updateProgressDisplay(this.value)">
+                    <div class="text-center text-sm text-gray-600 mt-1">
+                        <span id="progressDisplay">0%</span>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Installation Stage</label>
+                    <select name="installation_stage" class="w-full p-2 border border-gray-300 rounded-lg">
+                        <option value="planning">Planning</option>
+                        <option value="site_prep">Site Preparation</option>
+                        <option value="installation">Installation</option>
+                        <option value="testing">Testing</option>
+                        <option value="completed">Completed</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Status</label>
+                    <select name="status" class="w-full p-2 border border-gray-300 rounded-lg">
+                        <option value="open">Open</option>
+                        <option value="in_progress">In Progress</option>
+                        <option value="on_hold">On Hold</option>
+                        <option value="completed">Completed</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Update Message</label>
+                    <textarea name="message" rows="3" placeholder="Describe your progress..." 
+                              class="w-full p-2 border border-gray-300 rounded-lg" required></textarea>
+                </div>
+            </div>
+            <div class="flex space-x-3 mt-6">
+                <button type="submit" class="flex-1 bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700">
+                    Update Progress
+                </button>
+                <button type="button" onclick="closeQuickUpdate()" 
+                        class="flex-1 bg-gray-300 text-gray-700 py-2 rounded-lg hover:bg-gray-400">
+                    Cancel
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function quickUpdate(ticketId) {
+    const modal = document.getElementById('quickUpdateModal');
+    const form = document.getElementById('quickUpdateForm');
+    form.action = `/installer/tickets/${ticketId}/message`;
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+}
+
+function closeQuickUpdate() {
+    const modal = document.getElementById('quickUpdateModal');
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+}
+
+function updateProgressDisplay(value) {
+    document.getElementById('progressDisplay').textContent = value + '%';
+}
+
+// Close modal when clicking outside
+document.getElementById('quickUpdateModal').addEventListener('click', function(e) {
+    if (e.target === this) {
+        closeQuickUpdate();
+    }
+});
+</script>
+{% endblock %}
