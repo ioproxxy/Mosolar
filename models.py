@@ -256,3 +256,26 @@ class ChatMessage(db.Model):
     
     def __repr__(self):
         return f'<ChatMessage {self.id} in Session {self.session_id}>'
+
+
+class InvoiceTemplate(db.Model):
+    __tablename__ = 'invoice_templates'
+
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(128), nullable=False)
+    template_type = db.Column(db.String(32), nullable=False)  # 'invoice', 'receipt', 'quote'
+    company_name = db.Column(db.String(256), default='Mo Solar Technologies')
+    company_address = db.Column(db.Text, nullable=True)
+    company_phone = db.Column(db.String(32), nullable=True)
+    company_email = db.Column(db.String(128), nullable=True)
+    company_logo_url = db.Column(db.String(256), nullable=True)
+    header_text = db.Column(db.Text, nullable=True)
+    footer_text = db.Column(db.Text, nullable=True)
+    terms_conditions = db.Column(db.Text, nullable=True)
+    payment_instructions = db.Column(db.Text, nullable=True)
+    is_active = db.Column(db.Boolean, default=True, nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    def __repr__(self):
+        return f'<InvoiceTemplate {self.name}>'

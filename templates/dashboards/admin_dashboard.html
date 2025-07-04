@@ -232,6 +232,13 @@
             </div>
             <p class="text-sm font-medium text-gray-700">Eco Dashboard</p>
         </a>
+        
+        <a href="{{ url_for('invoice_templates') }}" class="dashboard-card bg-white p-4 rounded-lg shadow-lg text-center hover:shadow-xl transition">
+            <div class="bg-indigo-100 p-3 rounded-full w-12 h-12 mx-auto mb-3 flex items-center justify-center">
+                <i class="fas fa-file-invoice text-indigo-600"></i>
+            </div>
+            <p class="text-sm font-medium text-gray-700">Invoice Templates</p>
+        </a>
     </div>
 </div>
 {% endblock %}

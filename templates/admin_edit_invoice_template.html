@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Invoice Template - Mo Solar Technologies{% endblock %}
+
+{% block content %}
+<div class="container mx-auto px-4 py-8">
+    <div class="max-w-4xl mx-auto">
+        <!-- Header -->
+        <div class="mb-8">
+            <nav class="text-sm text-gray-600 mb-4">
+                <a href="{{ url_for('admin_dashboard') }}" class="hover:text-solar-green">Dashboard</a>
+                <span class="mx-2">›</span>
+                <a href="{{ url_for('invoice_templates') }}" class="hover:text-solar-green">Invoice Templates</a>
+                <span class="mx-2">›</span>
+                <span class="text-solar-black">Edit Template</span>
+            </nav>
+            <h1 class="text-3xl font-bold text-solar-black mb-2">Edit Invoice Template</h1>
+            <p class="text-gray-600">Update the invoice template settings</p>
+        </div>
+
+        <!-- Form -->
+        <form method="POST" class="bg-white rounded-lg shadow-md border border-gray-200 p-8">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Template Details -->
+                <div class="md:col-span-2 mb-6">
+                    <h3 class="text-lg font-semibold text-solar-black mb-4 pb-2 border-b border-gray-200">
+                        Template Details
+                    </h3>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Template Name *</label>
+                    <input type="text" name="name" required value="{{ template.name }}"
+                           class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-solar-green focus:border-transparent">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Template Type *</label>
+                    <select name="template_type" required
+                            class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-solar-green focus:border-transparent">
+                        <option value="invoice" {% if template.template_type == 'invoice' %}selected{% endif %}>Invoice</option>
+                        <option value="receipt" {% if template.template_type == 'receipt' %}selected{% endif %}>Receipt</option>
+                        <option value="quote" {% if template.template_type == 'quote' %}selected{% endif %}>Quote</option>
+                    </select>
+                </div>
+
+                <!-- Company Information -->
+                <div class="md:col-span-2 mt-6 mb-4">
+                    <h3 class="text-lg font-semibold text-solar-black mb-4 pb-2 border-b border-gray-200">
+                        Company Information
+                    </h3>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Company Name *</label>
+                    <input type="text" name="company_name" required value="{{ template.company_name }}"
+                           class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-solar-green focus:border-transparent">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Company Email *</label>
+                    <input type="email" name="company_email" required value="{{ template.company_email }}"
+                           class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-solar-green focus:border-transparent">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Company Phone *</label>
+                    <input type="text" name="company_phone" required value="{{ template.company_phone }}"
+                           class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-solar-green focus:border-transparent">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Company Logo URL</label>
+                    <input type="url" name="company_logo_url" value="{{ template.company_logo_url or '' }}"
+                           class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-solar-green focus:border-transparent"
+                           placeholder="https://example.com/logo.png">
+                </div>
+                
+                <div class="md:col-span-2">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Company Address *</label>
+                    <textarea name="company_address" required rows="3"
+                              class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-solar-green focus:border-transparent">{{ template.company_address }}</textarea>
+                </div>
+
+                <!-- Template Content -->
+                <div class="md:col-span-2 mt-6 mb-4">
+                    <h3 class="text-lg font-semibold text-solar-black mb-4 pb-2 border-b border-gray-200">
+                        Template Content
+                    </h3>
+                </div>
+                
+                <div class="md:col-span-2">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Header Text</label>
+                    <textarea name="header_text" rows="2"
+                              class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-solar-green focus:border-transparent">{{ template.header_text or '' }}</textarea>
+                </div>
+                
+                <div class="md:col-span-2">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Footer Text</label>
+                    <textarea name="footer_text" rows="2"
+                              class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-solar-green focus:border-transparent">{{ template.footer_text or '' }}</textarea>
+                </div>
+                
+                <div class="md:col-span-2">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Terms & Conditions</label>
+                    <textarea name="terms_conditions" rows="4"
+                              class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-solar-green focus:border-transparent">{{ template.terms_conditions or '' }}</textarea>
+                </div>
+                
+                <div class="md:col-span-2">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Payment Instructions</label>
+                    <textarea name="payment_instructions" rows="4"
+                              class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-solar-green focus:border-transparent">{{ template.payment_instructions or '' }}</textarea>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex justify-between items-center mt-8 pt-6 border-t border-gray-200">
+                <a href="{{ url_for('invoice_templates') }}" 
+                   class="px-6 py-2 border border-gray-300 text-gray-700 rounded-md hover:bg-gray-50 transition duration-300">
+                    Cancel
+                </a>
+                <button type="submit" 
+                        class="px-6 py-2 bg-solar-green hover:bg-solar-green-dark text-white rounded-md transition duration-300">
+                    <i class="fas fa-save mr-2"></i> Update Template
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

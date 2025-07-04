@@ -3,9 +3,11 @@ from flask import render_template, request, redirect, url_for, flash, session, j
 from flask_login import login_user, logout_user, login_required, current_user
 from werkzeug.security import generate_password_hash, check_password_hash
 from datetime import datetime
-from models import db, User, Product, Category, Order, OrderItem, Cart, CartItem, PaymentMethod, Review
+from models import db, User, Product, Category, Order, OrderItem, Cart, CartItem, PaymentMethod, Review, InvoiceTemplate
 from payment import process_card_payment, process_mpesa_payment, process_airtel_payment, validate_card_details
+from pdf_generator import generate_invoice_pdf, get_default_template
 from slugify import slugify
+from flask import send_file
 import random
 import string
 
@@ -1752,6 +1754,119 @@ def get_auto_reply(message):
     
     else:
         return None  # No auto-reply, create ticket
+
+
+# Invoice and PDF routes
+@app.route('/admin/invoice-templates')
+@login_required
+def invoice_templates():
+    """Manage invoice templates (admin only)"""
+    if not current_user.is_admin():
+        flash('Access denied. Admin privileges required.', 'error')
+        return redirect(url_for('index'))
+    
+    templates = InvoiceTemplate.query.all()
+    return render_template('admin_invoice_templates.html', templates=templates)
+
+
+@app.route('/admin/invoice-templates/add', methods=['GET', 'POST'])
+@login_required
+def add_invoice_template():
+    """Add new invoice template"""
+    if not current_user.is_admin():
+        flash('Access denied. Admin privileges required.', 'error')
+        return redirect(url_for('index'))
+    
+    if request.method == 'POST':
+        template = InvoiceTemplate(
+            name=request.form['name'],
+            template_type=request.form['template_type'],
+            company_name=request.form['company_name'],
+            company_address=request.form['company_address'],
+            company_phone=request.form['company_phone'],
+            company_email=request.form['company_email'],
+            company_logo_url=request.form.get('company_logo_url'),
+            header_text=request.form.get('header_text'),
+            footer_text=request.form.get('footer_text'),
+            terms_conditions=request.form.get('terms_conditions'),
+            payment_instructions=request.form.get('payment_instructions'),
+            is_active=True
+        )
+        
+        db.session.add(template)
+        db.session.commit()
+        
+        flash('Invoice template created successfully!', 'success')
+        return redirect(url_for('invoice_templates'))
+    
+    return render_template('admin_add_invoice_template.html')
+
+
+@app.route('/admin/invoice-templates/edit/<int:template_id>', methods=['GET', 'POST'])
+@login_required
+def edit_invoice_template(template_id):
+    """Edit invoice template"""
+    if not current_user.is_admin():
+        flash('Access denied. Admin privileges required.', 'error')
+        return redirect(url_for('index'))
+    
+    template = InvoiceTemplate.query.get_or_404(template_id)
+    
+    if request.method == 'POST':
+        template.name = request.form['name']
+        template.template_type = request.form['template_type']
+        template.company_name = request.form['company_name']
+        template.company_address = request.form['company_address']
+        template.company_phone = request.form['company_phone']
+        template.company_email = request.form['company_email']
+        template.company_logo_url = request.form.get('company_logo_url')
+        template.header_text = request.form.get('header_text')
+        template.footer_text = request.form.get('footer_text')
+        template.terms_conditions = request.form.get('terms_conditions')
+        template.payment_instructions = request.form.get('payment_instructions')
+        template.updated_at = datetime.utcnow()
+        
+        db.session.commit()
+        
+        flash('Invoice template updated successfully!', 'success')
+        return redirect(url_for('invoice_templates'))
+    
+    return render_template('admin_edit_invoice_template.html', template=template)
+
+
+@app.route('/download-invoice/<int:order_id>')
+@login_required
+def download_invoice(order_id):
+    """Download invoice PDF for an order"""
+    order = Order.query.get_or_404(order_id)
+    
+    # Check if user owns this order or is admin
+    if order.user_id != current_user.id and not current_user.is_admin():
+        flash('Access denied. You can only download your own invoices.', 'error')
+        return redirect(url_for('index'))
+    
+    try:
+        # Generate PDF
+        pdf_buffer = generate_invoice_pdf(order)
+        
+        # Return PDF as download
+        return send_file(
+            pdf_buffer,
+            as_attachment=True,
+            download_name=f'invoice-{order.id:06d}.pdf',
+            mimetype='application/pdf'
+        )
+    except Exception as e:
+        flash('Error generating invoice PDF. Please try again.', 'error')
+        return redirect(url_for('profile'))
+
+
+@app.route('/orders')
+@login_required
+def my_orders():
+    """View user's orders with PDF download links"""
+    orders = Order.query.filter_by(user_id=current_user.id).order_by(Order.created_at.desc()).all()
+    return render_template('my_orders.html', orders=orders)
 
 
 if __name__ == "__main__":
