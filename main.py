@@ -183,11 +183,12 @@ def register():
     if request.method == 'POST':
         username = request.form.get('username')
         email = request.form.get('email')
+        phone_number = request.form.get('phone_number')
         password = request.form.get('password')
         confirm_password = request.form.get('confirm_password')
         
         # Validate inputs
-        if not username or not email or not password:
+        if not username or not email or not phone_number or not password:
             flash('All fields are required', 'danger')
             return render_template('register.html')
             
@@ -195,7 +196,14 @@ def register():
             flash('Passwords do not match', 'danger')
             return render_template('register.html')
             
-        # Check if username or email already exists
+        # Validate phone number format (Kenyan mobile numbers)
+        import re
+        phone_pattern = r'^\+254[17]\d{8}$'
+        if not re.match(phone_pattern, phone_number):
+            flash('Please enter a valid Kenyan mobile number (e.g., +254712345678)', 'danger')
+            return render_template('register.html')
+            
+        # Check if username, email, or phone number already exists
         if User.query.filter_by(username=username).first():
             flash('Username already exists', 'danger')
             return render_template('register.html')
@@ -204,10 +212,15 @@ def register():
             flash('Email already exists', 'danger')
             return render_template('register.html')
             
+        if User.query.filter_by(phone_number=phone_number).first():
+            flash('Phone number already exists', 'danger')
+            return render_template('register.html')
+            
         # Create user
         user = User(
             username=username,
-            email=email
+            email=email,
+            phone_number=phone_number
         )
         user.set_password(password)
         
