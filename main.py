@@ -925,17 +925,28 @@ def driver_dashboard():
 @login_required
 def customer_dashboard():
     """Customer dashboard for order tracking and account management"""
-    if not current_user.is_customer():
-        flash('Access denied. Customer account required.', 'error')
+    try:
+        if not current_user.is_customer():
+            flash('Access denied. Customer account required.', 'error')
+            return redirect(url_for('index'))
+        
+        # Get customer-specific data
+        customer_orders = Order.query.filter(Order.user_id == current_user.id).order_by(Order.created_at.desc()).all()
+        customer_reviews = Review.query.filter(Review.user_id == current_user.id).all()
+        
+        # Calculate total spent
+        total_spent = sum(order.total_amount for order in customer_orders) if customer_orders else 0
+        
+        return render_template('dashboards/customer_dashboard.html',
+                             customer_orders=customer_orders,
+                             customer_reviews=customer_reviews,
+                             total_spent=total_spent)
+    except Exception as e:
+        app.logger.error(f"Customer dashboard error: {str(e)}")
+        import traceback
+        app.logger.error(traceback.format_exc())
+        flash('Dashboard temporarily unavailable. Please try again.', 'error')
         return redirect(url_for('index'))
-    
-    # Get customer-specific data
-    customer_orders = Order.query.filter(Order.user_id == current_user.id).order_by(Order.created_at.desc()).all()
-    customer_reviews = Review.query.filter(Review.user_id == current_user.id).all()
-    
-    return render_template('dashboards/customer_dashboard.html',
-                         customer_orders=customer_orders,
-                         customer_reviews=customer_reviews)
 
 # 404 Page not found
 @app.errorhandler(404)
@@ -1865,8 +1876,15 @@ def download_invoice(order_id):
 @login_required
 def my_orders():
     """View user's orders with PDF download links"""
-    orders = Order.query.filter_by(user_id=current_user.id).order_by(Order.created_at.desc()).all()
-    return render_template('my_orders.html', orders=orders)
+    try:
+        orders = Order.query.filter_by(user_id=current_user.id).order_by(Order.created_at.desc()).all()
+        return render_template('my_orders.html', orders=orders)
+    except Exception as e:
+        app.logger.error(f"My orders error: {str(e)}")
+        import traceback
+        app.logger.error(traceback.format_exc())
+        flash('Orders page temporarily unavailable. Please try again.', 'error')
+        return redirect(url_for('index'))
 
 
 @app.route('/installer/tickets')
