@@ -941,10 +941,18 @@ def customer_dashboard():
                 if order.total_amount:
                     total_spent += float(order.total_amount)
         
+        # Calculate environmental impact metrics
+        co2_saved = round(total_spent * 0.02, 1) if total_spent else 0
+        trees_equivalent = round(total_spent * 0.05) if total_spent else 0
+        energy_saved = round(total_spent * 0.01, 1) if total_spent else 0
+        
         return render_template('dashboards/customer_dashboard.html',
                              customer_orders=customer_orders,
                              customer_reviews=customer_reviews,
-                             total_spent=total_spent)
+                             total_spent=total_spent,
+                             co2_saved=co2_saved,
+                             trees_equivalent=trees_equivalent,
+                             energy_saved=energy_saved)
     except Exception as e:
         app.logger.error(f"Customer dashboard error: {str(e)}")
         import traceback
@@ -2039,6 +2047,27 @@ def assign_installation_ticket(ticket_id):
     
     flash('Ticket assigned successfully!', 'success')
     return redirect(url_for('view_installation_ticket', ticket_id=ticket_id))
+
+
+@app.route('/debug/customer-test')
+def debug_customer_test():
+    """Debug route to test customer dashboard rendering"""
+    # Simulate customer dashboard data
+    customer = User.query.filter_by(username='customer').first()
+    if not customer:
+        return "Customer user not found"
+    
+    customer_orders = Order.query.filter(Order.user_id == customer.id).order_by(Order.created_at.desc()).all()
+    customer_reviews = Review.query.filter(Review.user_id == customer.id).all()
+    total_spent = sum(order.total_amount for order in customer_orders) if customer_orders else 0
+    
+    try:
+        return render_template('dashboards/customer_dashboard.html',
+                             customer_orders=customer_orders,
+                             customer_reviews=customer_reviews,
+                             total_spent=total_spent)
+    except Exception as e:
+        return f"Template Error: {str(e)}"
 
 
 if __name__ == "__main__":
