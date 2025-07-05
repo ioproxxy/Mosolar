@@ -929,13 +929,23 @@ def customer_dashboard():
         flash('Access denied. Customer account required.', 'error')
         return redirect(url_for('index'))
     
-    # Get customer-specific data
-    customer_orders = Order.query.filter(Order.user_id == current_user.id).order_by(Order.created_at.desc()).all()
-    customer_reviews = Review.query.filter(Review.user_id == current_user.id).all()
-    
-    return render_template('dashboards/customer_dashboard.html',
-                         customer_orders=customer_orders,
-                         customer_reviews=customer_reviews)
+    try:
+        # Get customer-specific data with proper imports
+        from models import Order, Review, OrderItem
+        customer_orders = Order.query.filter(Order.user_id == current_user.id).order_by(Order.created_at.desc()).all()
+        customer_reviews = Review.query.filter(Review.user_id == current_user.id).all()
+        
+        # Calculate order item counts manually to avoid relationship loading issues
+        for order in customer_orders:
+            order.item_count = OrderItem.query.filter_by(order_id=order.id).count()
+        
+        return render_template('dashboards/customer_dashboard.html',
+                             customer_orders=customer_orders,
+                             customer_reviews=customer_reviews)
+    except Exception as e:
+        app.logger.error(f"Error in customer dashboard: {str(e)}")
+        flash('An error occurred loading your dashboard. Please try again.', 'error')
+        return redirect(url_for('index'))
 
 # 404 Page not found
 @app.errorhandler(404)
@@ -1865,8 +1875,20 @@ def download_invoice(order_id):
 @login_required
 def my_orders():
     """View user's orders with PDF download links"""
-    orders = Order.query.filter_by(user_id=current_user.id).order_by(Order.created_at.desc()).all()
-    return render_template('my_orders.html', orders=orders)
+    try:
+        from models import Order, OrderItem
+        orders = Order.query.filter_by(user_id=current_user.id).order_by(Order.created_at.desc()).all()
+        
+        # Load order items manually to avoid relationship issues
+        for order in orders:
+            order.items_list = OrderItem.query.filter_by(order_id=order.id).all()
+            order.item_count = len(order.items_list)
+        
+        return render_template('my_orders.html', orders=orders)
+    except Exception as e:
+        app.logger.error(f"Error in my_orders: {str(e)}")
+        flash('An error occurred loading your orders. Please try again.', 'error')
+        return redirect(url_for('profile'))
 
 
 @app.route('/installer/tickets')
