@@ -46,7 +46,7 @@
                     
                     <!-- User Menu -->
                     <div class="flex items-center space-x-3">
-                        <span class="text-sm text-gray-600">Welcome, {{ (current_user.first_name or current_user.username) if current_user.is_authenticated else 'Guest' }}</span>
+                        <span class="text-sm text-gray-600">Welcome, {{ current_user.first_name or current_user.username }}</span>
                         <div class="relative">
                             <button onclick="toggleUserMenu()" class="flex items-center space-x-1 bg-amber-600 text-white px-3 py-2 rounded-lg hover:bg-amber-700 transition">
                                 <i class="fas fa-user"></i>

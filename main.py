@@ -925,40 +925,17 @@ def driver_dashboard():
 @login_required
 def customer_dashboard():
     """Customer dashboard for order tracking and account management"""
-    try:
-        if not current_user.is_customer():
-            flash('Access denied. Customer account required.', 'error')
-            return redirect(url_for('index'))
-        
-        # Get customer-specific data
-        customer_orders = Order.query.filter(Order.user_id == current_user.id).order_by(Order.created_at.desc()).all()
-        customer_reviews = Review.query.filter(Review.user_id == current_user.id).all()
-        
-        # Calculate total spent safely
-        total_spent = 0
-        if customer_orders:
-            for order in customer_orders:
-                if order.total_amount:
-                    total_spent += float(order.total_amount)
-        
-        # Calculate environmental impact metrics
-        co2_saved = round(total_spent * 0.02, 1) if total_spent else 0
-        trees_equivalent = round(total_spent * 0.05) if total_spent else 0
-        energy_saved = round(total_spent * 0.01, 1) if total_spent else 0
-        
-        return render_template('dashboards/customer_dashboard.html',
-                             customer_orders=customer_orders,
-                             customer_reviews=customer_reviews,
-                             total_spent=total_spent,
-                             co2_saved=co2_saved,
-                             trees_equivalent=trees_equivalent,
-                             energy_saved=energy_saved)
-    except Exception as e:
-        app.logger.error(f"Customer dashboard error: {str(e)}")
-        import traceback
-        app.logger.error(traceback.format_exc())
-        flash('Dashboard temporarily unavailable. Please try again.', 'error')
+    if not current_user.is_customer():
+        flash('Access denied. Customer account required.', 'error')
         return redirect(url_for('index'))
+    
+    # Get customer-specific data
+    customer_orders = Order.query.filter(Order.user_id == current_user.id).order_by(Order.created_at.desc()).all()
+    customer_reviews = Review.query.filter(Review.user_id == current_user.id).all()
+    
+    return render_template('dashboards/customer_dashboard.html',
+                         customer_orders=customer_orders,
+                         customer_reviews=customer_reviews)
 
 # 404 Page not found
 @app.errorhandler(404)
@@ -1888,23 +1865,8 @@ def download_invoice(order_id):
 @login_required
 def my_orders():
     """View user's orders with PDF download links"""
-    try:
-        orders = Order.query.filter_by(user_id=current_user.id).order_by(Order.created_at.desc()).all()
-        
-        # Ensure orders have proper relationships loaded
-        for order in orders:
-            if not hasattr(order, 'items'):
-                order.items = []
-            if not hasattr(order, 'payment_method'):
-                order.payment_method = PaymentMethod.query.get(order.payment_method_id) if order.payment_method_id else None
-        
-        return render_template('my_orders.html', orders=orders)
-    except Exception as e:
-        app.logger.error(f"My orders error: {str(e)}")
-        import traceback
-        app.logger.error(traceback.format_exc())
-        flash('Orders page temporarily unavailable. Please try again.', 'error')
-        return redirect(url_for('index'))
+    orders = Order.query.filter_by(user_id=current_user.id).order_by(Order.created_at.desc()).all()
+    return render_template('my_orders.html', orders=orders)
 
 
 @app.route('/installer/tickets')
@@ -2047,27 +2009,6 @@ def assign_installation_ticket(ticket_id):
     
     flash('Ticket assigned successfully!', 'success')
     return redirect(url_for('view_installation_ticket', ticket_id=ticket_id))
-
-
-@app.route('/debug/customer-test')
-def debug_customer_test():
-    """Debug route to test customer dashboard rendering"""
-    # Simulate customer dashboard data
-    customer = User.query.filter_by(username='customer').first()
-    if not customer:
-        return "Customer user not found"
-    
-    customer_orders = Order.query.filter(Order.user_id == customer.id).order_by(Order.created_at.desc()).all()
-    customer_reviews = Review.query.filter(Review.user_id == customer.id).all()
-    total_spent = sum(order.total_amount for order in customer_orders) if customer_orders else 0
-    
-    try:
-        return render_template('dashboards/customer_dashboard.html',
-                             customer_orders=customer_orders,
-                             customer_reviews=customer_reviews,
-                             total_spent=total_spent)
-    except Exception as e:
-        return f"Template Error: {str(e)}"
 
 
 if __name__ == "__main__":
