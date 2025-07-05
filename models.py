@@ -124,7 +124,11 @@ class CartItem(db.Model):
         return f'<CartItem {self.id} - {self.quantity} x Product {self.product_id}>'
     
     def subtotal(self):
-        return Decimal(self.product.price) * self.quantity
+        from models import Product
+        product = Product.query.get(self.product_id)
+        if product:
+            return Decimal(product.price) * self.quantity
+        return Decimal('0.00')
 
 class PaymentMethod(db.Model):
     __tablename__ = 'payment_methods'

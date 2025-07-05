@@ -102,6 +102,14 @@ Mo Solar Technologies is a Flask-based e-commerce platform specializing in solar
 - Database connection security
 
 ## Recent Changes
+- July 5, 2025: Fixed Critical Database Relationship Issues & Customer Support Enhancement
+  - Resolved 500 server errors on customer dashboard and My Orders pages
+  - Fixed CartItem product relationship conflicts and database model issues
+  - Enhanced admin access to customer support tickets with dashboard integration
+  - Added customer support navigation to admin header and dashboard quick actions
+  - Created demo customer support tickets with admin response examples
+  - Fixed cart subtotal calculation to prevent relationship loading errors
+  - Streamlined database model relationships for better performance
 - July 4, 2025: Launched Professional Invoice & PDF Generation System
   - Created comprehensive invoice template management system for admins
   - Added editable invoice templates with company branding and payment instructions
