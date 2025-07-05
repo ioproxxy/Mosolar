@@ -26,7 +26,7 @@
             <div class="flex items-center justify-between">
                 <div>
                     <p class="text-green-100 text-sm font-medium">Total Spent</p>
-                    <p class="text-2xl font-bold">KSh {{ "{:,.2f}".format(total_spent) }}</p>
+                    <p class="text-2xl font-bold">KSh {{ "{:,.2f}".format(total_spent if total_spent else 0) }}</p>
                 </div>
                 <div class="bg-green-400 bg-opacity-30 p-3 rounded-full">
                     <i class="fas fa-dollar-sign text-xl"></i>
@@ -172,13 +172,13 @@
                         <h4 class="font-medium text-gray-900">Order #{{ order.id }}</h4>
                         <span class="text-sm text-gray-600">{{ order.created_at.strftime('%d %b %Y') }}</span>
                     </div>
-                    
+
                     <!-- Order Progress -->
                     <div class="relative">
                         <div class="flex items-center justify-between mb-2">
                             {% set status_steps = ['pending', 'paid', 'shipped', 'delivered'] %}
                             {% set current_step = status_steps.index(order.status) if order.status in status_steps else 0 %}
-                            
+
                             {% for i in range(4) %}
                             <div class="flex flex-col items-center">
                                 <div class="w-8 h-8 rounded-full flex items-center justify-center {% if i <= current_step %}bg-green-500 text-white{% else %}bg-gray-200 text-gray-500{% endif %}">
@@ -200,7 +200,7 @@
                             {% endfor %}
                         </div>
                     </div>
-                    
+
                     <div class="mt-4 text-sm text-gray-600">
                         <p><strong>Total:</strong> KSh {{ "{:,.2f}".format(order.total_amount) }}</p>
                         {% if order.status == 'shipped' %}

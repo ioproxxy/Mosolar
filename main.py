@@ -934,8 +934,12 @@ def customer_dashboard():
         customer_orders = Order.query.filter(Order.user_id == current_user.id).order_by(Order.created_at.desc()).all()
         customer_reviews = Review.query.filter(Review.user_id == current_user.id).all()
         
-        # Calculate total spent
-        total_spent = sum(order.total_amount for order in customer_orders) if customer_orders else 0
+        # Calculate total spent safely
+        total_spent = 0
+        if customer_orders:
+            for order in customer_orders:
+                if order.total_amount:
+                    total_spent += float(order.total_amount)
         
         return render_template('dashboards/customer_dashboard.html',
                              customer_orders=customer_orders,
@@ -1878,6 +1882,14 @@ def my_orders():
     """View user's orders with PDF download links"""
     try:
         orders = Order.query.filter_by(user_id=current_user.id).order_by(Order.created_at.desc()).all()
+        
+        # Ensure orders have proper relationships loaded
+        for order in orders:
+            if not hasattr(order, 'items'):
+                order.items = []
+            if not hasattr(order, 'payment_method'):
+                order.payment_method = PaymentMethod.query.get(order.payment_method_id) if order.payment_method_id else None
+        
         return render_template('my_orders.html', orders=orders)
     except Exception as e:
         app.logger.error(f"My orders error: {str(e)}")
