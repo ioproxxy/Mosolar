@@ -87,11 +87,12 @@ class Product(db.Model):
         return f'<Product {self.name}>'
     
     def average_rating(self):
-        if not self.reviews:
+        reviews_list = list(self.reviews)
+        if not reviews_list:
             return 0
         
-        total = sum(review.rating for review in self.reviews)
-        return total / len(self.reviews)
+        total = sum(review.rating for review in reviews_list)
+        return total / len(reviews_list)
 
 class Cart(db.Model):
     __tablename__ = 'carts'
@@ -107,7 +108,8 @@ class Cart(db.Model):
         return f'<Cart {self.id} for User {self.user_id}>'
     
     def total(self):
-        total = sum(item.subtotal() for item in self.items)
+        items_list = list(self.items)
+        total = sum(item.subtotal() for item in items_list)
         return total
 
 class CartItem(db.Model):
