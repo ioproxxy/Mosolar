@@ -22,7 +22,7 @@
                             <div class="flex flex-col md:flex-row md:items-center md:space-x-6 mb-4 md:mb-0">
                                 <div>
                                     <h3 class="text-lg font-semibold text-solar-black">
-                                        Order #{{ order.id | string | rjust(6, '0') }}
+                                        Order #{{ "%06d"|format(order.id) }}
                                     </h3>
                                     <p class="text-sm text-gray-600">
                                         Placed on {{ order.created_at.strftime('%B %d, %Y') }}
