@@ -690,16 +690,31 @@ def payment(order_id, payment_type):
                 return render_template('payment.html', order=order, payment_type=payment_type)
             
             # Process payment
-            result = process_mpesa_payment(order, phone_number)
+            try:
+                result = process_mpesa_payment(order, phone_number)
+                print(f"M-Pesa payment result: {result}")  # Debug logging
+            except Exception as e:
+                print(f"Error in process_mpesa_payment: {str(e)}")  # Debug logging
+                import traceback
+                traceback.print_exc()
+                flash(f'Payment processing failed: {str(e)}', 'danger')
+                return render_template('payment.html', order=order, payment_type=payment_type)
             
             if result['success']:
                 # Update order status and payment reference
-                order.status = 'paid'
-                order.payment_reference = result.get('transaction_id', 'N/A')
-                db.session.commit()
-                
-                flash('Payment successful', 'success')
-                return redirect(url_for('payment_success'))
+                try:
+                    order.status = 'paid'
+                    order.payment_reference = result.get('transaction_id', 'N/A')
+                    db.session.commit()
+                    print(f"M-Pesa: Order {order.id} status updated to paid")  # Debug logging
+                    
+                    flash('Payment successful', 'success')
+                    return redirect(url_for('payment_success'))
+                except Exception as e:
+                    print(f"M-Pesa: Error updating order status: {str(e)}")  # Debug logging
+                    db.session.rollback()
+                    flash(f'Payment completed but order update failed: {str(e)}', 'danger')
+                    return render_template('payment.html', order=order, payment_type=payment_type)
             else:
                 flash(result.get('message', 'Payment failed'), 'danger')
                 return render_template('payment.html', order=order, payment_type=payment_type)

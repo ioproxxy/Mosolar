@@ -102,6 +102,12 @@ Mo Solar Technologies is a Flask-based e-commerce platform specializing in solar
 - Database connection security
 
 ## Recent Changes
+- July 8, 2025: Enhanced M-Pesa Payment System Error Handling
+  - Added comprehensive fallback logic for missing or invalid M-Pesa API credentials
+  - Implemented smart detection for placeholder values in environment variables
+  - Added extensive debug logging to identify payment processing issues
+  - M-Pesa payments now work reliably in development mode when credentials are missing
+  - Payment system gracefully handles errors and provides clear user feedback
 - July 7, 2025: Fixed Critical Orders Page 500 Error
   - Resolved template error caused by missing Jinja2 'rjust' filter
   - Updated order ID formatting to use proper Jinja2 format filter
