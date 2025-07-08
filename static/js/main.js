@@ -168,6 +168,14 @@ function initFormValidation() {
         }, false);
     });
     
+    // Special handling for checkout form
+    const checkoutForm = document.getElementById('checkout-form');
+    if (checkoutForm) {
+        checkoutForm.addEventListener('submit', function(event) {
+            console.log('Checkout form submitting...'); // Debug
+        });
+    }
+    
     // Password strength meter
     const passwordInputs = document.querySelectorAll('input[type="password"][data-password-strength]');
     
