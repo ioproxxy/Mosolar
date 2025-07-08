@@ -141,7 +141,7 @@
                                         <div class="font-medium text-sm">{{ item.product.name }}</div>
                                         <div class="flex justify-between text-sm text-gray-500">
                                             <span>Qty: {{ item.quantity }}</span>
-                                            <span>KSh {{ "{:,.2f}".format(item.subtotal) }}</span>
+                                            <span>KSh {{ "%.2f"|format(item.subtotal|float) }}</span>
                                         </div>
                                     </div>
                                 </div>
@@ -152,7 +152,7 @@
                     <div class="space-y-4 mb-6">
                         <div class="flex justify-between border-b border-gray-200 pb-4">
                             <span class="text-gray-600">Subtotal</span>
-                            <span class="font-medium">KSh {{ "{:,.2f}".format(cart_total) }}</span>
+                            <span class="font-medium">KSh {{ "%.2f"|format(cart_total|float) }}</span>
                         </div>
                         <div class="flex justify-between border-b border-gray-200 pb-4">
                             <span class="text-gray-600">Shipping</span>
@@ -160,7 +160,7 @@
                         </div>
                         <div class="flex justify-between text-lg font-bold">
                             <span class="text-solar-dark-blue">Total</span>
-                            <span class="text-solar-blue">KSh {{ "{:,.2f}".format(cart_total) }}</span>
+                            <span class="text-solar-blue">KSh {{ "%.2f"|format(cart_total|float) }}</span>
                         </div>
                     </div>
                 </div>

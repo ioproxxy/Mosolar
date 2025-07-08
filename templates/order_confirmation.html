@@ -81,7 +81,7 @@
                             </div>
                             <div class="flex justify-between text-lg font-bold pt-2">
                                 <span class="text-solar-dark-blue">Total</span>
-                                <span class="text-solar-blue">KSh {{ "{:,.2f}".format(order.total_amount) }}</span>
+                                <span class="text-solar-blue">KSh {{ "%.2f"|format(order.total_amount|float) }}</span>
                             </div>
                         </div>
                     </div>

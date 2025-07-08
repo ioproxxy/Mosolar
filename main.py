@@ -514,7 +514,7 @@ def remove_from_cart(item_id):
 @app.route('/checkout', methods=['GET', 'POST'])
 def checkout():
     """Checkout page and order creation"""
-    print(f"CHECKOUT: {request.method} request received")  # Debug
+    print(f"CHECKOUT: {getattr(request, 'method', 'UNKNOWN')} request received")  # Debug
     try:
         cart_items = []
         total = 0
@@ -553,7 +553,7 @@ def checkout():
             contact_phone = request.form.get('contact_phone')
             contact_email = request.form.get('contact_email')
             
-            print(f"Form data: payment_method_id={payment_method_id}, shipping_address={shipping_address}")  # Debug
+            print(f"Form data: payment_method_id={payment_method_id}, shipping_address={shipping_address or 'None'}")  # Debug
             
             # Validate required fields
             if not all([payment_method_id, shipping_address, shipping_city, shipping_country, 
@@ -580,12 +580,12 @@ def checkout():
                 
                 db.session.add(order)
                 db.session.commit()
-                print(f"Order created successfully with ID: {order.id}")  # Debug
+                print(f"Order created successfully with ID: {getattr(order, 'id', 'UNKNOWN')}")  # Debug
             except Exception as e:
-                print(f"Error creating order: {str(e)}")  # Debug
+                print(f"Error creating order: {str(e) if e else 'Unknown error'}")  # Debug
                 import traceback
                 traceback.print_exc()
-                flash(f'Error creating order: {str(e)}', 'danger')
+                flash(f'Error creating order: {str(e) if e else "Unknown error"}', 'danger')
                 return render_template('checkout.html', cart_items=cart_items, total=total, user=current_user)
             
             # Add order items
@@ -647,10 +647,10 @@ def checkout():
             flash('Please login to checkout', 'info')
             return redirect(url_for('login', next=url_for('checkout')))
     except Exception as e:
-        print(f"CHECKOUT ERROR: {str(e)}")  # Debug
+        print(f"CHECKOUT ERROR: {str(e) if e else 'Unknown error'}")  # Debug
         import traceback
         traceback.print_exc()
-        flash(f'Checkout error: {str(e)}', 'danger')
+        flash('Checkout error occurred. Please try again.', 'danger')
         return redirect(url_for('cart'))
 
 # Payment page for different payment methods
