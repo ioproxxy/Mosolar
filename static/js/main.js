@@ -168,11 +168,46 @@ function initFormValidation() {
         }, false);
     });
     
-    // Special handling for checkout form
+    // Special handling for checkout form - force submission
     const checkoutForm = document.getElementById('checkout-form');
     if (checkoutForm) {
-        checkoutForm.addEventListener('submit', function(event) {
+        // Remove any existing event listeners that might prevent submission
+        const newForm = checkoutForm.cloneNode(true);
+        checkoutForm.parentNode.replaceChild(newForm, checkoutForm);
+        
+        // Add minimal validation only
+        newForm.addEventListener('submit', function(event) {
             console.log('Checkout form submitting...'); // Debug
+            
+            // Basic required field validation
+            const requiredFields = newForm.querySelectorAll('[required]');
+            let allValid = true;
+            
+            requiredFields.forEach(field => {
+                if (!field.value.trim()) {
+                    field.style.borderColor = 'red';
+                    allValid = false;
+                } else {
+                    field.style.borderColor = '';
+                }
+            });
+            
+            if (!allValid) {
+                event.preventDefault();
+                alert('Please fill in all required fields.');
+                return false;
+            }
+            
+            // Check if a payment method is selected
+            const paymentMethod = newForm.querySelector('input[name="payment_method_id"]:checked');
+            if (!paymentMethod) {
+                event.preventDefault();
+                alert('Please select a payment method.');
+                return false;
+            }
+            
+            console.log('Form validation passed, submitting...');
+            return true;
         });
     }
     
