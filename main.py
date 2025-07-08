@@ -514,7 +514,12 @@ def remove_from_cart(item_id):
 @app.route('/checkout', methods=['GET', 'POST'])
 def checkout():
     """Checkout page and order creation"""
-    print(f"CHECKOUT: {getattr(request, 'method', 'UNKNOWN')} request received")  # Debug
+    print(f"=== CHECKOUT FUNCTION CALLED ===")
+    print(f"Request method: {request.method}")
+    print(f"Request form data: {dict(request.form)}")
+    print(f"Request args: {dict(request.args)}")
+    print(f"User authenticated: {current_user.is_authenticated}")
+    print(f"User ID: {getattr(current_user, 'id', 'None')}")  # Debug
     try:
         cart_items = []
         total = 0
