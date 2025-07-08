@@ -32,7 +32,10 @@
                             <div class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
                                 <i class="fas fa-lock text-gray-400"></i>
                             </div>
-                            <input type="password" id="password" name="password" class="border border-gray-300 focus:ring-2 focus:ring-solar-green focus:border-solar-green rounded-md pl-10 w-full p-2.5" placeholder="Enter your password" required>
+                            <input type="password" id="password" name="password" class="border border-gray-300 focus:ring-2 focus:ring-solar-green focus:border-solar-green rounded-md pl-10 pr-10 w-full p-2.5" placeholder="Enter your password" required>
+                            <button type="button" id="togglePassword" class="absolute inset-y-0 right-0 flex items-center pr-3 cursor-pointer">
+                                <i id="passwordIcon" class="fas fa-eye text-gray-400 hover:text-gray-600 transition-colors duration-200"></i>
+                            </button>
                             <div id="password-error" class="text-red-500 text-sm mt-1 hidden"></div>
                         </div>
                     </div>
@@ -60,4 +63,27 @@
         </div>
     </div>
 </section>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const togglePassword = document.getElementById('togglePassword');
+    const passwordField = document.getElementById('password');
+    const passwordIcon = document.getElementById('passwordIcon');
+    
+    togglePassword.addEventListener('click', function() {
+        // Toggle the password field type
+        const type = passwordField.getAttribute('type') === 'password' ? 'text' : 'password';
+        passwordField.setAttribute('type', type);
+        
+        // Toggle the icon
+        if (type === 'password') {
+            passwordIcon.classList.remove('fa-eye-slash');
+            passwordIcon.classList.add('fa-eye');
+        } else {
+            passwordIcon.classList.remove('fa-eye');
+            passwordIcon.classList.add('fa-eye-slash');
+        }
+    });
+});
+</script>
 {% endblock %}
