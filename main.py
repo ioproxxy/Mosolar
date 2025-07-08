@@ -540,6 +540,7 @@ def checkout():
             
         # Process checkout
         if request.method == 'POST':
+            print("Checkout POST request received")  # Debug
             # Get form data
             payment_method_id = request.form.get('payment_method', type=int)
             shipping_address = request.form.get('shipping_address')
@@ -549,28 +550,40 @@ def checkout():
             contact_phone = request.form.get('contact_phone')
             contact_email = request.form.get('contact_email')
             
+            print(f"Form data: payment_method_id={payment_method_id}, shipping_address={shipping_address}")  # Debug
+            
             # Validate required fields
             if not all([payment_method_id, shipping_address, shipping_city, shipping_country, 
                         shipping_postal_code, contact_phone, contact_email]):
+                print("Validation failed - missing required fields")  # Debug
                 flash('All fields are required', 'danger')
                 return render_template('checkout.html', cart_items=cart_items, total=total, user=current_user)
             
             # Create order
-            order = Order(
-                user_id=current_user.id,
-                payment_method_id=payment_method_id,
-                status='pending',
-                total_amount=total,
-                shipping_address=shipping_address,
-                shipping_city=shipping_city,
-                shipping_country=shipping_country,
-                shipping_postal_code=shipping_postal_code,
-                contact_phone=contact_phone,
-                contact_email=contact_email
-            )
-            
-            db.session.add(order)
-            db.session.commit()
+            try:
+                print("Creating order...")  # Debug
+                order = Order(
+                    user_id=current_user.id,
+                    payment_method_id=payment_method_id,
+                    status='pending',
+                    total_amount=total,
+                    shipping_address=shipping_address,
+                    shipping_city=shipping_city,
+                    shipping_country=shipping_country,
+                    shipping_postal_code=shipping_postal_code,
+                    contact_phone=contact_phone,
+                    contact_email=contact_email
+                )
+                
+                db.session.add(order)
+                db.session.commit()
+                print(f"Order created successfully with ID: {order.id}")  # Debug
+            except Exception as e:
+                print(f"Error creating order: {str(e)}")  # Debug
+                import traceback
+                traceback.print_exc()
+                flash(f'Error creating order: {str(e)}', 'danger')
+                return render_template('checkout.html', cart_items=cart_items, total=total, user=current_user)
             
             # Add order items
             for item in cart_items:
@@ -594,14 +607,19 @@ def checkout():
             
             # Redirect to payment page
             payment_method = PaymentMethod.query.get(payment_method_id)
+            print(f"Payment method found: {payment_method.name if payment_method else 'None'} (ID: {payment_method_id})")  # Debug
             
             if payment_method and payment_method.code == 'card':
+                print("Redirecting to card payment")  # Debug
                 return redirect(url_for('payment', order_id=order.id, payment_type='card'))
             elif payment_method and payment_method.code == 'mpesa':
+                print("Redirecting to M-Pesa payment")  # Debug
                 return redirect(url_for('payment', order_id=order.id, payment_type='mpesa'))
             elif payment_method and payment_method.code == 'airtel':
+                print("Redirecting to Airtel payment")  # Debug
                 return redirect(url_for('payment', order_id=order.id, payment_type='airtel'))
             else:
+                print(f"Invalid payment method: {payment_method.code if payment_method else 'None'}")  # Debug
                 flash('Invalid payment method', 'danger')
                 return redirect(url_for('checkout'))
         
