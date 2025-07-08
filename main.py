@@ -514,12 +514,14 @@ def remove_from_cart(item_id):
 @app.route('/checkout', methods=['GET', 'POST'])
 def checkout():
     """Checkout page and order creation"""
-    cart_items = []
-    total = 0
-    
-    # Get cart items and total
-    if current_user.is_authenticated:
-        cart = Cart.query.filter_by(user_id=current_user.id).first()
+    print(f"CHECKOUT: {request.method} request received")  # Debug
+    try:
+        cart_items = []
+        total = 0
+        
+        # Get cart items and total
+        if current_user.is_authenticated:
+            cart = Cart.query.filter_by(user_id=current_user.id).first()
         
         if cart and cart.items:
             for item in cart.items:
@@ -535,12 +537,13 @@ def checkout():
                     total += subtotal
         
         if not cart_items:
+            print("CHECKOUT: Cart is empty, redirecting")  # Debug
             flash('Your cart is empty', 'warning')
             return redirect(url_for('cart'))
             
         # Process checkout
         if request.method == 'POST':
-            print("Checkout POST request received")  # Debug
+            print("CHECKOUT: Processing POST request")  # Debug
             # Get form data
             payment_method_id = request.form.get('payment_method', type=int)
             shipping_address = request.form.get('shipping_address')
@@ -636,13 +639,19 @@ def checkout():
                     preferred_method_id = method.id
                     break
         
-        return render_template('checkout.html', cart_items=cart_items, total=total, 
-                              user=current_user, payment_methods=payment_methods,
-                              preferred_method_id=preferred_method_id)
-    else:
-        # Redirect to login
-        flash('Please login to checkout', 'info')
-        return redirect(url_for('login', next=url_for('checkout')))
+            return render_template('checkout.html', cart_items=cart_items, total=total, 
+                                  user=current_user, payment_methods=payment_methods,
+                                  preferred_method_id=preferred_method_id)
+        else:
+            # Redirect to login
+            flash('Please login to checkout', 'info')
+            return redirect(url_for('login', next=url_for('checkout')))
+    except Exception as e:
+        print(f"CHECKOUT ERROR: {str(e)}")  # Debug
+        import traceback
+        traceback.print_exc()
+        flash(f'Checkout error: {str(e)}', 'danger')
+        return redirect(url_for('cart'))
 
 # Payment page for different payment methods
 @app.route('/payment/<int:order_id>/<payment_type>', methods=['GET', 'POST'])
