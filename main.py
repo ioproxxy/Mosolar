@@ -514,19 +514,16 @@ def remove_from_cart(item_id):
 @app.route('/checkout', methods=['GET', 'POST'])
 def checkout():
     """Checkout page and order creation"""
-    print(f"=== CHECKOUT FUNCTION CALLED ===")
-    print(f"Request method: {request.method}")
-    print(f"Request form data: {dict(request.form)}")
-    print(f"Request args: {dict(request.args)}")
-    print(f"User authenticated: {current_user.is_authenticated}")
-    print(f"User ID: {getattr(current_user, 'id', 'None')}")  # Debug
+    if not current_user.is_authenticated:
+        flash('Please login to checkout', 'info')
+        return redirect(url_for('login', next=url_for('checkout')))
+    
     try:
         cart_items = []
         total = 0
         
         # Get cart items and total
-        if current_user.is_authenticated:
-            cart = Cart.query.filter_by(user_id=current_user.id).first()
+        cart = Cart.query.filter_by(user_id=current_user.id).first()
         
         if cart and cart.items:
             for item in cart.items:
@@ -540,36 +537,70 @@ def checkout():
                         'subtotal': subtotal
                     })
                     total += subtotal
+                else:
+                    # Remove items that are out of stock or don't exist
+                    if item:
+                        db.session.delete(item)
+        
+        if cart_items:
+            db.session.commit()
         
         if not cart_items:
-            print("CHECKOUT: Cart is empty, redirecting")  # Debug
-            flash('Your cart is empty', 'warning')
+            flash('Your cart is empty or contains unavailable items', 'warning')
             return redirect(url_for('cart'))
             
         # Process checkout
         if request.method == 'POST':
-            print("CHECKOUT: Processing POST request")  # Debug
             # Get form data
-            payment_method_id = request.form.get('payment_method', type=int)
-            shipping_address = request.form.get('shipping_address')
-            shipping_city = request.form.get('shipping_city')
-            shipping_country = request.form.get('shipping_country')
-            shipping_postal_code = request.form.get('shipping_postal_code')
-            contact_phone = request.form.get('contact_phone')
-            contact_email = request.form.get('contact_email')
-            
-            print(f"Form data: payment_method_id={payment_method_id}, shipping_address={shipping_address or 'None'}")  # Debug
+            payment_method_id = request.form.get('payment_method_id', type=int)
+            shipping_address = request.form.get('shipping_address', '').strip()
+            shipping_city = request.form.get('shipping_city', '').strip()
+            shipping_country = request.form.get('shipping_country', '').strip()
+            shipping_postal_code = request.form.get('shipping_postal_code', '').strip()
+            contact_phone = request.form.get('contact_phone', '').strip()
+            contact_email = request.form.get('contact_email', '').strip()
             
             # Validate required fields
-            if not all([payment_method_id, shipping_address, shipping_city, shipping_country, 
-                        shipping_postal_code, contact_phone, contact_email]):
-                print("Validation failed - missing required fields")  # Debug
-                flash('All fields are required', 'danger')
-                return render_template('checkout.html', cart_items=cart_items, total=total, user=current_user)
+            missing_fields = []
+            if not payment_method_id:
+                missing_fields.append('Payment method')
+            if not shipping_address:
+                missing_fields.append('Shipping address')
+            if not shipping_city:
+                missing_fields.append('City')
+            if not shipping_country:
+                missing_fields.append('Country')
+            if not shipping_postal_code:
+                missing_fields.append('Postal code')
+            if not contact_phone:
+                missing_fields.append('Phone number')
+            if not contact_email:
+                missing_fields.append('Email address')
+            
+            if missing_fields:
+                flash(f'Please fill in the following required fields: {", ".join(missing_fields)}', 'danger')
+                payment_methods = PaymentMethod.query.filter_by(is_active=True).all()
+                return render_template('checkout.html', 
+                                     cart_items=cart_items, 
+                                     total=total, 
+                                     cart_total=total,
+                                     user=current_user, 
+                                     payment_methods=payment_methods)
+            
+            # Validate payment method
+            payment_method = PaymentMethod.query.get(payment_method_id)
+            if not payment_method or not payment_method.is_active:
+                flash('Invalid payment method selected', 'danger')
+                payment_methods = PaymentMethod.query.filter_by(is_active=True).all()
+                return render_template('checkout.html', 
+                                     cart_items=cart_items, 
+                                     total=total, 
+                                     cart_total=total,
+                                     user=current_user, 
+                                     payment_methods=payment_methods)
             
             # Create order
             try:
-                print("Creating order...")  # Debug
                 order = Order(
                     user_id=current_user.id,
                     payment_method_id=payment_method_id,
@@ -584,55 +615,56 @@ def checkout():
                 )
                 
                 db.session.add(order)
+                db.session.flush()  # Get order ID without committing
+                
+                # Add order items
+                for item in cart_items:
+                    order_item = OrderItem(
+                        order_id=order.id,
+                        product_id=item['product'].id,
+                        quantity=item['quantity'],
+                        price=item['product'].price
+                    )
+                    db.session.add(order_item)
+                    
+                    # Update product stock
+                    product = item['product']
+                    product.stock -= item['quantity']
+                
+                # Empty cart
+                CartItem.query.filter_by(cart_id=cart.id).delete()
+                
                 db.session.commit()
-                print(f"Order created successfully with ID: {getattr(order, 'id', 'UNKNOWN')}")  # Debug
+                
+                # Redirect to payment page
+                if payment_method.code == 'card':
+                    return redirect(url_for('payment', order_id=order.id, payment_type='card'))
+                elif payment_method.code == 'mpesa':
+                    return redirect(url_for('payment', order_id=order.id, payment_type='mpesa'))
+                elif payment_method.code == 'airtel':
+                    return redirect(url_for('payment', order_id=order.id, payment_type='airtel'))
+                else:
+                    flash('Invalid payment method', 'danger')
+                    return redirect(url_for('checkout'))
+                    
             except Exception as e:
-                print(f"Error creating order: {str(e) if e else 'Unknown error'}")  # Debug
-                import traceback
-                traceback.print_exc()
-                flash(f'Error creating order: {str(e) if e else "Unknown error"}', 'danger')
-                return render_template('checkout.html', cart_items=cart_items, total=total, user=current_user)
-            
-            # Add order items
-            for item in cart_items:
-                order_item = OrderItem(
-                    order_id=order.id,
-                    product_id=item['product'].id,
-                    quantity=item['quantity'],
-                    price=item['product'].price
-                )
-                
-                db.session.add(order_item)
-                
-                # Update product stock
-                product = item['product']
-                product.stock -= item['quantity']
-            
-            # Empty cart
-            CartItem.query.filter_by(cart_id=cart.id).delete()
-            
-            db.session.commit()
-            
-            # Redirect to payment page
-            payment_method = PaymentMethod.query.get(payment_method_id)
-            print(f"Payment method found: {payment_method.name if payment_method else 'None'} (ID: {payment_method_id})")  # Debug
-            
-            if payment_method and payment_method.code == 'card':
-                print("Redirecting to card payment")  # Debug
-                return redirect(url_for('payment', order_id=order.id, payment_type='card'))
-            elif payment_method and payment_method.code == 'mpesa':
-                print("Redirecting to M-Pesa payment")  # Debug
-                return redirect(url_for('payment', order_id=order.id, payment_type='mpesa'))
-            elif payment_method and payment_method.code == 'airtel':
-                print("Redirecting to Airtel payment")  # Debug
-                return redirect(url_for('payment', order_id=order.id, payment_type='airtel'))
-            else:
-                print(f"Invalid payment method: {payment_method.code if payment_method else 'None'}")  # Debug
-                flash('Invalid payment method', 'danger')
-                return redirect(url_for('checkout'))
+                db.session.rollback()
+                app.logger.error(f'Error creating order: {str(e)}')
+                flash('Error processing your order. Please try again.', 'danger')
+                payment_methods = PaymentMethod.query.filter_by(is_active=True).all()
+                return render_template('checkout.html', 
+                                     cart_items=cart_items, 
+                                     total=total, 
+                                     cart_total=total,
+                                     user=current_user, 
+                                     payment_methods=payment_methods)
         
-        # Get payment methods
+        # GET request - show checkout form
         payment_methods = PaymentMethod.query.filter_by(is_active=True).all()
+        
+        if not payment_methods:
+            flash('No payment methods available. Please contact support.', 'danger')
+            return redirect(url_for('cart'))
         
         # Check if we have a direct payment method specified via query parameter
         preferred_payment = request.args.get('payment')
@@ -644,18 +676,17 @@ def checkout():
                     preferred_method_id = method.id
                     break
         
-            return render_template('checkout.html', cart_items=cart_items, total=total, 
-                                  user=current_user, payment_methods=payment_methods,
-                                  preferred_method_id=preferred_method_id)
-        else:
-            # Redirect to login
-            flash('Please login to checkout', 'info')
-            return redirect(url_for('login', next=url_for('checkout')))
+        return render_template('checkout.html', 
+                             cart_items=cart_items, 
+                             total=total, 
+                             cart_total=total,
+                             user=current_user, 
+                             payment_methods=payment_methods,
+                             preferred_method_id=preferred_method_id)
+                             
     except Exception as e:
-        print(f"CHECKOUT ERROR: {str(e) if e else 'Unknown error'}")  # Debug
-        import traceback
-        traceback.print_exc()
-        flash('Checkout error occurred. Please try again.', 'danger')
+        app.logger.error(f'Checkout error: {str(e)}')
+        flash('An error occurred during checkout. Please try again.', 'danger')
         return redirect(url_for('cart'))
 
 # Payment page for different payment methods
