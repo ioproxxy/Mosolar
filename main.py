@@ -514,6 +514,9 @@ def remove_from_cart(item_id):
 @app.route('/checkout', methods=['GET', 'POST'])
 def checkout():
     """Checkout page and order creation"""
+    print(f"DEBUG: Checkout route called with method: {request.method}")
+    print(f"DEBUG: Form data: {request.form}")
+    
     if not current_user.is_authenticated:
         flash('Please login to checkout', 'info')
         return redirect(url_for('login', next=url_for('checkout')))
@@ -551,6 +554,9 @@ def checkout():
             
         # Process checkout
         if request.method == 'POST':
+            print(f"DEBUG: Processing POST request")
+            print(f"DEBUG: All form fields: {dict(request.form)}")
+            
             # Get form data
             payment_method_id = request.form.get('payment_method_id', type=int)
             shipping_address = request.form.get('shipping_address', '').strip()
@@ -559,6 +565,8 @@ def checkout():
             shipping_postal_code = request.form.get('shipping_postal_code', '').strip()
             contact_phone = request.form.get('contact_phone', '').strip()
             contact_email = request.form.get('contact_email', '').strip()
+            
+            print(f"DEBUG: Extracted data - Payment method ID: {payment_method_id}, Address: {shipping_address}, City: {shipping_city}")
             
             # Validate required fields
             missing_fields = []
