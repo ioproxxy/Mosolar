@@ -693,6 +693,10 @@ def checkout():
                              preferred_method_id=preferred_method_id)
                              
     except Exception as e:
+        print(f"CHECKOUT ERROR: {str(e)}")
+        print(f"CHECKOUT ERROR traceback: {e.__class__.__name__}: {str(e)}")
+        import traceback
+        traceback.print_exc()
         app.logger.error(f'Checkout error: {str(e)}')
         flash('An error occurred during checkout. Please try again.', 'danger')
         return redirect(url_for('cart'))
