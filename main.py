@@ -108,9 +108,11 @@ def login():
         return redirect(url_for('index'))
         
     if request.method == 'POST':
-        login_identifier = request.form.get('email')  # Can be email or username
+        login_identifier = request.form.get('username') or request.form.get('email')  # Can be email or username
         password = request.form.get('password')
         remember = 'remember' in request.form
+        
+        print(f"DEBUG LOGIN: identifier={login_identifier}, password={'*' * len(password) if password else None}")
         
         # Try to find user by email first, then by username
         user = User.query.filter_by(email=login_identifier).first()
@@ -516,8 +518,11 @@ def checkout():
     """Checkout page and order creation"""
     print(f"DEBUG: Checkout route called with method: {request.method}")
     print(f"DEBUG: Form data: {request.form}")
+    print(f"DEBUG: Current user authenticated: {current_user.is_authenticated}")
+    print(f"DEBUG: Current user: {current_user}")
     
     if not current_user.is_authenticated:
+        print("DEBUG: User not authenticated, redirecting to login")
         flash('Please login to checkout', 'info')
         return redirect(url_for('login', next=url_for('checkout')))
     
@@ -657,6 +662,10 @@ def checkout():
                     
             except Exception as e:
                 db.session.rollback()
+                print(f"ERROR creating order: {str(e)}")
+                print(f"ERROR traceback: {e.__class__.__name__}: {str(e)}")
+                import traceback
+                traceback.print_exc()
                 app.logger.error(f'Error creating order: {str(e)}')
                 flash('Error processing your order. Please try again.', 'danger')
                 payment_methods = PaymentMethod.query.filter_by(is_active=True).all()
