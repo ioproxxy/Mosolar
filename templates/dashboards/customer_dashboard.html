@@ -336,17 +336,17 @@
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
             <div class="text-center p-4 bg-green-50 rounded-lg">
                 <i class="fas fa-leaf text-3xl text-green-600 mb-2"></i>
-                <p class="text-2xl font-bold text-green-600">{{ (customer_orders|sum(attribute='total_amount') * 0.02)|round(1) }}</p>
+                <p class="text-2xl font-bold text-green-600">{{ ((customer_orders|sum(attribute='total_amount')|float) * 0.02)|round(1) }}</p>
                 <p class="text-sm text-gray-600">Tons CO₂ Saved</p>
             </div>
             <div class="text-center p-4 bg-blue-50 rounded-lg">
                 <i class="fas fa-tree text-3xl text-blue-600 mb-2"></i>
-                <p class="text-2xl font-bold text-blue-600">{{ (customer_orders|sum(attribute='total_amount') * 0.05)|round }}</p>
+                <p class="text-2xl font-bold text-blue-600">{{ ((customer_orders|sum(attribute='total_amount')|float) * 0.05)|round }}</p>
                 <p class="text-sm text-gray-600">Trees Equivalent</p>
             </div>
             <div class="text-center p-4 bg-amber-50 rounded-lg">
                 <i class="fas fa-solar-panel text-3xl text-amber-600 mb-2"></i>
-                <p class="text-2xl font-bold text-amber-600">{{ (customer_orders|sum(attribute='total_amount') * 0.01)|round(1) }}</p>
+                <p class="text-2xl font-bold text-amber-600">{{ ((customer_orders|sum(attribute='total_amount')|float) * 0.01)|round(1) }}</p>
                 <p class="text-sm text-gray-600">kWh Generated</p>
             </div>
         </div>
@@ -378,7 +378,7 @@
     function initializeCharts() {
         // Spending Chart
         const spendingCtx = document.getElementById('spendingChart').getContext('2d');
-        const totalSpent = {{ customer_orders|sum(attribute='total_amount') or 0 }};
+        const totalSpent = {{ (customer_orders|sum(attribute='total_amount')|float) or 0 }};
         new Chart(spendingCtx, {
             type: 'line',
             data: {
@@ -386,12 +386,12 @@
                 datasets: [{
                     label: 'Monthly Spending (KSh)',
                     data: [
-                        {{ (customer_orders|sum(attribute='total_amount') * 0.1)|round }},
-                        {{ (customer_orders|sum(attribute='total_amount') * 0.15)|round }},
-                        {{ (customer_orders|sum(attribute='total_amount') * 0.2)|round }},
-                        {{ (customer_orders|sum(attribute='total_amount') * 0.25)|round }},
-                        {{ (customer_orders|sum(attribute='total_amount') * 0.15)|round }},
-                        {{ (customer_orders|sum(attribute='total_amount') * 0.15)|round }}
+                        {{ ((customer_orders|sum(attribute='total_amount')|float) * 0.1)|round }},
+                        {{ ((customer_orders|sum(attribute='total_amount')|float) * 0.15)|round }},
+                        {{ ((customer_orders|sum(attribute='total_amount')|float) * 0.2)|round }},
+                        {{ ((customer_orders|sum(attribute='total_amount')|float) * 0.25)|round }},
+                        {{ ((customer_orders|sum(attribute='total_amount')|float) * 0.15)|round }},
+                        {{ ((customer_orders|sum(attribute='total_amount')|float) * 0.15)|round }}
                     ],
                     borderColor: 'rgb(34, 197, 94)',
                     backgroundColor: 'rgba(34, 197, 94, 0.1)',
@@ -444,9 +444,9 @@
                 datasets: [{
                     label: 'Environmental Impact',
                     data: [
-                        {{ (customer_orders|sum(attribute='total_amount') * 0.02)|round(1) }},
-                        {{ (customer_orders|sum(attribute='total_amount') * 0.05)|round }},
-                        {{ (customer_orders|sum(attribute='total_amount') * 0.01)|round(1) }}
+                        {{ ((customer_orders|sum(attribute='total_amount')|float) * 0.02)|round(1) }},
+                        {{ ((customer_orders|sum(attribute='total_amount')|float) * 0.05)|round }},
+                        {{ ((customer_orders|sum(attribute='total_amount')|float) * 0.01)|round(1) }}
                     ],
                     backgroundColor: [
                         'rgba(34, 197, 94, 0.6)',
