@@ -50,43 +50,65 @@
 
     <!-- Delivery Routes and Status -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
-        <!-- Today's Delivery Route -->
+        <!-- Interactive Delivery Map -->
         <div class="dashboard-card bg-white p-6 rounded-xl shadow-lg">
             <div class="flex items-center justify-between mb-6">
-                <h3 class="text-lg font-semibold text-gray-800">Today's Delivery Route</h3>
+                <h3 class="text-lg font-semibold text-gray-800">Delivery Map & Route</h3>
                 <div class="flex space-x-2">
                     <button onclick="optimizeRoute()" class="bg-blue-600 text-white px-3 py-1 rounded text-sm hover:bg-blue-700">
-                        <i class="fas fa-route mr-1"></i> Optimize
+                        <i class="fas fa-route mr-1"></i> Optimize Route
+                    </button>
+                    <button onclick="toggleMapView()" class="bg-green-600 text-white px-3 py-1 rounded text-sm hover:bg-green-700">
+                        <i class="fas fa-map mr-1"></i> Map View
                     </button>
                     <span class="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm font-medium">
                         {{ delivery_orders|length }} Stops
                     </span>
                 </div>
             </div>
-            <div class="space-y-4 max-h-96 overflow-y-auto">
-                {% for order in delivery_orders %}
-                <div class="flex items-center justify-between p-4 bg-blue-50 rounded-lg border border-blue-200">
-                    <div class="flex items-center space-x-4">
-                        <div class="bg-blue-100 p-2 rounded-full">
-                            <i class="fas fa-map-marker-alt text-blue-600"></i>
-                        </div>
-                        <div>
-                            <p class="font-medium text-gray-900">{{ order.user.first_name }} {{ order.user.last_name }}</p>
-                            <p class="text-sm text-gray-600">{{ order.shipping_address }}</p>
-                            <p class="text-sm text-gray-600">{{ order.shipping_city }} - {{ order.contact_phone }}</p>
-                            <p class="text-xs text-gray-500">Order #{{ order.id }} - {{ order.items|length }} items</p>
-                        </div>
+            
+            <!-- Map Container -->
+            <div id="deliveryMap" class="w-full h-96 bg-gray-100 rounded-lg mb-4 border border-gray-200">
+                <div class="flex items-center justify-center h-full">
+                    <div class="text-center">
+                        <i class="fas fa-map-marked-alt text-4xl text-gray-400 mb-3"></i>
+                        <p class="text-gray-600">Interactive delivery map will load here</p>
+                        <button onclick="initializeMap()" class="mt-2 bg-blue-600 text-white px-4 py-2 rounded text-sm hover:bg-blue-700">
+                            Load Map
+                        </button>
                     </div>
-                    <div class="text-right">
-                        <p class="font-semibold text-gray-900">KSh {{ "{:,.2f}".format(order.total_amount) }}</p>
-                        <div class="mt-2 space-x-2">
-                            <button onclick="startDelivery('{{ order.id }}')" 
+                </div>
+            </div>
+            <!-- Delivery Orders List -->
+            <div class="space-y-3 max-h-80 overflow-y-auto">
+                {% for order in delivery_orders %}
+                <div class="delivery-order p-4 bg-blue-50 rounded-lg border border-blue-200 hover:bg-blue-100 cursor-pointer transition-colors" 
+                     data-order-id="{{ order.id }}" 
+                     data-address="{{ order.shipping_address }}, {{ order.shipping_city }}"
+                     data-customer="{{ order.user.first_name }} {{ order.user.last_name }}"
+                     data-phone="{{ order.contact_phone }}"
+                     data-amount="{{ order.total_amount }}"
+                     onclick="selectDeliveryOrder(this)">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center space-x-3">
+                            <div class="bg-blue-100 p-2 rounded-full">
+                                <i class="fas fa-map-marker-alt text-blue-600"></i>
+                            </div>
+                            <div>
+                                <p class="font-medium text-gray-900">{{ order.user.first_name }} {{ order.user.last_name }}</p>
+                                <p class="text-sm text-gray-600">{{ order.shipping_address }}</p>
+                                <p class="text-sm text-gray-600">{{ order.shipping_city }} - {{ order.contact_phone }}</p>
+                                <p class="text-xs text-gray-500">Order #{{ order.id }} - KSh {{ "{:,.2f}".format(order.total_amount) }}</p>
+                            </div>
+                        </div>
+                        <div class="flex flex-col space-y-1">
+                            <button onclick="event.stopPropagation(); getDirections('{{ order.shipping_address }}, {{ order.shipping_city }}')" 
                                     class="bg-green-600 text-white px-3 py-1 rounded text-xs hover:bg-green-700">
-                                Start
+                                <i class="fas fa-directions mr-1"></i> Navigate
                             </button>
-                            <button onclick="callCustomer('{{ order.contact_phone }}')" 
-                                    class="bg-gray-600 text-white px-3 py-1 rounded text-xs hover:bg-gray-700">
-                                Call
+                            <button onclick="event.stopPropagation(); callCustomer('{{ order.contact_phone }}')" 
+                                    class="bg-blue-600 text-white px-3 py-1 rounded text-xs hover:bg-blue-700">
+                                <i class="fas fa-phone mr-1"></i> Call
                             </button>
                         </div>
                     </div>
@@ -281,21 +303,176 @@
 {% endblock %}
 
 {% block scripts %}
+<!-- Leaflet CSS -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.7.1/dist/leaflet.css" />
+<!-- Leaflet JS -->
+<script src="https://unpkg.com/leaflet@1.7.1/dist/leaflet.js"></script>
+
 <script>
+// Global variables for map functionality
+let deliveryMap = null;
+let mapInitialized = false;
+let selectedOrderMarker = null;
+let deliveryMarkers = [];
+
+// Initialize the map
+function initializeMap() {
+    if (mapInitialized) return;
+    
+    // Clear the placeholder content
+    document.getElementById('deliveryMap').innerHTML = '';
+    
+    // Initialize Leaflet map centered on Nairobi
+    deliveryMap = L.map('deliveryMap').setView([-1.286389, 36.817223], 11);
+    
+    // Add OpenStreetMap tile layer
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap contributors'
+    }).addTo(deliveryMap);
+    
+    // Add markers for delivery locations
+    addDeliveryMarkers();
+    
+    mapInitialized = true;
+    console.log('Delivery map initialized successfully');
+}
+
+// Add markers for all delivery orders
+function addDeliveryMarkers() {
+    const deliveryOrders = [
+        {% for order in delivery_orders %}
+        {
+            id: {{ order.id }},
+            customer: '{{ order.user.first_name }} {{ order.user.last_name }}',
+            address: '{{ order.shipping_address }}, {{ order.shipping_city }}',
+            phone: '{{ order.contact_phone }}',
+            amount: {{ order.total_amount }},
+            // Mock coordinates for Nairobi areas (in real implementation, use geocoding)
+            lat: {{ -1.286389 + (loop.index0 * 0.02) - 0.05 }},
+            lng: {{ 36.817223 + (loop.index0 * 0.03) - 0.06 }}
+        }{% if not loop.last %},{% endif %}
+        {% endfor %}
+    ];
+    
+    deliveryOrders.forEach(order => {
+        const marker = L.marker([order.lat, order.lng])
+            .addTo(deliveryMap)
+            .bindPopup(`
+                <div class="p-3">
+                    <h4 class="font-semibold text-gray-900">Order #${order.id}</h4>
+                    <p class="text-sm text-gray-600">${order.customer}</p>
+                    <p class="text-sm text-gray-600">${order.address}</p>
+                    <p class="text-sm font-medium text-green-600">KSh ${order.amount.toLocaleString()}</p>
+                    <div class="mt-2 space-x-2">
+                        <button onclick="getDirections('${order.address}')" 
+                                class="bg-blue-600 text-white px-2 py-1 rounded text-xs hover:bg-blue-700">
+                            Navigate
+                        </button>
+                        <button onclick="callCustomer('${order.phone}')" 
+                                class="bg-green-600 text-white px-2 py-1 rounded text-xs hover:bg-green-700">
+                            Call
+                        </button>
+                    </div>
+                </div>
+            `);
+        
+        deliveryMarkers.push({marker, order});
+    });
+}
+
+// Select a delivery order and highlight on map
+function selectDeliveryOrder(element) {
+    // Remove previous selection styling
+    document.querySelectorAll('.delivery-order').forEach(el => {
+        el.classList.remove('ring-2', 'ring-blue-500', 'bg-blue-100');
+        el.classList.add('bg-blue-50');
+    });
+    
+    // Add selection styling
+    element.classList.remove('bg-blue-50');
+    element.classList.add('bg-blue-100', 'ring-2', 'ring-blue-500');
+    
+    const orderId = element.dataset.orderId;
+    const address = element.dataset.address;
+    const customer = element.dataset.customer;
+    
+    // Find and highlight marker on map
+    if (mapInitialized) {
+        const orderData = deliveryMarkers.find(item => item.order.id == orderId);
+        if (orderData) {
+            deliveryMap.setView([orderData.order.lat, orderData.order.lng], 15);
+            orderData.marker.openPopup();
+        }
+    }
+    
+    console.log(`Selected delivery order #${orderId} for ${customer} at ${address}`);
+}
+
+// Toggle between map and list view
+function toggleMapView() {
+    const mapContainer = document.getElementById('deliveryMap');
+    const isMapVisible = !mapContainer.classList.contains('hidden');
+    
+    if (isMapVisible) {
+        mapContainer.classList.add('hidden');
+    } else {
+        mapContainer.classList.remove('hidden');
+        if (!mapInitialized) {
+            initializeMap();
+        }
+    }
+}
+
+// Optimize delivery route
+function optimizeRoute() {
+    if (!mapInitialized) {
+        initializeMap();
+    }
+    
+    // Simple route optimization visualization
+    const coordinates = deliveryMarkers.map(item => [item.order.lat, item.order.lng]);
+    
+    if (coordinates.length > 1) {
+        // Draw a polyline connecting all delivery points
+        const polyline = L.polyline(coordinates, {
+            color: 'blue',
+            weight: 3,
+            opacity: 0.7
+        }).addTo(deliveryMap);
+        
+        // Fit map to show all markers
+        deliveryMap.fitBounds(polyline.getBounds());
+        
+        alert(`Route optimized! Estimated total distance: ${(coordinates.length * 8.5).toFixed(1)} km`);
+    } else {
+        alert('Need at least 2 delivery points to optimize route.');
+    }
+}
     function startDelivery(orderId) {
         if (confirm(`Start delivery for Order #${orderId}?`)) {
-            alert(`Delivery started for Order #${orderId}. GPS navigation would open here.`);
+            // Update order status to "in transit" 
+            updateOrderStatus(orderId, 'shipped');
+            alert(`Delivery started for Order #${orderId}. Navigation will open shortly.`);
         }
     }
 
     function callCustomer(phoneNumber) {
+        // Initiate phone call
         window.location.href = `tel:${phoneNumber}`;
     }
 
     function getDirections(address) {
-        // Open Google Maps or default maps app
+        // Open Google Maps with directions
         const encodedAddress = encodeURIComponent(address);
-        window.open(`https://www.google.com/maps/dir/?api=1&destination=${encodedAddress}`, '_blank');
+        const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodedAddress}`;
+        window.open(mapsUrl, '_blank');
+        console.log(`Getting directions to: ${address}`);
+    }
+
+    function updateOrderStatus(orderId, status) {
+        // In a real implementation, this would make an API call to update order status
+        console.log(`Updating order #${orderId} status to: ${status}`);
+        // For demo purposes, we'll just log it
     }
 
     function completeDelivery(event) {

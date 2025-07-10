@@ -77,9 +77,11 @@
                                     <i class="fas fa-boxes mr-2"></i> Product Management
                                 </a>
                             {% endif %}
+                            {% if not current_user.is_driver() %}
                             <a href="{{ url_for('my_orders') }}" class="block px-4 py-2 text-sm text-solar-black hover:bg-gray-100">
                                 <i class="fas fa-shopping-bag mr-2"></i> My Orders
                             </a>
+                            {% endif %}
                             <a href="{{ url_for('profile') }}" class="block px-4 py-2 text-sm text-solar-black hover:bg-gray-100">
                                 <i class="fas fa-user mr-2"></i> My Profile
                             </a>
@@ -122,9 +124,11 @@
                             <i class="fas fa-boxes mr-2"></i> Product Management
                         </a>
                     {% endif %}
+                    {% if not current_user.is_driver() %}
                     <a href="{{ url_for('my_orders') }}" class="py-2 px-3 text-solar-black hover:bg-gray-100 rounded-md">
                         <i class="fas fa-shopping-bag mr-2"></i> My Orders
                     </a>
+                    {% endif %}
                     <a href="{{ url_for('profile') }}" class="py-2 px-3 text-solar-black hover:bg-gray-100 rounded-md">
                         <i class="fas fa-user mr-2"></i> My Profile
                     </a>
