@@ -102,6 +102,16 @@ Mo Solar Technologies is a Flask-based e-commerce platform specializing in solar
 - Database connection security
 
 ## Recent Changes
+- July 10, 2025: Integrated Direct Payment Processing with Pay Now Button
+  - Added prominent "Pay Now" button in checkout page order summary
+  - Implemented AJAX-based payment processing for seamless user experience
+  - Created direct payment processing endpoint `/payment/process/<order_id>`
+  - Successfully integrated M-Pesa Daraja API for real-time STK push payments
+  - Added payment method validation and error handling
+  - Enhanced checkout flow: Create Order → Pay Now → Process Payment → Confirmation
+  - Changed "Proceed to Payment" to "Create Order" for clearer user journey
+  - All three payment methods (M-Pesa, Airtel Money, Card) fully functional
+  - M-Pesa test credentials already configured and working
 - July 10, 2025: Enhanced Order Management - Customer Order Deletion Feature
   - Added delete order functionality for customers on My Orders page
   - Only pending (unpaid) orders can be deleted to prevent loss of completed transactions

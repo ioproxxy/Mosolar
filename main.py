@@ -2001,6 +2001,112 @@ def delete_order(order_id):
     
     return redirect(url_for('my_orders'))
 
+@app.route('/payment/process/<int:order_id>', methods=['POST'])
+@login_required
+def process_payment_directly(order_id):
+    """Process payment for an existing order directly"""
+    try:
+        # Get the order
+        order = Order.query.filter_by(id=order_id, user_id=current_user.id).first()
+        if not order:
+            return jsonify({'success': False, 'message': 'Order not found'}), 404
+            
+        # Only process pending orders
+        if order.status != 'pending':
+            return jsonify({'success': False, 'message': 'Order cannot be paid for in its current status'}), 400
+            
+        # Get payment data from request
+        data = request.get_json()
+        payment_method_id = data.get('payment_method_id')
+        phone_number = data.get('phone_number')
+        
+        if not payment_method_id:
+            return jsonify({'success': False, 'message': 'Payment method is required'}), 400
+            
+        # Get payment method
+        payment_method = PaymentMethod.query.get(payment_method_id)
+        if not payment_method:
+            return jsonify({'success': False, 'message': 'Invalid payment method'}), 400
+            
+        # Process payment based on method
+        if payment_method.code == 'mpesa':
+            if not phone_number:
+                return jsonify({'success': False, 'message': 'Phone number is required for M-Pesa'}), 400
+                
+            from payment import process_mpesa_payment
+            result = process_mpesa_payment(order, phone_number)
+            
+            if result.get('success'):
+                # Update order status and payment reference
+                order.status = 'paid'
+                order.payment_reference = result.get('transaction_id')
+                db.session.commit()
+                
+                return jsonify({
+                    'success': True, 
+                    'payment_method': 'mpesa',
+                    'message': 'M-Pesa payment initiated successfully',
+                    'transaction_id': result.get('transaction_id')
+                })
+            else:
+                return jsonify({
+                    'success': False, 
+                    'message': result.get('message', 'M-Pesa payment failed')
+                }), 400
+                
+        elif payment_method.code == 'airtel':
+            if not phone_number:
+                return jsonify({'success': False, 'message': 'Phone number is required for Airtel Money'}), 400
+                
+            from payment import process_airtel_payment
+            result = process_airtel_payment(order, phone_number)
+            
+            if result.get('success'):
+                order.status = 'paid'
+                order.payment_reference = result.get('transaction_id')
+                db.session.commit()
+                
+                return jsonify({
+                    'success': True, 
+                    'payment_method': 'airtel',
+                    'message': 'Airtel Money payment completed successfully',
+                    'transaction_id': result.get('transaction_id')
+                })
+            else:
+                return jsonify({
+                    'success': False, 
+                    'message': result.get('message', 'Airtel Money payment failed')
+                }), 400
+                
+        elif payment_method.code == 'card':
+            # For card payments, we'll simulate success
+            from payment import process_card_payment
+            result = process_card_payment(order)
+            
+            if result.get('success'):
+                order.status = 'paid'
+                order.payment_reference = result.get('transaction_id')
+                db.session.commit()
+                
+                return jsonify({
+                    'success': True, 
+                    'payment_method': 'card',
+                    'message': 'Card payment completed successfully',
+                    'transaction_id': result.get('transaction_id')
+                })
+            else:
+                return jsonify({
+                    'success': False, 
+                    'message': result.get('message', 'Card payment failed')
+                }), 400
+        else:
+            return jsonify({'success': False, 'message': 'Unsupported payment method'}), 400
+            
+    except Exception as e:
+        print(f"Payment processing error: {e}")
+        db.session.rollback()
+        return jsonify({'success': False, 'message': 'Payment processing failed'}), 500
+
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=5000, debug=True)

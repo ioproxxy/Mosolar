@@ -109,8 +109,8 @@
                                 Back to Cart
                             </a>
                             <button type="submit" class="flex-1 bg-solar-blue hover:bg-solar-dark-blue text-white font-bold py-3 px-4 rounded-md transition-colors duration-200 flex items-center justify-center">
-                                <i class="fas fa-credit-card mr-2"></i>
-                                Proceed to Payment
+                                <i class="fas fa-check mr-2"></i>
+                                Create Order
                             </button>
                         </div>
                     </form>
@@ -163,11 +163,129 @@
                             <span class="text-solar-blue">KSh {{ "%.2f"|format(total|float) }}</span>
                         </div>
                     </div>
+                    
+                    <!-- Pay Now Button -->
+                    <div class="mt-6">
+                        <button id="payNowBtn" onclick="initiatePayment()" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-4 px-4 rounded-lg transition-colors duration-200 flex items-center justify-center shadow-lg disabled:opacity-50 disabled:cursor-not-allowed">
+                            <i class="fas fa-credit-card mr-3"></i>
+                            <span id="payNowText">Pay Now - KSh {{ "%.2f"|format(total|float) }}</span>
+                            <div id="payNowSpinner" class="hidden ml-3">
+                                <div class="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
+                            </div>
+                        </button>
+                        <p class="text-sm text-gray-600 text-center mt-2">Complete your order details above, then click Pay Now</p>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
 </section>
+
+<script>
+function initiatePayment() {
+    // Validate form first
+    const form = document.getElementById('checkoutForm');
+    if (!form.checkValidity()) {
+        form.reportValidity();
+        return;
+    }
+    
+    // Get form data
+    const formData = new FormData(form);
+    const paymentMethodId = formData.get('payment_method_id');
+    const contactPhone = formData.get('contact_phone');
+    
+    if (!paymentMethodId) {
+        alert('Please select a payment method');
+        return;
+    }
+    
+    // Show loading state
+    const payNowBtn = document.getElementById('payNowBtn');
+    const payNowText = document.getElementById('payNowText');
+    const payNowSpinner = document.getElementById('payNowSpinner');
+    
+    payNowBtn.disabled = true;
+    payNowText.textContent = 'Processing...';
+    payNowSpinner.classList.remove('hidden');
+    
+    // Create order first, then process payment
+    fetch('/checkout', {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => {
+        if (response.redirected) {
+            // Order created successfully, extract order ID from redirect URL
+            const url = new URL(response.url);
+            const pathParts = url.pathname.split('/');
+            const orderIndex = pathParts.indexOf('payment');
+            if (orderIndex > 0 && pathParts[orderIndex - 1]) {
+                const orderId = pathParts[orderIndex - 1];
+                return processPayment(orderId, paymentMethodId, contactPhone);
+            }
+        }
+        throw new Error('Failed to create order');
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Error processing payment. Please try again.');
+        resetPayButton();
+    });
+}
+
+function processPayment(orderId, paymentMethodId, phoneNumber) {
+    return fetch(`/payment/process/${orderId}`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+            payment_method_id: paymentMethodId,
+            phone_number: phoneNumber
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            if (data.payment_method === 'mpesa') {
+                alert('M-Pesa payment initiated! Please check your phone for the STK push prompt.');
+                // Redirect to payment success or order confirmation
+                window.location.href = `/order-confirmation/${orderId}`;
+            } else {
+                // Handle other payment methods
+                window.location.href = data.redirect_url || `/order-confirmation/${orderId}`;
+            }
+        } else {
+            alert(data.message || 'Payment failed. Please try again.');
+            resetPayButton();
+        }
+    })
+    .catch(error => {
+        console.error('Payment error:', error);
+        alert('Payment processing failed. Please try again.');
+        resetPayButton();
+    });
+}
+
+function resetPayButton() {
+    const payNowBtn = document.getElementById('payNowBtn');
+    const payNowText = document.getElementById('payNowText');
+    const payNowSpinner = document.getElementById('payNowSpinner');
+    
+    payNowBtn.disabled = false;
+    payNowText.textContent = 'Pay Now - KSh {{ "%.2f"|format(total|float) }}';
+    payNowSpinner.classList.add('hidden');
+}
+
+// Add ID to the form for easier access
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.querySelector('form');
+    if (form) {
+        form.id = 'checkoutForm';
+    }
+});
+</script>
 {% endblock %}
 
 {% block scripts %}
