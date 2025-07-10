@@ -142,30 +142,14 @@
                             </div>
                         </div>
                         
-                        <a href="{{ url_for('checkout') }}" class="block w-full bg-solar-blue hover:bg-solar-dark-blue text-white text-center font-bold py-3 px-4 rounded-md transition-colors duration-200 mb-4">
+                        <!-- Main Checkout Button -->
+                        <a href="{{ url_for('checkout') }}" class="block w-full bg-solar-blue hover:bg-solar-dark-blue text-white text-center font-bold py-4 px-4 rounded-lg transition-colors duration-200 mb-6 shadow-lg">
+                            <i class="fas fa-shopping-cart mr-2"></i>
                             Proceed to Checkout
                         </a>
                         
                         <!-- Payment Method Quick Links -->
-                        <div class="mt-4 mb-6">
-                       <!--     <p class="text-sm text-gray-600 mb-3 text-center">Quick Payment Options:</p>
-                            <div class="grid grid-cols-3 gap-2">
-                                <a href="{{ url_for('checkout') }}?payment=mpesa" class="flex flex-col items-center justify-center bg-green-100 hover:bg-green-200 rounded-md py-2 px-1 transition-colors duration-200">
-                                    <i class="fas fa-mobile-alt text-green-600 text-lg mb-1"></i>
-                                    <span class="text-xs text-green-800">M-Pesa</span>
-                                </a>
-                                <a href="{{ url_for('checkout') }}?payment=airtel" class="flex flex-col items-center justify-center bg-red-100 hover:bg-red-200 rounded-md py-2 px-1 transition-colors duration-200">
-                                    <i class="fas fa-mobile-alt text-red-600 text-lg mb-1"></i>
-                                    <span class="text-xs text-red-800">Airtel</span>
-                                </a>
-                                <a href="{{ url_for('checkout') }}?payment=card" class="flex flex-col items-center justify-center bg-blue-100 hover:bg-blue-200 rounded-md py-2 px-1 transition-colors duration-200">
-                                    <i class="fas fa-credit-card text-blue-600 text-lg mb-1"></i>
-                                    <span class="text-xs text-blue-800">Card</span>
-                                </a>
-                            </div>
-                        </div>
-                        
-                        <a href="{{ url_for('products') }}" class="block w-full border border-solar-blue text-solar-blue hover:bg-solar-blue hover:text-white text-center font-bold py-3 px-4 rounded-md transition-colors duration-200"> -->
+                        <div class="mb-6">
                             <p class="text-sm text-gray-600 mb-3 text-center">Quick Payment Options:</p>
                             <div class="grid grid-cols-3 gap-2">
                                 <a href="{{ url_for('checkout') }}?payment=mpesa" class="flex flex-col items-center justify-center bg-green-100 hover:bg-green-200 rounded-md py-2 px-1 transition-colors duration-200">
