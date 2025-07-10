@@ -225,7 +225,13 @@ function initiatePayment() {
                 return processPayment(orderId, paymentMethodId, contactPhone);
             }
         }
-        throw new Error('Failed to create order');
+        // If not redirected, it might be an error - check response
+        return response.text().then(text => {
+            if (text.includes('error') || text.includes('flash')) {
+                throw new Error('Order creation failed - please check your cart has items');
+            }
+            throw new Error('Failed to create order');
+        });
     })
     .catch(error => {
         console.error('Error:', error);
