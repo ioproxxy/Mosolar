@@ -102,6 +102,14 @@ Mo Solar Technologies is a Flask-based e-commerce platform specializing in solar
 - Database connection security
 
 ## Recent Changes
+- July 10, 2025: Enhanced My Orders Page with Direct Payment Functionality
+  - Added "Pay Now" button for pending orders in My Orders page
+  - Implemented payment modal with order details and phone number input
+  - Integrated with existing payment processing endpoint for seamless experience
+  - Added automatic order status updates after successful payment
+  - Enhanced user experience with loading states and payment confirmations
+  - All payment methods (M-Pesa, Airtel Money, Card) supported from My Orders
+  - Customers can now complete payments for any pending orders without re-entering details
 - July 10, 2025: **MAJOR FIX** - Resolved Critical Checkout Authentication Issue
   - Fixed Flask-Login session management problem causing authentication loss during checkout
   - Resolved login form field mapping issue (username/email field compatibility)
