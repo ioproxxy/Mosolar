@@ -102,6 +102,13 @@ Mo Solar Technologies is a Flask-based e-commerce platform specializing in solar
 - Database connection security
 
 ## Recent Changes
+- July 10, 2025: Enhanced Order Management - Customer Order Deletion Feature
+  - Added delete order functionality for customers on My Orders page
+  - Only pending (unpaid) orders can be deleted to prevent loss of completed transactions
+  - Stock is automatically returned to inventory when orders are deleted
+  - JavaScript confirmation dialog prevents accidental deletions
+  - Secure backend validation ensures users can only delete their own orders
+  - Enhanced My Orders page with clear visual indicators and improved user experience
 - July 10, 2025: **MAJOR FIX** - Resolved Critical Checkout Authentication Issue
   - Fixed Flask-Login session management problem causing authentication loss during checkout
   - Resolved login form field mapping issue (username/email field compatibility)

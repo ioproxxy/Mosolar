@@ -1967,6 +1967,40 @@ def my_orders():
     orders = Order.query.filter_by(user_id=current_user.id).order_by(Order.created_at.desc()).all()
     return render_template('my_orders.html', orders=orders)
 
+@app.route('/orders/<int:order_id>/delete', methods=['POST'])
+@login_required
+def delete_order(order_id):
+    """Delete an unpaid order"""
+    order = Order.query.filter_by(id=order_id, user_id=current_user.id).first()
+    
+    if not order:
+        flash('Order not found or you do not have permission to delete it.', 'error')
+        return redirect(url_for('my_orders'))
+    
+    # Only allow deletion of pending orders (not yet paid)
+    if order.status != 'pending':
+        flash('Only pending orders can be deleted.', 'error')
+        return redirect(url_for('my_orders'))
+    
+    try:
+        # Return stock to inventory for each item
+        for item in order.items:
+            product = Product.query.get(item.product_id)
+            if product:
+                product.stock += item.quantity
+        
+        # Delete the order (this will cascade delete order items)
+        db.session.delete(order)
+        db.session.commit()
+        
+        flash('Order deleted successfully. Items have been returned to inventory.', 'success')
+    except Exception as e:
+        db.session.rollback()
+        flash('Error deleting order. Please try again.', 'error')
+        print(f"Error deleting order: {e}")
+    
+    return redirect(url_for('my_orders'))
+
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=5000, debug=True)

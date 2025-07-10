@@ -53,10 +53,10 @@
                                     Download Invoice
                                 </a>
                                 {% if order.status == 'pending' %}
-                                <button onclick="cancelOrder({{ order.id }})"
+                                <button onclick="deleteOrder({{ order.id }})"
                                         class="inline-flex items-center px-4 py-2 bg-red-500 hover:bg-red-600 text-white text-sm font-medium rounded-md transition duration-300">
-                                    <i class="fas fa-times mr-2"></i>
-                                    Cancel Order
+                                    <i class="fas fa-trash mr-2"></i>
+                                    Delete Order
                                 </button>
                                 {% endif %}
                             </div>
@@ -142,16 +142,31 @@
 </div>
 
 <script>
-function cancelOrder(orderId) {
-    if (confirm('Are you sure you want to cancel this order? This action cannot be undone.')) {
-        // In a real application, this would make an AJAX request to cancel the order
-        alert('Order cancellation feature will be implemented in the next version.');
+function deleteOrder(orderId) {
+    if (confirm('Are you sure you want to delete this order? This action cannot be undone and will return items to inventory.')) {
+        // Create a form and submit it to delete the order
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = `/orders/${orderId}/delete`;
+        
+        // Add CSRF token if using Flask-WTF
+        const csrfToken = document.querySelector('meta[name="csrf-token"]');
+        if (csrfToken) {
+            const csrfInput = document.createElement('input');
+            csrfInput.type = 'hidden';
+            csrfInput.name = 'csrf_token';
+            csrfInput.value = csrfToken.content;
+            form.appendChild(csrfInput);
+        }
+        
+        document.body.appendChild(form);
+        form.submit();
     }
 }
 
-// Auto-refresh page every 30 seconds for order status updates
-setTimeout(function() {
-    location.reload();
-}, 30000);
+// Auto-refresh page every 30 seconds for order status updates (disabled to avoid interrupting user actions)
+// setTimeout(function() {
+//     location.reload();
+// }, 30000);
 </script>
 {% endblock %}
