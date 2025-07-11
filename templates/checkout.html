@@ -183,7 +183,7 @@
 <script>
 function initiatePayment() {
     // Validate form first
-    const form = document.getElementById('checkoutForm');
+    const form = document.getElementById('checkout-form');
     if (!form.checkValidity()) {
         form.reportValidity();
         return;
@@ -218,9 +218,10 @@ function initiatePayment() {
             // Order created successfully, extract order ID from redirect URL
             const url = new URL(response.url);
             const pathParts = url.pathname.split('/');
-            const orderIndex = pathParts.indexOf('payment');
-            if (orderIndex > 0 && pathParts[orderIndex - 1]) {
-                const orderId = pathParts[orderIndex - 1];
+            // URL format: /payment/orderId/mpesa or /payment/orderId/card
+            const paymentIndex = pathParts.indexOf('payment');
+            if (paymentIndex >= 0 && pathParts[paymentIndex + 1]) {
+                const orderId = pathParts[paymentIndex + 1];
                 return processPayment(orderId, paymentMethodId, contactPhone);
             }
         }
@@ -283,11 +284,12 @@ function resetPayButton() {
     payNowSpinner.classList.add('hidden');
 }
 
-// Add ID to the form for easier access
+// Ensure form validation works properly
 document.addEventListener('DOMContentLoaded', function() {
-    const form = document.querySelector('form');
+    // Form ID is already set in the HTML
+    const form = document.getElementById('checkout-form');
     if (form) {
-        form.id = 'checkoutForm';
+        console.log('Checkout form found and ready');
     }
 });
 </script>
