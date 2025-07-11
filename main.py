@@ -288,6 +288,11 @@ def profile():
 @app.route('/cart')
 def cart():
     """Shopping cart page"""
+    # Drivers cannot access shopping cart
+    if current_user.is_authenticated and current_user.is_driver():
+        flash('Access denied. Drivers cannot access shopping features.', 'error')
+        return redirect(url_for('dashboard'))
+        
     cart_items = []
     total = 0
     
@@ -330,6 +335,11 @@ def cart():
 @app.route('/cart/add', methods=['POST'])
 def add_to_cart():
     """Add item to cart"""
+    # Drivers cannot add items to cart
+    if current_user.is_authenticated and current_user.is_driver():
+        flash('Access denied. Drivers cannot access shopping features.', 'error')
+        return redirect(url_for('products'))
+        
     product_id = request.form.get('product_id', type=int)
     quantity = request.form.get('quantity', 1, type=int)
     
@@ -397,6 +407,10 @@ def add_to_cart():
 @app.route('/cart/update', methods=['POST'])
 def update_cart():
     """Update cart quantities"""
+    # Drivers cannot update cart
+    if current_user.is_authenticated and current_user.is_driver():
+        return jsonify({'success': False, 'message': 'Access denied. Drivers cannot access shopping features.'})
+        
     item_id = request.form.get('item_id')
     quantity = request.form.get('quantity', 1, type=int)
     
@@ -478,6 +492,14 @@ def update_cart():
 @app.route('/cart/remove/<item_id>', methods=['DELETE', 'POST'])
 def remove_from_cart(item_id):
     """Remove item from cart"""
+    # Drivers cannot remove cart items
+    if current_user.is_authenticated and current_user.is_driver():
+        if request.method == 'DELETE':
+            return jsonify({'success': False, 'message': 'Access denied. Drivers cannot access shopping features.'})
+        else:
+            flash('Access denied. Drivers cannot access shopping features.', 'error')
+            return redirect(url_for('products'))
+            
     if current_user.is_authenticated:
         # Remove from database cart
         if request.method == 'POST' or (item_id.isdigit() and request.method == 'DELETE'):
@@ -514,8 +536,14 @@ def remove_from_cart(item_id):
 
 # Checkout page and order creation
 @app.route('/checkout', methods=['GET', 'POST'])
+@login_required
 def checkout():
     """Checkout page and order creation"""
+    # Drivers cannot access checkout
+    if current_user.is_driver():
+        flash('Access denied. Drivers cannot access shopping features.', 'error')
+        return redirect(url_for('dashboard'))
+        
     print(f"DEBUG: Checkout route called with method: {request.method}")
     print(f"DEBUG: Form data: {request.form}")
     print(f"DEBUG: Current user authenticated: {current_user.is_authenticated}")
@@ -715,6 +743,11 @@ def checkout():
 @login_required
 def payment(order_id, payment_type):
     """Payment page for different payment methods"""
+    # Drivers cannot access payment processing
+    if current_user.is_driver():
+        flash('Access denied. Drivers cannot access shopping features.', 'error')
+        return redirect(url_for('dashboard'))
+        
     order = Order.query.get_or_404(order_id)
     
     # Ensure order belongs to current user

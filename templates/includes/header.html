@@ -52,13 +52,15 @@
                 <a href="{{ url_for('faq') }}" class="nav-item text-solar-black hover:text-solar-green font-medium">FAQ</a>
                 <a href="{{ url_for('contact') }}" class="nav-item text-solar-black hover:text-solar-green font-medium">Contact</a>
                 
-                <!-- Shopping Cart -->
+                <!-- Shopping Cart (Hidden for drivers) -->
+                {% if not current_user.is_authenticated or not current_user.is_driver() %}
                 <a href="{{ url_for('cart') }}" class="flex items-center relative">
                     <div class="bg-solar-green text-white p-2 rounded-full relative transition-all duration-300 hover:bg-solar-green-dark hover:shadow-md transform hover:-translate-y-1">
                         <i class="fas fa-shopping-cart"></i>
                         <span id="cart-count" class="absolute -top-2 -right-2 bg-solar-orange text-white text-xs font-semibold rounded-full h-5 w-5 flex items-center justify-center">0</span>
                     </div>
                 </a>
+                {% endif %}
                 
                 <!-- User Account -->
                 {% if current_user.is_authenticated %}
@@ -113,10 +115,12 @@
                 <a href="{{ url_for('faq') }}" class="py-2 px-3 text-solar-black hover:bg-gray-100 rounded-md">FAQ</a>
                 <a href="{{ url_for('contact') }}" class="py-2 px-3 text-solar-black hover:bg-gray-100 rounded-md">Contact</a>
                 
+                {% if not current_user.is_authenticated or not current_user.is_driver() %}
                 <a href="{{ url_for('cart') }}" class="py-2 px-3 text-solar-black hover:bg-gray-100 rounded-md flex items-center">
                     <i class="fas fa-shopping-cart mr-2"></i> 
                     Cart <span id="mobile-cart-count" class="ml-2 bg-solar-orange text-white rounded-full px-2 py-1 text-xs">0</span>
                 </a>
+                {% endif %}
                 
                 {% if current_user.is_authenticated %}
                     {% if current_user.is_admin() %}
