@@ -59,7 +59,7 @@
                             <p class="text-gray-600 mb-4">Enter your M-Pesa registered phone number to receive a payment prompt.</p>
                         </div>
                         
-                        <form id="mpesa-payment-form" action="{{ url_for('payment', order_id=order.id, payment_type='mpesa') }}" method="post" class="max-w-sm mx-auto">
+                        <form id="mpesa-payment-form" action="{{ url_for('payment', order_id=order.id, payment_type='mpesa') }}" method="post" class="max-w-sm mx-auto" onsubmit="handleMpesaSubmit(event)">
                             <div class="mb-6">
                                 <label for="phone_number" class="form-label">Phone Number</label>
                                 <div class="relative">
@@ -260,5 +260,18 @@
             toggleIcon.classList.remove('transform', 'rotate-180');
         }
     }
+
+function handleMpesaSubmit(event) {
+    // Show loading state
+    const submitBtn = event.target.querySelector('button[type="submit"]');
+    const originalText = submitBtn.innerHTML;
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<span class="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2"></span> Processing STK Push...';
+    
+    // For test environment, redirect after short delay to simulate STK push
+    setTimeout(() => {
+        // Allow form to submit normally, backend will handle the redirect
+    }, 1000);
+}
 </script>
 {% endblock %}

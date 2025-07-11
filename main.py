@@ -824,7 +824,11 @@ def payment(order_id, payment_type):
                     db.session.commit()
                     print(f"M-Pesa: Order {order.id} status updated to paid")  # Debug logging
                     
-                    flash('Payment successful! Your order has been confirmed.', 'success')
+                    # For test environment, automatically redirect to My Orders
+                    if result.get('dev_mode', False):
+                        flash('Payment processed successfully in test mode! Check your order in My Orders.', 'success')
+                    else:
+                        flash('Payment successful! Your order has been confirmed.', 'success')
                     return redirect(url_for('my_orders'))
                 except Exception as e:
                     print(f"M-Pesa: Error updating order status: {str(e)}")  # Debug logging
@@ -2055,7 +2059,7 @@ def process_payment_directly(order_id):
                     'payment_method': 'mpesa',
                     'message': 'M-Pesa payment initiated successfully',
                     'transaction_id': result.get('transaction_id'),
-                    'redirect_url': '/my-orders'
+                    'redirect_url': '/orders'
                 })
             else:
                 return jsonify({
@@ -2078,7 +2082,7 @@ def process_payment_directly(order_id):
                 return jsonify({
                     'success': True, 
                     'payment_method': 'card',
-                    'redirect_url': '/my-orders',
+                    'redirect_url': '/orders',
                     'message': 'Card payment completed successfully',
                     'transaction_id': result.get('transaction_id')
                 })
