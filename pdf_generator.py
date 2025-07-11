@@ -195,7 +195,7 @@ def get_default_template():
             header_text='Professional Solar Solutions for Kenya',
             footer_text='Thank you for choosing Mo Solar Technologies - We brighten your world one panel at a time!',
             terms_conditions='Payment is due within 30 days. Late payments may incur additional charges.',
-            payment_instructions='Payments can be made via M-Pesa, Airtel Money, or Bank Transfer. Please reference your invoice number.',
+            payment_instructions='Payments can be made via M-Pesa or Bank Transfer. Please reference your invoice number.',
             is_active=True
         )
         db.session.add(default_template)

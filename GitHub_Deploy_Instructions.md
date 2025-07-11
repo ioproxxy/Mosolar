@@ -11,7 +11,7 @@ Your Mo Solar Technologies e-commerce application is ready for deployment to Git
 ## Step 1: Create GitHub Repository (if not exists)
 1. Go to https://github.com/new
 2. Repository name: `Itara`
-3. Description: `Mo Solar Technologies - E-commerce platform for solar products in Kenya with M-Pesa and Airtel Money integration`
+3. Description: `Mo Solar Technologies - E-commerce platform for solar products in Kenya with M-Pesa integration`
 4. Set to Public or Private (your choice)
 5. Don't initialize with README (we have existing files)
 6. Click "Create repository"
@@ -32,7 +32,7 @@ git commit -m "Mo Solar Technologies e-commerce platform
 - Complete Flask application with PostgreSQL database
 - Product catalog with real solar products
 - Shopping cart and checkout functionality
-- Local payment methods (M-Pesa, Airtel Money, Credit Cards)
+- Local payment methods (M-Pesa, Credit Cards)
 - User authentication and admin features
 - Responsive design with Tailwind CSS"
 
@@ -121,7 +121,7 @@ E-commerce platform specializing in solar products for the Kenyan market.
 ## Features
 - Product catalog with solar panels, inverters, batteries
 - Shopping cart and checkout system
-- Local payment methods (M-Pesa, Airtel Money, Credit Cards)
+- Local payment methods (M-Pesa, Credit Cards)
 - User authentication and admin panel
 - Responsive design optimized for mobile
 

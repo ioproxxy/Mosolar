@@ -9,7 +9,7 @@ A comprehensive e-commerce platform specializing in solar products for the Kenya
 ### Customer Features
 - **Product Catalog**: Browse solar panels, inverters, batteries, water heaters, and accessories
 - **Shopping Cart**: Add, update, and remove items with real-time calculations
-- **Local Payments**: M-Pesa, Airtel Money, and Credit/Debit card support
+- **Local Payments**: M-Pesa and Credit/Debit card support
 - **User Accounts**: Registration, login, and profile management
 - **Mobile Responsive**: Optimized for smartphones and tablets
 - **Product Reviews**: Rate and review products
@@ -32,7 +32,7 @@ A comprehensive e-commerce platform specializing in solar products for the Kenya
 ## 💳 Payment Methods
 
 - **M-Pesa**: Mobile money integration for Kenya
-- **Airtel Money**: Alternative mobile payment option
+
 - **Credit/Debit Cards**: Visa, MasterCard, American Express
 - **Free Shipping**: On orders over KSh 50,000
 
@@ -77,7 +77,7 @@ A comprehensive e-commerce platform specializing in solar products for the Kenya
 
 This platform is specifically designed for the Kenyan market with:
 - **Currency**: Kenyan Shillings (KSh)
-- **Local Payment Methods**: M-Pesa and Airtel Money integration
+- **Local Payment Methods**: M-Pesa integration
 - **Mobile-First Design**: Optimized for smartphone usage
 - **Local Business Information**: Nairobi-based contact details
 

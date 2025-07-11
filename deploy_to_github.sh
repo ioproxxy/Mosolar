@@ -32,7 +32,7 @@ git commit -m "Mo Solar Technologies e-commerce platform
 - Complete Flask application with PostgreSQL database
 - Product catalog with real solar products
 - Shopping cart and checkout functionality
-- Local payment methods (M-Pesa, Airtel Money, Credit Cards)
+- Local payment methods (M-Pesa, Credit Cards)
 - User authentication and admin features
 - Responsive design with Tailwind CSS"
 

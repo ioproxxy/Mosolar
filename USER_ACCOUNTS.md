@@ -146,7 +146,7 @@ Your Mo Solar Technologies platform now has three distinct user roles with diffe
 - Product browsing and search
 - Shopping cart functionality
 - Secure checkout process
-- Payment options (M-Pesa, Airtel Money, Credit Cards)
+- Payment options (M-Pesa, Credit Cards)
 - Order tracking
 - Profile management
 - Product reviews

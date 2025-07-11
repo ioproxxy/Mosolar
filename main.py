@@ -4,7 +4,7 @@ from flask_login import login_user, logout_user, login_required, current_user
 from werkzeug.security import generate_password_hash, check_password_hash
 from datetime import datetime
 from models import db, User, Product, Category, Order, OrderItem, Cart, CartItem, PaymentMethod, Review, InvoiceTemplate
-from payment import process_card_payment, process_mpesa_payment, process_airtel_payment, validate_card_details
+from payment import process_card_payment, process_mpesa_payment, validate_card_details
 from pdf_generator import generate_invoice_pdf, get_default_template
 from slugify import slugify
 from flask import send_file
@@ -682,8 +682,7 @@ def checkout():
                     return redirect(url_for('payment', order_id=order.id, payment_type='card'))
                 elif payment_method.code == 'mpesa':
                     return redirect(url_for('payment', order_id=order.id, payment_type='mpesa'))
-                elif payment_method.code == 'airtel':
-                    return redirect(url_for('payment', order_id=order.id, payment_type='airtel'))
+
                 else:
                     flash('Invalid payment method', 'danger')
                     return redirect(url_for('checkout'))
@@ -838,31 +837,7 @@ def payment(order_id, payment_type):
         
         return render_template('payment.html', order=order, payment_type=payment_type)
         
-    elif payment_type == 'airtel':
-        if request.method == 'POST':
-            # Process Airtel Money payment
-            phone_number = request.form.get('phone_number')
-            
-            if not phone_number:
-                flash('Phone number is required', 'danger')
-                return render_template('payment.html', order=order, payment_type=payment_type)
-            
-            # Process payment
-            result = process_airtel_payment(order, phone_number)
-            
-            if result['success']:
-                # Update order status and payment reference
-                order.status = 'paid'
-                order.payment_reference = result.get('transaction_id', 'N/A')
-                db.session.commit()
-                
-                flash('Payment successful', 'success')
-                return redirect(url_for('payment_success'))
-            else:
-                flash(result.get('message', 'Payment failed'), 'danger')
-                return render_template('payment.html', order=order, payment_type=payment_type)
-        
-        return render_template('payment.html', order=order, payment_type=payment_type)
+
     
     flash('Invalid payment method', 'danger')
     return redirect(url_for('checkout'))
@@ -1112,7 +1087,7 @@ def initialize_payment_methods():
         payment_methods = [
             {'name': 'Credit/Debit Card', 'code': 'card'},
             {'name': 'M-Pesa', 'code': 'mpesa'},
-            {'name': 'Airtel Money', 'code': 'airtel'}
+
         ]
         
         for method in payment_methods:
@@ -1876,7 +1851,7 @@ def get_auto_reply(message):
         return "We offer free delivery within Nairobi and Kiambu. Delivery to other counties available with charges. Standard delivery takes 2-3 business days. Would you like to check delivery options for your area?"
     
     elif any(word in message_lower for word in ['mpesa', 'payment', 'pay']):
-        return "We accept M-Pesa, Airtel Money, and credit card payments. You can pay during checkout or contact us for payment plans on larger systems. Need help with payment options?"
+        return "We accept M-Pesa and credit card payments. You can pay during checkout or contact us for payment plans on larger systems. Need help with payment options?"
     
     elif any(word in message_lower for word in ['hello', 'hi', 'hey']):
         return "Hello! I'm here to help you with any questions about our solar products and services. What would you like to know?"
@@ -2087,29 +2062,7 @@ def process_payment_directly(order_id):
                     'message': result.get('message', 'M-Pesa payment failed')
                 }), 400
                 
-        elif payment_method.code == 'airtel':
-            if not phone_number:
-                return jsonify({'success': False, 'message': 'Phone number is required for Airtel Money'}), 400
-                
-            from payment import process_airtel_payment
-            result = process_airtel_payment(order, phone_number)
-            
-            if result.get('success'):
-                order.status = 'paid'
-                order.payment_reference = result.get('transaction_id')
-                db.session.commit()
-                
-                return jsonify({
-                    'success': True, 
-                    'payment_method': 'airtel',
-                    'message': 'Airtel Money payment completed successfully',
-                    'transaction_id': result.get('transaction_id')
-                })
-            else:
-                return jsonify({
-                    'success': False, 
-                    'message': result.get('message', 'Airtel Money payment failed')
-                }), 400
+
                 
         elif payment_method.code == 'card':
             # For card payments, we'll simulate success

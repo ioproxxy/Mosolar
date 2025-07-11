@@ -167,46 +167,7 @@ def generate_transaction_id():
     random_string = ''.join(random.choices(string.ascii_uppercase + string.digits, k=8))
     return f"TX-{timestamp}-{random_string}"
 
-def process_airtel_payment(order, phone_number):
-    """
-    Process Airtel Money payment for an order.
-    This is a simulation of the Airtel Money payment process.
-    
-    Args:
-        order: The Order object
-        phone_number: Customer's phone number for Airtel Money payment
-        
-    Returns:
-        dict: Result of the payment processing
-    """
-    # Validate phone number (simple Kenya format check)
-    if not phone_number.startswith('+254') and not phone_number.startswith('254') and not phone_number.startswith('0'):
-        return {
-            'success': False,
-            'message': 'Invalid phone number format. Please use +254XXXXXXXXX, 254XXXXXXXXX, or 07XXXXXXXX format.'
-        }
-    
-    # Normalize phone number to international format if needed
-    if phone_number.startswith('0'):
-        phone_number = '+254' + phone_number[1:]
-    elif not phone_number.startswith('+'):
-        phone_number = '+' + phone_number
-    
-    # Simulate payment processing delay
-    time.sleep(1.5)
-    
-    # Generate transaction ID
-    transaction_id = f"AIRTEL-{generate_transaction_id()}"
-    
-    # Simulate successful payment (in production would call Airtel Money API)
-    return {
-        'success': True,
-        'message': 'Airtel Money payment processed successfully (Development Mode)',
-        'transaction_id': transaction_id,
-        'timestamp': datetime.utcnow().isoformat(),
-        'phone_number': phone_number,
-        'amount': float(order.total_amount)
-    }
+
 
 def process_card_payment(order, card_data=None):
     """
