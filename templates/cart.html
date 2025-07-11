@@ -151,15 +151,12 @@
                         <!-- Payment Method Quick Links -->
                         <div class="mb-6">
                             <p class="text-sm text-gray-600 mb-3 text-center">Quick Payment Options:</p>
-                            <div class="grid grid-cols-3 gap-2">
+                            <div class="grid grid-cols-2 gap-2">
                                 <a href="{{ url_for('checkout') }}?payment=mpesa" class="flex flex-col items-center justify-center bg-green-100 hover:bg-green-200 rounded-md py-2 px-1 transition-colors duration-200">
                                     <i class="fas fa-mobile-alt text-green-600 text-lg mb-1"></i>
                                     <span class="text-xs text-green-800">M-Pesa</span>
                                 </a>
-                                <a href="{{ url_for('checkout') }}?payment=airtel" class="flex flex-col items-center justify-center bg-red-100 hover:bg-red-200 rounded-md py-2 px-1 transition-colors duration-200">
-                                    <i class="fas fa-mobile-alt text-red-600 text-lg mb-1"></i>
-                                    <span class="text-xs text-red-800">Airtel</span>
-                                </a>
+
                                 <a href="{{ url_for('checkout') }}?payment=card" class="flex flex-col items-center justify-center bg-blue-100 hover:bg-blue-200 rounded-md py-2 px-1 transition-colors duration-200">
                                     <i class="fas fa-credit-card text-blue-600 text-lg mb-1"></i>
                                     <span class="text-xs text-blue-800">Card</span>
