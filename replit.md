@@ -102,6 +102,13 @@ Mo Solar Technologies is a Flask-based e-commerce platform specializing in solar
 - Database connection security
 
 ## Recent Changes
+- July 11, 2025: **FIXED** - Payment Confirmation Redirect to My Orders Page
+  - Changed payment success redirect from 404-prone order-confirmation to My Orders page
+  - Updated both frontend JavaScript and backend redirects for consistency
+  - Modified flash messages to be more user-friendly ("Payment successful! Your order has been confirmed.")
+  - Fixed redirect URLs in direct payment processing endpoint
+  - Users now seamlessly navigate from payment confirmation to their order history
+  - Eliminated 404 errors after successful M-Pesa STK push completion
 - July 11, 2025: **FINAL FIX** - Resolved Pay Now Button Error on Checkout Page
   - Fixed JavaScript form ID mismatch (was looking for 'checkoutForm', now correctly uses 'checkout-form')
   - Corrected order ID extraction logic from redirect URL for proper payment processing

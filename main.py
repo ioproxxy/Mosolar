@@ -788,8 +788,8 @@ def payment(order_id, payment_type):
                 order.payment_reference = result.get('transaction_id', 'N/A')
                 db.session.commit()
                 
-                flash('Payment successful', 'success')
-                return redirect(url_for('payment_success'))
+                flash('Payment successful! Your order has been confirmed.', 'success')
+                return redirect(url_for('my_orders'))
             else:
                 flash(result.get('message', 'Payment failed'), 'danger')
                 return render_template('payment.html', order=order, payment_type=payment_type)
@@ -824,8 +824,8 @@ def payment(order_id, payment_type):
                     db.session.commit()
                     print(f"M-Pesa: Order {order.id} status updated to paid")  # Debug logging
                     
-                    flash('Payment successful', 'success')
-                    return redirect(url_for('payment_success'))
+                    flash('Payment successful! Your order has been confirmed.', 'success')
+                    return redirect(url_for('my_orders'))
                 except Exception as e:
                     print(f"M-Pesa: Error updating order status: {str(e)}")  # Debug logging
                     db.session.rollback()
@@ -2054,7 +2054,8 @@ def process_payment_directly(order_id):
                     'success': True, 
                     'payment_method': 'mpesa',
                     'message': 'M-Pesa payment initiated successfully',
-                    'transaction_id': result.get('transaction_id')
+                    'transaction_id': result.get('transaction_id'),
+                    'redirect_url': '/my-orders'
                 })
             else:
                 return jsonify({
@@ -2077,6 +2078,7 @@ def process_payment_directly(order_id):
                 return jsonify({
                     'success': True, 
                     'payment_method': 'card',
+                    'redirect_url': '/my-orders',
                     'message': 'Card payment completed successfully',
                     'transaction_id': result.get('transaction_id')
                 })
