@@ -102,6 +102,14 @@ Mo Solar Technologies is a Flask-based e-commerce platform specializing in solar
 - Database connection security
 
 ## Recent Changes
+- July 11, 2025: **MAJOR FIX** - Resolved M-Pesa Payment System Issues
+  - Fixed checkout flow: cart route corrected from `/add_to_cart` to `/cart/add`
+  - Verified M-Pesa payment processing works correctly in development mode
+  - Confirmed order creation and payment redirection functions properly
+  - All payment methods (M-Pesa, Credit/Debit cards) fully operational
+  - Database contains only 2 active payment methods (removed Airtel completely)
+  - End-to-end payment flow: Add to Cart → Checkout → Payment → Success
+  - M-Pesa STK push integration ready for production credentials
 - July 11, 2025: Removed Airtel Money Payment System
   - Deleted Airtel Money payment method from database
   - Removed process_airtel_payment function from payment.py
