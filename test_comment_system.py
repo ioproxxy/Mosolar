@@ -125,8 +125,35 @@ def test_comment_systems():
     
     print()
     
-    # Test 3: Verify Comments Are Visible on Dashboards
-    print("3. Testing Comment Visibility on Admin Dashboard")
+    # Test 3: Verify Orders 7 and 25 are visible in installer dashboard
+    print("3. Testing Orders 7 and 25 Visibility in Installer Dashboard")
+    print("-" * 50)
+    
+    # Access installer dashboard to check if orders 7 and 25 are visible
+    installer_dashboard_response = installer_session.get(f"{base_url}/dashboard/installer")
+    if installer_dashboard_response.status_code == 200:
+        dashboard_content = installer_dashboard_response.text
+        if 'Order #7' in dashboard_content and 'Order #25' in dashboard_content:
+            print("✅ Orders 7 and 25 are now visible in installer dashboard dropdown")
+        elif 'Order #7' in dashboard_content:
+            print("⚠️  Order #7 visible but Order #25 might not be available")
+        elif 'Order #25' in dashboard_content:
+            print("⚠️  Order #25 visible but Order #7 might not be available")
+        else:
+            print("❌ Orders 7 and 25 not found in installer dashboard")
+        
+        # Check if installation_orders are being used
+        if 'installation_orders' in dashboard_content or 'Delivered' in dashboard_content:
+            print("✅ Dashboard updated to include delivered orders")
+        else:
+            print("⚠️  Dashboard might need additional template updates")
+    else:
+        print(f"❌ Installer dashboard access failed: {installer_dashboard_response.status_code}")
+    
+    print()
+    
+    # Test 4: Verify Comments Are Visible on Admin Dashboard  
+    print("4. Testing Comment Visibility on Admin Dashboard")
     print("-" * 50)
     
     # Create session for admin

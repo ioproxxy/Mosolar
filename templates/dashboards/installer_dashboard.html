@@ -128,8 +128,8 @@
                     <form id="installation-comment-form" class="space-y-3">
                         <select name="order_id" class="w-full p-2 border border-gray-300 rounded-lg text-sm" required>
                             <option value="">Select Order...</option>
-                            {% for order in paid_orders + in_progress_orders %}
-                            <option value="{{ order.id }}">Order #{{ order.id }} - {{ order.user.first_name }} {{ order.user.last_name }}</option>
+                            {% for order in installation_orders %}
+                            <option value="{{ order.id }}">Order #{{ order.id }} - {{ order.user.first_name }} {{ order.user.last_name }} ({{ order.status.title() }})</option>
                             {% endfor %}
                         </select>
                         

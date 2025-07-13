@@ -1020,13 +1020,20 @@ def installer_dashboard():
         return redirect(url_for('index'))
     
     # Get installer-specific data
+    # Orders available for installation (paid, shipped, and delivered orders)
     paid_orders = Order.query.filter(Order.status == 'paid').all()
     in_progress_orders = Order.query.filter(Order.status == 'shipped').all()
+    delivered_orders = Order.query.filter(Order.status == 'delivered').all()
+    
+    # All orders that can have installation comments (paid through delivered)
+    installation_orders = Order.query.filter(Order.status.in_(['paid', 'shipped', 'delivered'])).order_by(Order.created_at.desc()).all()
     all_products = Product.query.all()
     
     return render_template('dashboards/installer_dashboard.html',
                          paid_orders=paid_orders,
                          in_progress_orders=in_progress_orders,
+                         delivered_orders=delivered_orders,
+                         installation_orders=installation_orders,
                          all_products=all_products)
 
 @app.route('/dashboard/driver')
