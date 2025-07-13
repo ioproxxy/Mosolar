@@ -277,7 +277,7 @@
             data: {
                 labels: ['Pending', 'Paid', 'Shipped', 'Delivered'],
                 datasets: [{
-                    data: [{{ total_orders * 0.2 }}, {{ total_orders * 0.3 }}, {{ total_orders * 0.3 }}, {{ total_orders * 0.2 }}],
+                    data: [{{ (total_orders * 0.2)|round|int }}, {{ (total_orders * 0.3)|round|int }}, {{ (total_orders * 0.3)|round|int }}, {{ (total_orders * 0.2)|round|int }}],
                     backgroundColor: [
                         '#fbbf24',
                         '#22c55e',

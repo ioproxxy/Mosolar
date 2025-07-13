@@ -968,6 +968,7 @@ def admin_dashboard():
     total_revenue = db.session.query(db.func.sum(Order.total_amount)).filter(
         Order.status.in_(['paid', 'shipped', 'delivered'])
     ).scalar() or 0
+    total_revenue = float(total_revenue) if total_revenue else 0
     
     # Recent delivery and installation comments
     recent_delivery_comments = DeliveryComment.query.order_by(DeliveryComment.created_at.desc()).limit(5).all()
