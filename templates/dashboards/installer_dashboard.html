@@ -124,22 +124,50 @@
 
                 <!-- Installation Progress Form -->
                 <div class="p-4 bg-gray-50 rounded-lg">
-                    <h4 class="font-medium text-gray-800 mb-3">Update Installation Progress</h4>
-                    <form onsubmit="updateProgress(event)" class="space-y-3">
-                        <select id="order-select" class="w-full p-2 border border-gray-300 rounded-lg text-sm">
+                    <h4 class="font-medium text-gray-800 mb-3">Update Installation Status</h4>
+                    <form id="installation-comment-form" class="space-y-3">
+                        <select name="order_id" class="w-full p-2 border border-gray-300 rounded-lg text-sm" required>
                             <option value="">Select Order...</option>
-                            {% for order in in_progress_orders %}
+                            {% for order in paid_orders + in_progress_orders %}
                             <option value="{{ order.id }}">Order #{{ order.id }} - {{ order.user.first_name }} {{ order.user.last_name }}</option>
                             {% endfor %}
                         </select>
-                        <select id="progress-status" class="w-full p-2 border border-gray-300 rounded-lg text-sm">
-                            <option value="shipped">Installation Started</option>
-                            <option value="delivered">Installation Completed</option>
+                        
+                        <select name="installation_status" class="w-full p-2 border border-gray-300 rounded-lg text-sm" required>
+                            <option value="">Select Installation Status...</option>
+                            <option value="scheduled">Scheduled</option>
+                            <option value="in_progress">In Progress</option>
+                            <option value="completed">Completed</option>
+                            <option value="on_hold">On Hold</option>
+                            <option value="cancelled">Cancelled</option>
                         </select>
-                        <textarea id="progress-notes" placeholder="Installation notes..." 
-                                class="w-full p-2 border border-gray-300 rounded-lg text-sm h-16"></textarea>
+                        
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs text-gray-600 mb-1">Completion %</label>
+                                <select name="completion_percentage" class="w-full p-2 border border-gray-300 rounded-lg text-sm">
+                                    <option value="0">0%</option>
+                                    <option value="25">25%</option>
+                                    <option value="50">50%</option>
+                                    <option value="75">75%</option>
+                                    <option value="100">100%</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs text-gray-600 mb-1">Est. Completion Date</label>
+                                <input type="date" name="estimated_completion_date" 
+                                       class="w-full p-2 border border-gray-300 rounded-lg text-sm">
+                            </div>
+                        </div>
+                        
+                        <textarea name="comment" placeholder="Installation progress notes and comments..." 
+                                class="w-full p-2 border border-gray-300 rounded-lg text-sm h-16" required></textarea>
+                        
+                        <textarea name="technical_notes" placeholder="Technical specifications and notes (optional)..." 
+                                class="w-full p-2 border border-gray-300 rounded-lg text-sm h-12"></textarea>
+                        
                         <button type="submit" class="w-full bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 text-sm">
-                            Update Progress
+                            <i class="fas fa-tools mr-1"></i> Update Installation Status
                         </button>
                     </form>
                 </div>
@@ -282,25 +310,40 @@
         alert(`Installation details for Order #${orderId} would be displayed here.`);
     }
 
-    function updateProgress(event, orderId = null) {
+    // Handle installation comment form submission
+    document.getElementById('installation-comment-form').addEventListener('submit', function(event) {
         event.preventDefault();
         
-        const selectedOrder = orderId || document.getElementById('order-select').value;
-        const status = document.getElementById('progress-status').value;
-        const notes = document.getElementById('progress-notes').value;
+        const formData = new FormData(this);
         
-        if (!selectedOrder) {
-            alert('Please select an order.');
+        // Validate required fields
+        if (!formData.get('order_id') || !formData.get('installation_status') || !formData.get('comment')) {
+            alert('Please fill in all required fields.');
             return;
         }
         
-        // In a real implementation, this would update the database
-        alert(`Order #${selectedOrder} status updated to "${status}".${notes ? ' Notes: ' + notes : ''}`);
-        
-        if (!orderId) {
-            document.getElementById('progress-notes').value = '';
-        }
-    }
+        // Submit installation comment
+        fetch('/installation/comment', {
+            method: 'POST',
+            body: formData
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert('Installation status updated successfully!');
+                // Reset form
+                this.reset();
+                // Refresh page to update installation lists
+                location.reload();
+            } else {
+                alert('Error: ' + data.message);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('An error occurred while updating installation status.');
+        });
+    });
 
     function openToolsChecklist() {
         const tools = [

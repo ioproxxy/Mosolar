@@ -102,6 +102,18 @@ Mo Solar Technologies is a Flask-based e-commerce platform specializing in solar
 - Database connection security
 
 ## Recent Changes
+- July 12, 2025: **NEW FEATURE** - Driver and Installer Comment System
+  - Added delivery comment functionality for drivers to report on completed deliveries
+  - Added installation comment system for installers to track progress and status updates
+  - Created DeliveryComment and InstallationComment database models with comprehensive tracking
+  - Enhanced driver dashboard with delivery completion form including status, rating, and notes
+  - Enhanced installer dashboard with installation progress form including status, completion %, technical notes
+  - Updated admin and support dashboards to display recent delivery and installation comments
+  - Added API endpoints for retrieving comments by order ID with role-based access control
+  - Drivers can now comment on delivery status: delivered, attempted, rescheduled, or issue
+  - Installers can track: scheduled, in_progress, completed, on_hold, or cancelled statuses
+  - Comments automatically update order status when installation/delivery is completed
+  - All comment data is accessible to admin and support staff for oversight and customer service
 - July 11, 2025: **FIXED** - Payment Confirmation Redirect to My Orders Page
   - Changed payment success redirect from 404-prone order-confirmation to My Orders page (/orders)
   - Updated both frontend JavaScript and backend redirects for consistency

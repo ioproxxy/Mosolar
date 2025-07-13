@@ -163,25 +163,50 @@
                 <!-- Delivery Confirmation -->
                 <div class="p-4 bg-gray-50 rounded-lg">
                     <h4 class="font-medium text-gray-800 mb-3">Complete Delivery</h4>
-                    <form onsubmit="completeDelivery(event)" class="space-y-3">
-                        <select id="delivery-order-select" class="w-full p-2 border border-gray-300 rounded-lg text-sm">
+                    <form id="delivery-completion-form" class="space-y-3">
+                        <select id="delivery-order-select" name="order_id" class="w-full p-2 border border-gray-300 rounded-lg text-sm" required>
                             <option value="">Select Delivered Order...</option>
                             {% for order in delivery_orders %}
                             <option value="{{ order.id }}">Order #{{ order.id }} - {{ order.user.first_name }} {{ order.user.last_name }}</option>
                             {% endfor %}
                         </select>
-                        <div class="flex items-center space-x-2">
-                            <input type="file" id="delivery-photo" accept="image/*" class="hidden">
-                            <button type="button" onclick="document.getElementById('delivery-photo').click()" 
-                                    class="flex-1 bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 text-sm">
-                                <i class="fas fa-camera mr-1"></i> Add Photo
-                            </button>
-                            <span id="photo-status" class="text-xs text-gray-500">No photo</span>
+                        
+                        <select name="delivery_status" class="w-full p-2 border border-gray-300 rounded-lg text-sm" required>
+                            <option value="">Select Delivery Status...</option>
+                            <option value="delivered">Successfully Delivered</option>
+                            <option value="attempted">Delivery Attempted</option>
+                            <option value="rescheduled">Rescheduled</option>
+                            <option value="issue">Issue Encountered</option>
+                        </select>
+                        
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs text-gray-600 mb-1">Rate Delivery Experience</label>
+                                <select name="delivery_rating" class="w-full p-2 border border-gray-300 rounded-lg text-sm">
+                                    <option value="">No Rating</option>
+                                    <option value="5">⭐⭐⭐⭐⭐ Excellent</option>
+                                    <option value="4">⭐⭐⭐⭐ Good</option>
+                                    <option value="3">⭐⭐⭐ Fair</option>
+                                    <option value="2">⭐⭐ Poor</option>
+                                    <option value="1">⭐ Very Poor</option>
+                                </select>
+                            </div>
+                            <div class="flex items-end">
+                                <input type="file" id="delivery-photo" accept="image/*" class="hidden">
+                                <button type="button" onclick="document.getElementById('delivery-photo').click()" 
+                                        class="w-full bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 text-sm">
+                                    <i class="fas fa-camera mr-1"></i> Add Photo
+                                </button>
+                            </div>
                         </div>
-                        <textarea id="delivery-notes" placeholder="Delivery notes..." 
-                                class="w-full p-2 border border-gray-300 rounded-lg text-sm h-16"></textarea>
+                        
+                        <span id="photo-status" class="text-xs text-gray-500 block">No photo selected</span>
+                        
+                        <textarea name="comment" placeholder="Delivery notes and comments..." 
+                                class="w-full p-2 border border-gray-300 rounded-lg text-sm h-16" required></textarea>
+                        
                         <button type="submit" class="w-full bg-green-600 text-white py-2 rounded-lg hover:bg-green-700 text-sm">
-                            Confirm Delivery
+                            <i class="fas fa-check mr-1"></i> Complete Delivery
                         </button>
                     </form>
                 </div>
@@ -475,25 +500,55 @@ function optimizeRoute() {
         // For demo purposes, we'll just log it
     }
 
-    function completeDelivery(event) {
+    // Handle delivery completion form submission
+    document.getElementById('delivery-completion-form').addEventListener('submit', function(event) {
         event.preventDefault();
         
-        const orderId = document.getElementById('delivery-order-select').value;
-        const photo = document.getElementById('delivery-photo').files[0];
-        const notes = document.getElementById('delivery-notes').value;
+        const formData = new FormData(this);
         
-        if (!orderId) {
-            alert('Please select an order.');
+        // Validate required fields
+        if (!formData.get('order_id') || !formData.get('delivery_status') || !formData.get('comment')) {
+            alert('Please fill in all required fields.');
             return;
         }
         
-        alert(`Delivery completed for Order #${orderId}.${photo ? ' Photo uploaded.' : ''}${notes ? ' Notes: ' + notes : ''}`);
-        
-        // Reset form
-        document.getElementById('delivery-notes').value = '';
-        document.getElementById('delivery-photo').value = '';
-        document.getElementById('photo-status').textContent = 'No photo';
-    }
+        // Submit delivery comment
+        fetch('/delivery/comment', {
+            method: 'POST',
+            body: formData
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert('Delivery comment added successfully!');
+                // Reset form
+                this.reset();
+                document.getElementById('photo-status').textContent = 'No photo selected';
+                // Refresh page to update delivery lists
+                location.reload();
+            } else {
+                alert('Error: ' + data.message);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('An error occurred while submitting the delivery comment.');
+        });
+    });
+    
+    // Handle photo selection
+    document.getElementById('delivery-photo').addEventListener('change', function() {
+        const photoStatus = document.getElementById('photo-status');
+        if (this.files && this.files.length > 0) {
+            photoStatus.textContent = 'Photo selected: ' + this.files[0].name;
+            photoStatus.classList.remove('text-gray-500');
+            photoStatus.classList.add('text-green-600');
+        } else {
+            photoStatus.textContent = 'No photo selected';
+            photoStatus.classList.remove('text-green-600');
+            photoStatus.classList.add('text-gray-500');
+        }
+    });
 
     function optimizeRoute() {
         alert('Route optimization algorithm would run here, reordering deliveries for efficiency.');

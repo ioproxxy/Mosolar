@@ -3,7 +3,7 @@ from flask import render_template, request, redirect, url_for, flash, session, j
 from flask_login import login_user, logout_user, login_required, current_user
 from werkzeug.security import generate_password_hash, check_password_hash
 from datetime import datetime
-from models import db, User, Product, Category, Order, OrderItem, Cart, CartItem, PaymentMethod, Review, InvoiceTemplate
+from models import db, User, Product, Category, Order, OrderItem, Cart, CartItem, PaymentMethod, Review, InvoiceTemplate, DeliveryComment, InstallationComment
 from payment import process_card_payment, process_mpesa_payment, validate_card_details
 from pdf_generator import generate_invoice_pdf, get_default_template
 from slugify import slugify
@@ -969,13 +969,19 @@ def admin_dashboard():
         Order.status.in_(['paid', 'shipped', 'delivered'])
     ).scalar() or 0
     
+    # Recent delivery and installation comments
+    recent_delivery_comments = DeliveryComment.query.order_by(DeliveryComment.created_at.desc()).limit(5).all()
+    recent_installation_comments = InstallationComment.query.order_by(InstallationComment.created_at.desc()).limit(5).all()
+    
     return render_template('dashboards/admin_dashboard.html', 
                          total_users=total_users,
                          total_orders=total_orders,
                          total_products=total_products,
                          total_revenue=total_revenue,
                          recent_orders=recent_orders,
-                         low_stock_products=low_stock_products)
+                         low_stock_products=low_stock_products,
+                         recent_delivery_comments=recent_delivery_comments,
+                         recent_installation_comments=recent_installation_comments)
 
 @app.route('/dashboard/support')
 @login_required
@@ -992,11 +998,17 @@ def support_dashboard():
     customers = User.query.filter(User.role == 'customer').all()
     support_tickets = SupportTicket.query.filter(SupportTicket.status.in_(['open', 'in_progress'])).order_by(SupportTicket.created_at.desc()).limit(10).all()
     
+    # Recent delivery and installation comments for support review
+    recent_delivery_comments = DeliveryComment.query.order_by(DeliveryComment.created_at.desc()).limit(8).all()
+    recent_installation_comments = InstallationComment.query.order_by(InstallationComment.created_at.desc()).limit(8).all()
+    
     return render_template('dashboards/support_dashboard.html',
                          pending_orders=pending_orders,
                          recent_orders=recent_orders,
                          customers=customers,
-                         support_tickets=support_tickets)
+                         support_tickets=support_tickets,
+                         recent_delivery_comments=recent_delivery_comments,
+                         recent_installation_comments=recent_installation_comments)
 
 @app.route('/dashboard/installer')
 @login_required
@@ -2098,6 +2110,155 @@ def process_payment_directly(order_id):
         print(f"Payment processing error: {e}")
         db.session.rollback()
         return jsonify({'success': False, 'message': 'Payment processing failed'}), 500
+
+
+# Delivery Comments Routes
+@app.route('/delivery/comment', methods=['POST'])
+@login_required
+def add_delivery_comment():
+    """Add delivery comment (driver only)"""
+    if not current_user.is_driver():
+        return jsonify({'success': False, 'message': 'Access denied. Driver privileges required.'}), 403
+    
+    try:
+        order_id = request.form.get('order_id')
+        comment = request.form.get('comment')
+        delivery_status = request.form.get('delivery_status')
+        delivery_rating = request.form.get('delivery_rating', type=int)
+        
+        if not all([order_id, comment, delivery_status]):
+            return jsonify({'success': False, 'message': 'All required fields must be provided'}), 400
+        
+        # Verify order exists
+        order = Order.query.get_or_404(order_id)
+        
+        # Create delivery comment
+        delivery_comment = DeliveryComment(
+            order_id=order_id,
+            driver_id=current_user.id,
+            comment=comment,
+            delivery_status=delivery_status,
+            delivery_rating=delivery_rating
+        )
+        
+        db.session.add(delivery_comment)
+        
+        # Update order status if delivery is completed
+        if delivery_status == 'delivered':
+            order.status = 'delivered'
+        
+        db.session.commit()
+        
+        flash('Delivery comment added successfully', 'success')
+        return jsonify({'success': True, 'message': 'Delivery comment added successfully'})
+        
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'message': f'Error adding delivery comment: {str(e)}'}), 500
+
+
+# Installation Comments Routes
+@app.route('/installation/comment', methods=['POST'])
+@login_required
+def add_installation_comment():
+    """Add installation comment (installer only)"""
+    if not current_user.is_installer():
+        return jsonify({'success': False, 'message': 'Access denied. Installer privileges required.'}), 403
+    
+    try:
+        order_id = request.form.get('order_id')
+        comment = request.form.get('comment')
+        installation_status = request.form.get('installation_status')
+        technical_notes = request.form.get('technical_notes')
+        completion_percentage = request.form.get('completion_percentage', type=int)
+        estimated_completion_date = request.form.get('estimated_completion_date')
+        
+        if not all([order_id, comment, installation_status]):
+            return jsonify({'success': False, 'message': 'Order ID, comment, and installation status are required'}), 400
+        
+        # Verify order exists
+        order = Order.query.get_or_404(order_id)
+        
+        # Parse estimated completion date if provided
+        est_completion_date = None
+        if estimated_completion_date:
+            try:
+                est_completion_date = datetime.strptime(estimated_completion_date, '%Y-%m-%d')
+            except ValueError:
+                return jsonify({'success': False, 'message': 'Invalid date format. Use YYYY-MM-DD'}), 400
+        
+        # Create installation comment
+        installation_comment = InstallationComment(
+            order_id=order_id,
+            installer_id=current_user.id,
+            comment=comment,
+            installation_status=installation_status,
+            technical_notes=technical_notes,
+            completion_percentage=completion_percentage or 0,
+            estimated_completion_date=est_completion_date
+        )
+        
+        db.session.add(installation_comment)
+        
+        # Update order status based on installation status
+        if installation_status == 'completed':
+            order.status = 'shipped'  # Ready for delivery
+        
+        db.session.commit()
+        
+        flash('Installation comment added successfully', 'success')
+        return jsonify({'success': True, 'message': 'Installation comment added successfully'})
+        
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'message': f'Error adding installation comment: {str(e)}'}), 500
+
+
+# API Routes to get comments for dashboards
+@app.route('/api/delivery-comments/<int:order_id>')
+@login_required
+def get_delivery_comments(order_id):
+    """Get delivery comments for an order"""
+    if not (current_user.is_admin() or current_user.is_helpdesk() or current_user.is_driver()):
+        return jsonify({'success': False, 'message': 'Access denied'}), 403
+    
+    comments = DeliveryComment.query.filter_by(order_id=order_id).order_by(DeliveryComment.created_at.desc()).all()
+    
+    return jsonify({
+        'success': True,
+        'comments': [{
+            'id': comment.id,
+            'comment': comment.comment,
+            'delivery_status': comment.delivery_status,
+            'delivery_rating': comment.delivery_rating,
+            'driver_name': f"{comment.driver.first_name} {comment.driver.last_name}" if comment.driver.first_name else comment.driver.username,
+            'created_at': comment.created_at.strftime('%Y-%m-%d %H:%M')
+        } for comment in comments]
+    })
+
+
+@app.route('/api/installation-comments/<int:order_id>')
+@login_required
+def get_installation_comments(order_id):
+    """Get installation comments for an order"""
+    if not (current_user.is_admin() or current_user.is_helpdesk() or current_user.is_installer()):
+        return jsonify({'success': False, 'message': 'Access denied'}), 403
+    
+    comments = InstallationComment.query.filter_by(order_id=order_id).order_by(InstallationComment.created_at.desc()).all()
+    
+    return jsonify({
+        'success': True,
+        'comments': [{
+            'id': comment.id,
+            'comment': comment.comment,
+            'installation_status': comment.installation_status,
+            'technical_notes': comment.technical_notes,
+            'completion_percentage': comment.completion_percentage,
+            'estimated_completion_date': comment.estimated_completion_date.strftime('%Y-%m-%d') if comment.estimated_completion_date else None,
+            'installer_name': f"{comment.installer.first_name} {comment.installer.last_name}" if comment.installer.first_name else comment.installer.username,
+            'created_at': comment.created_at.strftime('%Y-%m-%d %H:%M')
+        } for comment in comments]
+    })
 
 
 if __name__ == "__main__":

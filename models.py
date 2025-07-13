@@ -156,6 +156,8 @@ class Order(db.Model):
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     
     items = db.relationship('OrderItem', backref='order', lazy=True, cascade="all, delete-orphan")
+    delivery_comments = db.relationship('DeliveryComment', backref='order', lazy=True, cascade="all, delete-orphan")
+    installation_comments = db.relationship('InstallationComment', backref='order', lazy=True, cascade="all, delete-orphan")
     
     def __repr__(self):
         return f'<Order {self.id}>'
@@ -279,3 +281,41 @@ class InvoiceTemplate(db.Model):
 
     def __repr__(self):
         return f'<InvoiceTemplate {self.name}>'
+
+
+class DeliveryComment(db.Model):
+    __tablename__ = 'delivery_comments'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    order_id = db.Column(db.Integer, db.ForeignKey('orders.id'), nullable=False)
+    driver_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    comment = db.Column(db.Text, nullable=False)
+    delivery_status = db.Column(db.String(32), nullable=False)  # delivered, attempted, rescheduled, issue
+    delivery_rating = db.Column(db.Integer, nullable=True)  # 1-5 rating for delivery experience
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    # Relationships
+    driver = db.relationship('User', backref='delivery_comments', lazy=True)
+    
+    def __repr__(self):
+        return f'<DeliveryComment {self.id} for Order {self.order_id}>'
+
+
+class InstallationComment(db.Model):
+    __tablename__ = 'installation_comments'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    order_id = db.Column(db.Integer, db.ForeignKey('orders.id'), nullable=False)
+    installer_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    comment = db.Column(db.Text, nullable=False)
+    installation_status = db.Column(db.String(32), nullable=False)  # scheduled, in_progress, completed, on_hold, cancelled
+    technical_notes = db.Column(db.Text, nullable=True)  # Technical specifications or issues
+    completion_percentage = db.Column(db.Integer, default=0, nullable=False)  # 0-100%
+    estimated_completion_date = db.Column(db.DateTime, nullable=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    # Relationships
+    installer = db.relationship('User', backref='installation_comments', lazy=True)
+    
+    def __repr__(self):
+        return f'<InstallationComment {self.id} for Order {self.order_id}>'
