@@ -108,12 +108,16 @@
                             <h2 class="text-xl font-bold text-solar-dark-blue mb-4">Delivery Method</h2>
                             
                             <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4">
-                                <div class="flex items-center">
-                                    <i class="fas fa-truck text-blue-600 mr-2"></i>
-                                    <p class="text-sm text-blue-700">
-                                        Delivery costs are calculated from our headquarters in CBD, Sheikh Karume Road to your address.
-                                        <button type="button" id="calculate-delivery-btn" class="underline font-medium ml-1">Calculate delivery cost</button>
-                                    </p>
+                                <div class="flex items-center justify-between">
+                                    <div class="flex items-center">
+                                        <i class="fas fa-truck text-blue-600 mr-2"></i>
+                                        <p class="text-sm text-blue-700">
+                                            Delivery costs calculated from our headquarters in CBD, Sheikh Karume Road to your address.
+                                        </p>
+                                    </div>
+                                    <button type="button" id="calculate-delivery-btn" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium px-3 py-1 rounded transition-colors duration-200">
+                                        Calculate
+                                    </button>
                                 </div>
                             </div>
                             
@@ -176,10 +180,18 @@
                                 <i class="fas fa-arrow-left mr-2"></i>
                                 Back to Cart
                             </a>
-                            <button type="submit" class="flex-1 bg-solar-blue hover:bg-solar-dark-blue text-white font-bold py-3 px-4 rounded-md transition-colors duration-200 flex items-center justify-center">
+                            <button type="submit" id="create-order-btn" class="flex-1 bg-solar-blue hover:bg-solar-dark-blue text-white font-bold py-3 px-4 rounded-md transition-colors duration-200 flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed">
                                 <i class="fas fa-check mr-2"></i>
                                 Create Order
                             </button>
+                        </div>
+                        
+                        <!-- Form validation message -->
+                        <div id="form-validation-message" class="hidden mt-4 bg-yellow-50 border border-yellow-200 rounded-lg p-4">
+                            <div class="flex items-center">
+                                <i class="fas fa-exclamation-triangle text-yellow-600 mr-2"></i>
+                                <p class="text-sm text-yellow-700">Please select a delivery method before creating your order.</p>
+                            </div>
                         </div>
                     </form>
                 </div>
@@ -517,12 +529,60 @@ document.addEventListener('DOMContentLoaded', function() {
     // Calculate delivery button
     document.getElementById('calculate-delivery-btn').addEventListener('click', calculateDeliveryCost);
     
+    // Auto-calculate delivery if address is already filled (saved address)
+    if (document.getElementById('shipping_address').value && 
+        document.getElementById('shipping_city').value) {
+        setTimeout(() => {
+            calculateDeliveryCost();
+        }, 500); // Small delay to ensure page is fully loaded
+    }
+    
     // Auto-calculate delivery when address changes
     const addressFields = ['shipping_address', 'shipping_city'];
     addressFields.forEach(fieldId => {
         const field = document.getElementById(fieldId);
         if (field) {
             field.addEventListener('blur', function() {
+                // Auto-calculate when user finishes typing in address fields
+                if (document.getElementById('shipping_address').value && 
+                    document.getElementById('shipping_city').value) {
+                    calculateDeliveryCost();
+                }
+            });
+        }
+    });
+    
+    // Payment method selection
+    document.querySelectorAll('input[name="payment_method_id"]').forEach(radio => {
+        radio.addEventListener('change', function() {
+            // Update payment method selection UI
+            document.querySelectorAll('.payment-method-option').forEach(option => {
+                option.classList.remove('border-solar-blue', 'bg-solar-gray');
+            });
+            this.closest('.payment-method-option').classList.add('border-solar-blue', 'bg-solar-gray');
+        });
+    });
+    
+    // Form submission validation
+    document.getElementById('checkout-form').addEventListener('submit', function(e) {
+        // Check if delivery method is selected
+        if (!selectedDeliveryOption) {
+            e.preventDefault();
+            document.getElementById('form-validation-message').classList.remove('hidden');
+            document.getElementById('delivery-options-container').scrollIntoView({ 
+                behavior: 'smooth', 
+                block: 'center' 
+            });
+            return false;
+        }
+        
+        // Hide validation message if everything is fine
+        document.getElementById('form-validation-message').classList.add('hidden');
+    });
+});
+</script>
+
+{% endblock %}
                 if (this.value && document.getElementById('shipping_address').value && document.getElementById('shipping_city').value) {
                     calculateDeliveryCost();
                 }
