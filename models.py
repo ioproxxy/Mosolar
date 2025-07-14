@@ -319,24 +319,3 @@ class InstallationComment(db.Model):
     
     def __repr__(self):
         return f'<InstallationComment {self.id} for Order {self.order_id}>'
-
-
-class TransportCost(db.Model):
-    __tablename__ = 'transport_costs'
-    
-    id = db.Column(db.Integer, primary_key=True)
-    order_id = db.Column(db.Integer, db.ForeignKey('orders.id'), nullable=False)
-    vehicle_type = db.Column(db.String(32), nullable=False)  # motorbike, car, van
-    distance_km = db.Column(db.Numeric(10, 2), nullable=False)  # Distance in kilometers
-    cost_per_km = db.Column(db.Numeric(10, 2), nullable=False)  # Cost per kilometer in KES
-    total_cost = db.Column(db.Numeric(10, 2), nullable=False)  # Total transport cost in KES
-    fuel_cost = db.Column(db.Numeric(10, 2), nullable=True)  # Estimated fuel cost
-    driver_fee = db.Column(db.Numeric(10, 2), nullable=True)  # Driver fee
-    additional_charges = db.Column(db.Numeric(10, 2), default=0, nullable=False)  # Tolls, parking, etc.
-    route_details = db.Column(db.Text, nullable=True)  # JSON string with route information
-    calculated_at = db.Column(db.DateTime, default=datetime.utcnow)
-    
-    order = db.relationship('Order', backref='transport_costs', lazy=True)
-    
-    def __repr__(self):
-        return f'<TransportCost {self.id} - Order {self.order_id} - {self.vehicle_type}>'

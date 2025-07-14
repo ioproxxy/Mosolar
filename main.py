@@ -3,14 +3,13 @@ from flask import render_template, request, redirect, url_for, flash, session, j
 from flask_login import login_user, logout_user, login_required, current_user
 from werkzeug.security import generate_password_hash, check_password_hash
 from datetime import datetime
-from models import db, User, Product, Category, Order, OrderItem, Cart, CartItem, PaymentMethod, Review, InvoiceTemplate, DeliveryComment, InstallationComment, TransportCost
+from models import db, User, Product, Category, Order, OrderItem, Cart, CartItem, PaymentMethod, Review, InvoiceTemplate, DeliveryComment, InstallationComment
 from payment import process_card_payment, process_mpesa_payment, validate_card_details
 from pdf_generator import generate_invoice_pdf, get_default_template
 from slugify import slugify
 from flask import send_file
 import random
 import string
-from transport_calculator import calculate_transport_cost, get_all_transport_options, save_transport_cost, recommend_vehicle_type
 
 # Homepage
 @app.route('/')
@@ -2316,95 +2315,6 @@ def get_installation_comments(order_id):
             'created_at': comment.created_at.strftime('%Y-%m-%d %H:%M')
         } for comment in comments]
     })
-
-
-# Transport Cost Calculation Routes
-@app.route('/api/transport/calculate/<int:order_id>')
-@login_required
-def calculate_order_transport_cost(order_id):
-    """Calculate transport cost for all vehicle types for a specific order"""
-    # Only admin, drivers, and support staff can access transport cost calculations
-    if not (current_user.is_admin() or current_user.is_driver() or current_user.is_helpdesk()):
-        return jsonify({'success': False, 'message': 'Access denied'}), 403
-    
-    try:
-        order = Order.query.get(order_id)
-        if not order:
-            return jsonify({'success': False, 'message': 'Order not found'}), 404
-        
-        # Get transport costs for all vehicle types
-        transport_options = get_all_transport_options(order_id)
-        
-        # Get recommended vehicle type
-        recommended = recommend_vehicle_type(order.total_amount)
-        
-        return jsonify({
-            'success': True,
-            'order_id': order_id,
-            'order_total': float(order.total_amount),
-            'destination': {
-                'address': order.shipping_address,
-                'city': order.shipping_city,
-                'country': order.shipping_country,
-                'postal_code': order.shipping_postal_code
-            },
-            'company_headquarters': {
-                'address': 'CBD, Sheikh Karume Road, Young Business Center, Ground Floor, Shop 13',
-                'coordinates': {'lat': -1.284421, 'lng': 36.828621}
-            },
-            'transport_options': transport_options,
-            'recommended_vehicle': recommended
-        })
-        
-    except Exception as e:
-        return jsonify({'success': False, 'message': str(e)}), 500
-
-
-@app.route('/api/transport/save/<int:order_id>/<vehicle_type>', methods=['POST'])
-@login_required
-def save_order_transport_cost(order_id, vehicle_type):
-    """Save transport cost calculation for an order"""
-    # Only admin and drivers can save transport costs
-    if not (current_user.is_admin() or current_user.is_driver()):
-        return jsonify({'success': False, 'message': 'Access denied'}), 403
-    
-    try:
-        # Save transport cost to database
-        cost_data = save_transport_cost(order_id, vehicle_type)
-        
-        return jsonify({
-            'success': True,
-            'message': f'Transport cost saved for {vehicle_type} delivery',
-            'cost_data': {
-                'vehicle_type': cost_data['vehicle_type'],
-                'distance_km': float(cost_data['distance_km']),
-                'total_cost': float(cost_data['total_cost']),
-                'cost_per_km': float(cost_data['cost_per_km']),
-                'description': cost_data['description']
-            }
-        })
-        
-    except Exception as e:
-        return jsonify({'success': False, 'message': str(e)}), 500
-
-
-@app.route('/transport-costs')
-@login_required
-def transport_costs_page():
-    """Transport cost management page (admin and drivers only)"""
-    if not (current_user.is_admin() or current_user.is_driver()):
-        flash('Access denied. Admin or driver privileges required.', 'error')
-        return redirect(url_for('index'))
-    
-    # Get recent transport cost calculations
-    recent_costs = db.session.query(TransportCost).join(Order).order_by(TransportCost.calculated_at.desc()).limit(50).all()
-    
-    # Get all orders for calculation
-    all_orders = Order.query.filter(Order.status.in_(['paid', 'shipped'])).order_by(Order.created_at.desc()).all()
-    
-    return render_template('transport_costs.html', 
-                         recent_costs=recent_costs, 
-                         all_orders=all_orders)
 
 
 if __name__ == "__main__":
