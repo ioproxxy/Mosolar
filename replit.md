@@ -102,6 +102,14 @@ Mo Solar Technologies is a Flask-based e-commerce platform specializing in solar
 - Database connection security
 
 ## Recent Changes
+- July 14, 2025: **DELIVERY SOURCE UPDATE** - Set Company Address as Default Delivery Source
+  - Added company headquarters coordinates to driver dashboard map (-1.2880, 36.8207)
+  - Set Sheikh Karume Road, Young Business Center as default source for all deliveries
+  - Updated route optimization to start from company location instead of random points
+  - Modified Google Maps directions to include company address as starting point
+  - Added prominent company marker (red) on delivery map showing source location
+  - Updated delivery auto-reply message to mention deliveries start from headquarters
+  - All delivery routes now properly originate from Mo Solar Technologies office location
 - July 14, 2025: **PHONE UPDATE** - Updated Contact Phone Numbers
   - Changed contact page sales phone from +1 234 567 8900 to +254727811269
   - Changed contact page support phone from +1 234 567 8901 to +254716550586

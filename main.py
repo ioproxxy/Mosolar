@@ -1898,7 +1898,7 @@ def get_auto_reply(message):
         return "All our solar panels come with a 25-year manufacturer warranty and 5-year installation warranty. We also provide ongoing maintenance support. Need specific warranty details for a product?"
     
     elif any(word in message_lower for word in ['delivery', 'shipping']):
-        return "We offer free delivery within Nairobi and Kiambu. Delivery to other counties available with charges. Standard delivery takes 2-3 business days. Would you like to check delivery options for your area?"
+        return "All deliveries are sourced from our headquarters at Sheikh Karume Road, Young Business Center, Nairobi. We offer free delivery within Nairobi and Kiambu. Delivery to other counties available with charges. Standard delivery takes 2-3 business days. Would you like to check delivery options for your area?"
     
     elif any(word in message_lower for word in ['mpesa', 'payment', 'pay']):
         return "We accept M-Pesa and credit card payments. You can pay during checkout or contact us for payment plans on larger systems. Need help with payment options?"
