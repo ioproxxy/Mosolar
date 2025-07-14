@@ -102,6 +102,12 @@ Mo Solar Technologies is a Flask-based e-commerce platform specializing in solar
 - Database connection security
 
 ## Recent Changes
+- July 14, 2025: **PHONE UPDATE** - Updated Contact Phone Numbers
+  - Changed contact page sales phone from +1 234 567 8900 to +254727811269
+  - Changed contact page support phone from +1 234 567 8901 to +254716550586
+  - Updated admin invoice template default phone from +254 700 123 456 to +254727811269
+  - Updated PDF generator default phone from +254 700 123 456 to +254727811269
+  - All contact phone numbers now use the correct Kenyan mobile numbers throughout the system
 - July 14, 2025: **EMAIL UPDATE** - Updated Contact Email Addresses
   - Changed all email addresses from old solarhub.com domain to mo-solar.co.ke
   - Updated contact page: info@solarhub.com → info@mo-solar.co.ke, support@solarhub.com → support@mo-solar.co.ke
