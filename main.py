@@ -304,7 +304,6 @@ def cart():
     if current_user.is_authenticated:
         # Get cart from database
         cart = Cart.query.filter_by(user_id=current_user.id).first()
-        
         if cart:
             for item in cart.items:
                 product = Product.query.get(item.product_id)
