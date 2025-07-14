@@ -288,10 +288,14 @@ def profile():
 @app.route('/cart')
 def cart():
     """Shopping cart page"""
-    # Drivers cannot access shopping cart
+    # Drivers and installers cannot access shopping cart
     if current_user.is_authenticated and current_user.is_driver():
         flash('Access denied. Drivers cannot access shopping features.', 'error')
         return redirect(url_for('dashboard'))
+    
+    if current_user.is_authenticated and current_user.is_installer():
+        flash('Access denied. Installers cannot use the shopping cart.', 'error')
+        return redirect(url_for('installer_dashboard'))
         
     cart_items = []
     total = 0
@@ -335,9 +339,13 @@ def cart():
 @app.route('/cart/add', methods=['POST'])
 def add_to_cart():
     """Add item to cart"""
-    # Drivers cannot add items to cart
+    # Drivers and installers cannot add items to cart
     if current_user.is_authenticated and current_user.is_driver():
         flash('Access denied. Drivers cannot access shopping features.', 'error')
+        return redirect(url_for('products'))
+    
+    if current_user.is_authenticated and current_user.is_installer():
+        flash('Access denied. Installers cannot access shopping features.', 'error')
         return redirect(url_for('products'))
         
     product_id = request.form.get('product_id', type=int)
@@ -407,9 +415,12 @@ def add_to_cart():
 @app.route('/cart/update', methods=['POST'])
 def update_cart():
     """Update cart quantities"""
-    # Drivers cannot update cart
+    # Drivers and installers cannot update cart
     if current_user.is_authenticated and current_user.is_driver():
         return jsonify({'success': False, 'message': 'Access denied. Drivers cannot access shopping features.'})
+    
+    if current_user.is_authenticated and current_user.is_installer():
+        return jsonify({'success': False, 'message': 'Access denied. Installers cannot access shopping features.'})
         
     item_id = request.form.get('item_id')
     quantity = request.form.get('quantity', 1, type=int)
@@ -492,12 +503,19 @@ def update_cart():
 @app.route('/cart/remove/<item_id>', methods=['DELETE', 'POST'])
 def remove_from_cart(item_id):
     """Remove item from cart"""
-    # Drivers cannot remove cart items
+    # Drivers and installers cannot remove cart items
     if current_user.is_authenticated and current_user.is_driver():
         if request.method == 'DELETE':
             return jsonify({'success': False, 'message': 'Access denied. Drivers cannot access shopping features.'})
         else:
             flash('Access denied. Drivers cannot access shopping features.', 'error')
+            return redirect(url_for('products'))
+    
+    if current_user.is_authenticated and current_user.is_installer():
+        if request.method == 'DELETE':
+            return jsonify({'success': False, 'message': 'Access denied. Installers cannot access shopping features.'})
+        else:
+            flash('Access denied. Installers cannot access shopping features.', 'error')
             return redirect(url_for('products'))
             
     if current_user.is_authenticated:
@@ -539,10 +557,14 @@ def remove_from_cart(item_id):
 @login_required
 def checkout():
     """Checkout page and order creation"""
-    # Drivers cannot access checkout
+    # Drivers and installers cannot access checkout
     if current_user.is_driver():
         flash('Access denied. Drivers cannot access shopping features.', 'error')
         return redirect(url_for('dashboard'))
+    
+    if current_user.is_installer():
+        flash('Access denied. Installers cannot access shopping features.', 'error')
+        return redirect(url_for('installer_dashboard'))
         
     print(f"DEBUG: Checkout route called with method: {request.method}")
     print(f"DEBUG: Form data: {request.form}")
@@ -742,10 +764,14 @@ def checkout():
 @login_required
 def payment(order_id, payment_type):
     """Payment page for different payment methods"""
-    # Drivers cannot access payment processing
+    # Drivers and installers cannot access payment processing
     if current_user.is_driver():
         flash('Access denied. Drivers cannot access shopping features.', 'error')
         return redirect(url_for('dashboard'))
+    
+    if current_user.is_installer():
+        flash('Access denied. Installers cannot access shopping features.', 'error')
+        return redirect(url_for('installer_dashboard'))
         
     order = Order.query.get_or_404(order_id)
     
@@ -1996,6 +2022,15 @@ def download_invoice(order_id):
 @login_required
 def my_orders():
     """View user's orders with PDF download links"""
+    # Drivers and installers cannot access My Orders
+    if current_user.is_driver():
+        flash('Access denied. Drivers cannot access order history.', 'error')
+        return redirect(url_for('dashboard'))
+    
+    if current_user.is_installer():
+        flash('Access denied. Installers cannot access order history.', 'error')
+        return redirect(url_for('installer_dashboard'))
+        
     orders = Order.query.filter_by(user_id=current_user.id).order_by(Order.created_at.desc()).all()
     return render_template('my_orders.html', orders=orders)
 
@@ -2003,6 +2038,11 @@ def my_orders():
 @login_required
 def delete_order(order_id):
     """Delete an unpaid order"""
+    # Drivers and installers cannot delete orders
+    if current_user.is_driver() or current_user.is_installer():
+        flash('Access denied. Only customers can delete orders.', 'error')
+        return redirect(url_for('dashboard'))
+        
     order = Order.query.filter_by(id=order_id, user_id=current_user.id).first()
     
     if not order:
@@ -2037,6 +2077,10 @@ def delete_order(order_id):
 @login_required
 def process_payment_directly(order_id):
     """Process payment for an existing order directly"""
+    # Drivers and installers cannot process payments
+    if current_user.is_driver() or current_user.is_installer():
+        return jsonify({'success': False, 'message': 'Access denied. Only customers can process payments.'})
+    
     try:
         # Get the order
         order = Order.query.filter_by(id=order_id, user_id=current_user.id).first()

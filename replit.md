@@ -102,6 +102,16 @@ Mo Solar Technologies is a Flask-based e-commerce platform specializing in solar
 - Database connection security
 
 ## Recent Changes
+- July 14, 2025: **NEW RESTRICTION** - Installer Shopping Cart Access Denied
+  - Completely restricted installer access to all shopping-related features
+  - Hidden shopping cart icon from header navigation (both desktop and mobile) for installers
+  - Blocked cart page access with automatic redirect to installer dashboard
+  - Prevented installers from adding items to cart, updating quantities, or removing items
+  - Restricted checkout and payment processing access for installers
+  - Blocked My Orders page access for installers with redirect to installer dashboard
+  - Installer interface now focused exclusively on installation management and tracking
+  - Maintained installation dashboard functionality with comment system and progress tracking
+  - Installers can only access dashboard, profile, and installation-related features
 - July 13, 2025: **ENHANCED** - Fixed Installer Dashboard Order Visibility
   - Fixed installer dashboard to display ALL orders (paid, shipped, delivered) for installation comments
   - Orders 7 and 25 now properly visible in installer comment dropdown selection
