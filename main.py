@@ -2022,7 +2022,7 @@ def download_invoice(order_id):
 @login_required
 def my_orders():
     """View user's orders with PDF download links"""
-    # Drivers and installers cannot access My Orders
+    # Drivers, installers, and support staff cannot access My Orders
     if current_user.is_driver():
         flash('Access denied. Drivers cannot access order history.', 'error')
         return redirect(url_for('dashboard'))
@@ -2030,6 +2030,10 @@ def my_orders():
     if current_user.is_installer():
         flash('Access denied. Installers cannot access order history.', 'error')
         return redirect(url_for('installer_dashboard'))
+    
+    if current_user.is_helpdesk():
+        flash('Access denied. Support staff cannot access personal order history.', 'error')
+        return redirect(url_for('support_dashboard'))
         
     orders = Order.query.filter_by(user_id=current_user.id).order_by(Order.created_at.desc()).all()
     return render_template('my_orders.html', orders=orders)
@@ -2038,8 +2042,8 @@ def my_orders():
 @login_required
 def delete_order(order_id):
     """Delete an unpaid order"""
-    # Drivers and installers cannot delete orders
-    if current_user.is_driver() or current_user.is_installer():
+    # Drivers, installers, and support staff cannot delete orders
+    if current_user.is_driver() or current_user.is_installer() or current_user.is_helpdesk():
         flash('Access denied. Only customers can delete orders.', 'error')
         return redirect(url_for('dashboard'))
         
@@ -2077,8 +2081,8 @@ def delete_order(order_id):
 @login_required
 def process_payment_directly(order_id):
     """Process payment for an existing order directly"""
-    # Drivers and installers cannot process payments
-    if current_user.is_driver() or current_user.is_installer():
+    # Drivers, installers, and support staff cannot process payments
+    if current_user.is_driver() or current_user.is_installer() or current_user.is_helpdesk():
         return jsonify({'success': False, 'message': 'Access denied. Only customers can process payments.'})
     
     try:
