@@ -2138,8 +2138,17 @@ def process_payment_directly(order_id):
             if not phone_number:
                 return jsonify({'success': False, 'message': 'Phone number is required for M-Pesa'}), 400
                 
-            from payment import process_mpesa_payment
-            result = process_mpesa_payment(order, phone_number)
+            print(f"DEBUG: Processing M-Pesa payment for order {order.id}, phone: {phone_number}, amount: {order.total_amount}")
+            
+            try:
+                from payment import process_mpesa_payment
+                result = process_mpesa_payment(order, phone_number)
+                print(f"DEBUG: M-Pesa payment result: {result}")
+            except Exception as e:
+                print(f"DEBUG: M-Pesa payment error: {str(e)}")
+                import traceback
+                traceback.print_exc()
+                return jsonify({'success': False, 'message': f'Payment processing error: {str(e)}'}), 500
             
             if result.get('success'):
                 # Update order status and payment reference
@@ -2189,8 +2198,10 @@ def process_payment_directly(order_id):
             
     except Exception as e:
         print(f"Payment processing error: {e}")
+        import traceback
+        traceback.print_exc()
         db.session.rollback()
-        return jsonify({'success': False, 'message': 'Payment processing failed'}), 500
+        return jsonify({'success': False, 'message': f'Payment processing failed: {str(e)}'}), 500
 
 
 # Delivery Comments Routes
