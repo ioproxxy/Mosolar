@@ -102,6 +102,17 @@ Mo Solar Technologies is a Flask-based e-commerce platform specializing in solar
 - Database connection security
 
 ## Recent Changes
+- July 14, 2025: **NEW FEATURE** - Transport Cost Calculation System
+  - Created comprehensive transport cost calculator from headquarters to customer locations
+  - Added TransportCost database model with detailed cost breakdown tracking
+  - Implemented transport_calculator.py with Kenya-specific delivery rates (motorbike KSh 20/km, car KSh 45/km, van KSh 65/km)
+  - Built API endpoints for calculating and saving transport costs for orders
+  - Created transport costs management page for admin and driver access
+  - Integrated automatic vehicle recommendation based on order value and weight
+  - Added distance estimation for common Nairobi delivery areas (15km default)
+  - Calculated costs include: base fee, fuel cost, driver fee, additional charges for long distances
+  - System shows Order 16 example: 15km to Test Street costs KSh 450 (motorbike), KSh 975 (car), KSh 1,475 (van)
+  - All calculations originate from exact headquarters coordinates (-1.284421, 36.828621)
 - July 14, 2025: **DELIVERY SOURCE UPDATE** - Set Company Address as Default Delivery Source
   - Added company headquarters coordinates to driver dashboard map (-1.284421, 36.828621)
   - Set CBD, Sheikh Karume Road, Young Business Center, Ground Floor, Shop 13 as default source for all deliveries
