@@ -102,6 +102,13 @@ Mo Solar Technologies is a Flask-based e-commerce platform specializing in solar
 - Database connection security
 
 ## Recent Changes
+- July 14, 2025: **NEW FEATURE** - Customer Shipping Address Save Functionality
+  - Enhanced profile page with dedicated "Save Address" button for shipping information
+  - Added informational notice explaining address saves for faster future checkouts
+  - Improved checkout form to display saved address status and delivery confirmation
+  - Checkout automatically populates with saved address when available
+  - Added convenient profile update links from checkout page for address management
+  - Customers can now save shipping addresses to speed up future orders
 - July 14, 2025: **DELIVERY SOURCE UPDATE** - Set Company Address as Default Delivery Source
   - Added company headquarters coordinates to driver dashboard map (-1.284421, 36.828621)
   - Set CBD, Sheikh Karume Road, Young Business Center, Ground Floor, Shop 13 as default source for all deliveries

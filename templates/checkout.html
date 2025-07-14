@@ -23,7 +23,39 @@
                     <form id="checkout-form" action="{{ url_for('checkout') }}" method="post">
                         <!-- Shipping Information -->
                         <div class="mb-8">
-                            <h2 class="text-xl font-bold text-solar-dark-blue mb-4">Shipping Information</h2>
+                            <div class="flex justify-between items-center mb-4">
+                                <h2 class="text-xl font-bold text-solar-dark-blue">Shipping Information</h2>
+                                {% if user.address %}
+                                <div class="flex items-center text-sm text-green-600">
+                                    <i class="fas fa-check-circle mr-1"></i>
+                                    <span>Using saved address</span>
+                                </div>
+                                {% endif %}
+                            </div>
+                            
+                            {% if not user.address %}
+                            <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4">
+                                <div class="flex items-center">
+                                    <i class="fas fa-info-circle text-blue-600 mr-2"></i>
+                                    <p class="text-sm text-blue-700">
+                                        You can save this address to your profile for faster checkout in future orders. 
+                                        <a href="{{ url_for('profile') }}" class="underline font-medium">Update profile</a>
+                                    </p>
+                                </div>
+                            </div>
+                            {% else %}
+                            <div class="bg-green-50 border border-green-200 rounded-lg p-4 mb-4">
+                                <div class="flex items-center justify-between">
+                                    <div class="flex items-center">
+                                        <i class="fas fa-map-marker-alt text-green-600 mr-2"></i>
+                                        <p class="text-sm text-green-700">
+                                            <strong>Delivering to:</strong> {{ user.address }}, {{ user.city }}, {{ user.country }}
+                                        </p>
+                                    </div>
+                                    <a href="{{ url_for('profile') }}" class="text-sm text-green-600 underline font-medium">Change</a>
+                                </div>
+                            </div>
+                            {% endif %}
                             
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div>
