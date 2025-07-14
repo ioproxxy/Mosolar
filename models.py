@@ -76,6 +76,7 @@ class Product(db.Model):
     slug = db.Column(db.String(128), unique=True, nullable=False)
     featured = db.Column(db.Boolean, default=False)
     category_id = db.Column(db.Integer, db.ForeignKey('categories.id'), nullable=False)
+    weight_kg = db.Column(db.Numeric(8, 2), default=1.0, nullable=False)  # Product weight in kilograms
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     
@@ -319,3 +320,53 @@ class InstallationComment(db.Model):
     
     def __repr__(self):
         return f'<InstallationComment {self.id} for Order {self.order_id}>'
+
+
+class TransportationRate(db.Model):
+    __tablename__ = 'transportation_rates'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    vehicle_type = db.Column(db.String(32), nullable=False)  # motorbike, van, lorry
+    base_rate = db.Column(db.Numeric(8, 2), nullable=False)  # Base cost in KSh
+    rate_per_km = db.Column(db.Numeric(8, 2), nullable=False)  # Cost per kilometer in KSh
+    max_weight = db.Column(db.Integer, nullable=False)  # Maximum weight capacity in kg
+    max_volume = db.Column(db.Numeric(8, 2), nullable=True)  # Maximum volume in cubic meters
+    description = db.Column(db.Text, nullable=True)
+    is_active = db.Column(db.Boolean, default=True, nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    
+    def __repr__(self):
+        return f'<TransportationRate {self.vehicle_type}>'
+    
+    def calculate_cost(self, distance_km, weight_kg=0):
+        """Calculate transportation cost based on distance and weight"""
+        if not self.is_active:
+            return None
+            
+        if weight_kg > self.max_weight:
+            return None  # Vehicle cannot handle this weight
+            
+        base_cost = float(self.base_rate)
+        distance_cost = float(self.rate_per_km) * distance_km
+        total_cost = base_cost + distance_cost
+        
+        return total_cost
+
+
+class OrderTransportation(db.Model):
+    __tablename__ = 'order_transportation'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    order_id = db.Column(db.Integer, db.ForeignKey('orders.id'), nullable=False)
+    vehicle_type = db.Column(db.String(32), nullable=False)  # motorbike, van, lorry
+    distance_km = db.Column(db.Numeric(8, 2), nullable=False)
+    transportation_cost = db.Column(db.Numeric(8, 2), nullable=False)
+    estimated_weight = db.Column(db.Numeric(8, 2), nullable=True)  # Estimated package weight in kg
+    delivery_notes = db.Column(db.Text, nullable=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    order = db.relationship('Order', backref='transportation', uselist=False, lazy=True)
+    
+    def __repr__(self):
+        return f'<OrderTransportation {self.vehicle_type} for Order {self.order_id}>'

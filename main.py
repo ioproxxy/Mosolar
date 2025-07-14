@@ -3,10 +3,11 @@ from flask import render_template, request, redirect, url_for, flash, session, j
 from flask_login import login_user, logout_user, login_required, current_user
 from werkzeug.security import generate_password_hash, check_password_hash
 from datetime import datetime
-from models import db, User, Product, Category, Order, OrderItem, Cart, CartItem, PaymentMethod, Review, InvoiceTemplate, DeliveryComment, InstallationComment
+from models import db, User, Product, Category, Order, OrderItem, Cart, CartItem, PaymentMethod, Review, InvoiceTemplate, DeliveryComment, InstallationComment, TransportationRate, OrderTransportation
 from payment import process_card_payment, process_mpesa_payment, validate_card_details
 from pdf_generator import generate_invoice_pdf, get_default_template
 from slugify import slugify
+from transportation_calculator import calculate_transportation_options, get_recommended_vehicle, initialize_transportation_rates, estimate_package_weight
 from flask import send_file
 import random
 import string
@@ -621,6 +622,11 @@ def checkout():
             contact_phone = request.form.get('contact_phone', '').strip()
             contact_email = request.form.get('contact_email', '').strip()
             
+            # Get transportation data
+            selected_vehicle_type = request.form.get('selected_vehicle_type', '').strip()
+            delivery_cost = request.form.get('delivery_cost', 0, type=float)
+            estimated_distance = request.form.get('estimated_distance', 0, type=float)
+            
             print(f"DEBUG: Extracted data - Payment method ID: {payment_method_id}, Address: {shipping_address}, City: {shipping_city}")
             
             # Validate required fields
@@ -639,6 +645,8 @@ def checkout():
                 missing_fields.append('Phone number')
             if not contact_email:
                 missing_fields.append('Email address')
+            if not selected_vehicle_type:
+                missing_fields.append('Delivery method')
             
             if missing_fields:
                 flash(f'Please fill in the following required fields: {", ".join(missing_fields)}', 'danger')
@@ -664,11 +672,14 @@ def checkout():
             
             # Create order
             try:
+                # Calculate final total including delivery cost
+                final_total = total + delivery_cost
+                
                 order = Order(
                     user_id=current_user.id,
                     payment_method_id=payment_method_id,
                     status='pending',
-                    total_amount=total,
+                    total_amount=final_total,
                     shipping_address=shipping_address,
                     shipping_city=shipping_city,
                     shipping_country=shipping_country,
@@ -693,6 +704,21 @@ def checkout():
                     # Update product stock
                     product = item['product']
                     product.stock -= item['quantity']
+                
+                # Save transportation information if provided
+                if selected_vehicle_type and delivery_cost > 0:
+                    # Calculate estimated weight from cart items
+                    estimated_weight = sum(float(item['product'].weight_kg or 1.0) * item['quantity'] for item in cart_items)
+                    
+                    order_transportation = OrderTransportation(
+                        order_id=order.id,
+                        vehicle_type=selected_vehicle_type,
+                        distance_km=estimated_distance,
+                        transportation_cost=delivery_cost,
+                        estimated_weight=estimated_weight,
+                        delivery_notes=f'Delivery from Mo Solar Technologies HQ to {shipping_city}'
+                    )
+                    db.session.add(order_transportation)
                 
                 # Empty cart
                 CartItem.query.filter_by(cart_id=cart.id).delete()
@@ -2315,6 +2341,193 @@ def get_installation_comments(order_id):
             'created_at': comment.created_at.strftime('%Y-%m-%d %H:%M')
         } for comment in comments]
     })
+
+
+# Transportation Calculator Routes
+@app.route('/api/transportation/calculate', methods=['POST'])
+@login_required
+def calculate_transportation():
+    """Calculate transportation costs for cart items to customer address"""
+    try:
+        data = request.get_json()
+        customer_address = data.get('customer_address')
+        
+        if not customer_address:
+            return jsonify({'success': False, 'message': 'Customer address is required'}), 400
+        
+        # Get cart items
+        cart_items = []
+        if current_user.is_authenticated:
+            cart = Cart.query.filter_by(user_id=current_user.id).first()
+            if cart:
+                cart_items = cart.items
+        
+        if not cart_items:
+            return jsonify({'success': False, 'message': 'Cart is empty'}), 400
+        
+        # Calculate transportation options
+        options = calculate_transportation_options(customer_address, cart_items)
+        
+        return jsonify({
+            'success': True,
+            'transportation_options': options,
+            'customer_address': customer_address
+        })
+        
+    except Exception as e:
+        print(f"Transportation calculation error: {e}")
+        return jsonify({'success': False, 'message': 'Transportation calculation failed'}), 500
+
+
+@app.route('/api/transportation/rates')
+@login_required
+def get_transportation_rates():
+    """Get all active transportation rates"""
+    if not (current_user.is_admin() or current_user.is_driver()):
+        return jsonify({'success': False, 'message': 'Access denied'}), 403
+    
+    rates = TransportationRate.query.filter_by(is_active=True).all()
+    
+    return jsonify({
+        'success': True,
+        'rates': [{
+            'id': rate.id,
+            'vehicle_type': rate.vehicle_type,
+            'base_rate': float(rate.base_rate),
+            'rate_per_km': float(rate.rate_per_km),
+            'max_weight': rate.max_weight,
+            'max_volume': float(rate.max_volume) if rate.max_volume else None,
+            'description': rate.description
+        } for rate in rates]
+    })
+
+
+@app.route('/api/transportation/estimate-delivery-cost', methods=['POST'])
+@login_required  
+def estimate_delivery_cost():
+    """Estimate delivery cost for driver dashboard"""
+    if not current_user.is_driver():
+        return jsonify({'success': False, 'message': 'Access denied. Driver privileges required.'}), 403
+    
+    try:
+        data = request.get_json()
+        order_id = data.get('order_id')
+        vehicle_type = data.get('vehicle_type')
+        
+        if not order_id or not vehicle_type:
+            return jsonify({'success': False, 'message': 'Order ID and vehicle type are required'}), 400
+        
+        # Get order
+        order = Order.query.get_or_404(order_id)
+        
+        # Create mock cart items from order items for calculation
+        cart_items_mock = []
+        for item in order.items:
+            cart_items_mock.append({
+                'product_id': item.product_id,
+                'quantity': item.quantity,
+                'product': item.product
+            })
+        
+        # Build customer address string
+        customer_address = f"{order.shipping_address}, {order.shipping_city}, {order.shipping_country}"
+        
+        # Calculate transportation options
+        options = calculate_transportation_options(customer_address, cart_items_mock)
+        
+        # Find the specific vehicle type option
+        selected_option = None
+        for option in options:
+            if option['vehicle_type'] == vehicle_type:
+                selected_option = option
+                break
+        
+        if not selected_option:
+            return jsonify({'success': False, 'message': 'Vehicle type not available for this delivery'}), 400
+        
+        return jsonify({
+            'success': True,
+            'order_id': order_id,
+            'customer_address': customer_address,
+            'selected_option': selected_option,
+            'all_options': options
+        })
+        
+    except Exception as e:
+        print(f"Delivery cost estimation error: {e}")
+        return jsonify({'success': False, 'message': 'Delivery cost estimation failed'}), 500
+
+
+# Transportation Cost Calculation API for Checkout
+@app.route('/api/transportation/calculate', methods=['POST'])
+@login_required
+def calculate_transportation_cost():
+    """Calculate transportation costs for checkout"""
+    try:
+        data = request.get_json()
+        customer_address = data.get('customer_address')
+        
+        if not customer_address:
+            return jsonify({'success': False, 'message': 'Customer address is required'}), 400
+        
+        # Get current user's cart items
+        cart = Cart.query.filter_by(user_id=current_user.id).first()
+        if not cart or not cart.items:
+            return jsonify({'success': False, 'message': 'Cart is empty'}), 400
+        
+        # Prepare cart items for calculation
+        cart_items = []
+        for item in cart.items:
+            product = Product.query.get(item.product_id)
+            if product:
+                cart_items.append({
+                    'product_id': item.product_id,
+                    'quantity': item.quantity,
+                    'product': product
+                })
+        
+        if not cart_items:
+            return jsonify({'success': False, 'message': 'No valid items in cart'}), 400
+        
+        # Calculate transportation options
+        options = calculate_transportation_options(customer_address, cart_items)
+        
+        # Format response with detailed information
+        formatted_options = []
+        for option in options:
+            vehicle_name = option['vehicle_type'].title()
+            if option['vehicle_type'] == 'motorbike':
+                vehicle_name = 'Motorbike'
+            elif option['vehicle_type'] == 'van':
+                vehicle_name = 'Van'
+            elif option['vehicle_type'] == 'lorry':
+                vehicle_name = 'Lorry'
+            
+            formatted_options.append({
+                'vehicle_type': option['vehicle_type'],
+                'vehicle_name': vehicle_name,
+                'total_cost': float(option['total_cost']),
+                'base_rate': float(option['base_rate']),
+                'rate_per_km': float(option['rate_per_km']),
+                'distance_km': float(option['distance_km']),
+                'package_weight': float(option['package_weight']),
+                'max_weight': option['max_weight'],
+                'can_deliver': option['can_deliver'],
+                'reason': option.get('reason', ''),
+                'description': option['description']
+            })
+        
+        return jsonify({
+            'success': True,
+            'customer_address': customer_address,
+            'transportation_options': formatted_options
+        })
+        
+    except Exception as e:
+        print(f"Transportation calculation error: {e}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({'success': False, 'message': 'Transportation calculation failed'}), 500
 
 
 if __name__ == "__main__":
