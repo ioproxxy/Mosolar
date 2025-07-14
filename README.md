@@ -59,7 +59,7 @@ A comprehensive e-commerce platform specializing in solar products for the Kenya
 6. Visit `http://localhost:5000`
 
 ### Admin Access
-- Email: admin@mo-solar-technologies.co.ke
+- Email: admin@mo-solar.co.ke
 - Password: admin123
 
 ## 📱 Product Categories

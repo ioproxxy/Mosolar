@@ -102,6 +102,15 @@ Mo Solar Technologies is a Flask-based e-commerce platform specializing in solar
 - Database connection security
 
 ## Recent Changes
+- July 14, 2025: **EMAIL UPDATE** - Updated Contact Email Addresses
+  - Changed all email addresses from old solarhub.com domain to mo-solar.co.ke
+  - Updated contact page: info@solarhub.com → info@mo-solar.co.ke, support@solarhub.com → support@mo-solar.co.ke
+  - Updated header navigation: info@mo-solar-technologies.co.ke → info@mo-solar.co.ke
+  - Updated footer contact information: info@mo-solar-technologies.co.ke → info@mo-solar.co.ke
+  - Updated admin invoice template default: info@mo-solar-technologies.co.ke → info@mo-solar.co.ke
+  - Updated PDF generator default email: info@mo-solar-technologies.co.ke → info@mo-solar.co.ke
+  - Updated README admin email: admin@mo-solar-technologies.co.ke → admin@mo-solar.co.ke
+  - All contact references now use the consistent mo-solar.co.ke domain throughout the system
 - July 14, 2025: **NEW RESTRICTION** - Support Staff Shopping Access Denied
   - Removed "My Orders" navigation from support user interface (desktop and mobile)
   - Blocked My Orders page access for support staff with redirect to support dashboard

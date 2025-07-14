@@ -63,7 +63,7 @@ def generate_invoice_pdf(order, template=None):
     company_info = f"""
     {template.company_address or 'P.O. Box 12345, Nairobi, Kenya'}<br/>
     Phone: {template.company_phone or '+254 700 123 456'}<br/>
-    Email: {template.company_email or 'info@mo-solar-technologies.co.ke'}
+    Email: {template.company_email or 'info@mo-solar.co.ke'}
     """
     story.append(Paragraph(company_info, normal_style))
     story.append(Spacer(1, 20))
@@ -191,7 +191,7 @@ def get_default_template():
             company_name='Mo Solar Technologies',
             company_address='P.O. Box 12345, Nairobi, Kenya',
             company_phone='+254 700 123 456',
-            company_email='info@mo-solar-technologies.co.ke',
+            company_email='info@mo-solar.co.ke',
             header_text='Professional Solar Solutions for Kenya',
             footer_text='Thank you for choosing Mo Solar Technologies - We brighten your world one panel at a time!',
             terms_conditions='Payment is due within 30 days. Late payments may incur additional charges.',
