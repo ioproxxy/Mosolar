@@ -662,6 +662,12 @@ function initiateFlutterwavePayment() {
     // Create order first, then redirect to Flutterwave checkout
     const formData = new FormData(form);
     
+    // Log form data for debugging
+    console.log('Form data being submitted:');
+    for (let [key, value] of formData.entries()) {
+        console.log(`${key}: ${value}`);
+    }
+    
     fetch('/checkout', {
         method: 'POST',
         body: formData
