@@ -2674,25 +2674,39 @@ def flutterwave_success():
 @login_required
 def flutterwave_demo_success():
     """Handle demo Flutterwave payment success"""
+    from datetime import datetime
+    
+    print(f"DEBUG: Demo success route accessed")
     order_id = request.args.get('order_id')
+    print(f"DEBUG: Order ID from request: {order_id}")
     
     if not order_id:
+        print("DEBUG: No order_id provided")
         flash('Invalid payment session', 'error')
         return redirect(url_for('index'))
     
-    order = Order.query.get_or_404(order_id)
+    try:
+        order = Order.query.get_or_404(order_id)
+        print(f"DEBUG: Order found: {order.id}, user: {order.user_id}, current_user: {current_user.id}")
+    except Exception as e:
+        print(f"DEBUG: Error finding order: {str(e)}")
+        flash('Order not found', 'error')
+        return redirect(url_for('index'))
     
     # Ensure order belongs to current user
     if order.user_id != current_user.id:
+        print(f"DEBUG: Access denied - order user {order.user_id} != current user {current_user.id}")
         flash('Access denied', 'error')
         return redirect(url_for('index'))
     
     # Mark payment as successful in demo mode
+    print("DEBUG: Updating order status to paid")
     order.status = 'paid'
-    order.payment_reference = f'DEMO-{order_id}-{int(time.time())}'
+    order.payment_reference = f'DEMO-{order_id}-{int(datetime.now().timestamp())}'
     
     try:
         db.session.commit()
+        print("DEBUG: Database commit successful")
         flash('Payment successful! Your order has been confirmed.', 'success')
         return redirect(url_for('my_orders'))
     except Exception as e:
