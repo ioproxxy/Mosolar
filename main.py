@@ -2704,4 +2704,6 @@ def stripe_demo_success():
     return redirect(url_for('my_orders'))
 
 if __name__ == "__main__":
+    # For local development
     app.run(host="0.0.0.0", port=5000, debug=True)
+# For production deployment, gunicorn will import and run the app directly

@@ -1,0 +1,34 @@
+services:
+  - type: web
+    name: mo-solar-technologies
+    env: python
+    buildCommand: "pip install -r requirements.txt"
+    startCommand: "gunicorn --bind 0.0.0.0:$PORT --workers 4 main:app"
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.11.0"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: mo-solar-db
+          property: connectionString
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: FLASK_ENV
+        value: "production"
+      - key: STRIPE_SECRET_KEY
+        sync: false
+      - key: MPESA_BUSINESS_SHORTCODE
+        sync: false
+      - key: MPESA_CONSUMER_KEY
+        sync: false
+      - key: MPESA_CONSUMER_SECRET
+        sync: false
+      - key: MPESA_PASSKEY
+        sync: false
+      - key: MPESA_CALLBACK_URL
+        value: "https://mo-solar-technologies.onrender.com/mpesa/callback"
+
+databases:
+  - name: mo-solar-db
+    databaseName: mo_solar_technologies
+    user: mo_solar_user
