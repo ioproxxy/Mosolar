@@ -103,6 +103,8 @@ Mo Solar Technologies is a Flask-based e-commerce platform specializing in solar
 
 ## Recent Changes
 - July 28, 2025: **PHONE NUMBERS UPDATE** - Changed All Mobile Numbers to Demo/Test Kenyan Numbers
+  - Updated header top bar phone numbers: 0712000001 | 0713000002 (previously 0727811269 | 0716550586)
+  - Updated footer contact section phone numbers: 0712000001 | 0713000002
   - Updated contact page phone numbers: Sales to +254712000001, Support to +254713000002
   - Updated payment success page contact numbers for customer service assistance
   - Updated driver dashboard company and emergency contact numbers to demo numbers
@@ -111,7 +113,7 @@ Mo Solar Technologies is a Flask-based e-commerce platform specializing in solar
   - Updated chat and support ticket pages to use +254713000002 for immediate assistance
   - Updated all user phone number validation examples to use +254712000001 format
   - Updated user database records: Admin +254712000001, Support +254713000002, Customer +254714000003, Installer +254716000005, Driver +254717000006
-  - All phone numbers throughout the system now use clearly recognizable demo/test Kenyan mobile numbers
+  - All phone numbers throughout the system now use clearly recognizable demo/test Kenyan mobile numbers (0712000001-0717000006 range)
 - July 14, 2025: **NEW FEATURE** - Customer Shipping Address Save Functionality
   - Enhanced profile page with dedicated "Save Address" button for shipping information
   - Added informational notice explaining address saves for faster future checkouts
