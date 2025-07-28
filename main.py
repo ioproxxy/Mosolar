@@ -2077,38 +2077,51 @@ def my_orders():
 @login_required
 def delete_order(order_id):
     """Delete an unpaid order"""
+    print(f"DEBUG: Delete order {order_id} requested by user {current_user.id}")
+    
     # Drivers, installers, and support staff cannot delete orders
     if current_user.is_driver() or current_user.is_installer() or current_user.is_helpdesk():
+        print(f"DEBUG: Access denied for user role: {current_user.role}")
         flash('Access denied. Only customers can delete orders.', 'error')
         return redirect(url_for('dashboard'))
         
     order = Order.query.filter_by(id=order_id, user_id=current_user.id).first()
+    print(f"DEBUG: Order found: {order}, order exists: {order is not None}")
     
     if not order:
+        print(f"DEBUG: Order {order_id} not found for user {current_user.id}")
         flash('Order not found or you do not have permission to delete it.', 'error')
         return redirect(url_for('my_orders'))
     
+    print(f"DEBUG: Order status: {order.status}")
     # Only allow deletion of pending orders (not yet paid)
     if order.status != 'pending':
+        print(f"DEBUG: Cannot delete order with status: {order.status}")
         flash('Only pending orders can be deleted.', 'error')
         return redirect(url_for('my_orders'))
     
     try:
+        print(f"DEBUG: Starting order deletion process")
         # Return stock to inventory for each item
         for item in order.items:
             product = Product.query.get(item.product_id)
             if product:
+                print(f"DEBUG: Returning {item.quantity} units of product {product.name} to stock")
                 product.stock += item.quantity
         
         # Delete the order (this will cascade delete order items)
+        print(f"DEBUG: Deleting order from database")
         db.session.delete(order)
         db.session.commit()
+        print(f"DEBUG: Order deleted successfully")
         
         flash('Order deleted successfully. Items have been returned to inventory.', 'success')
     except Exception as e:
+        print(f"ERROR: Error deleting order: {e}")
+        import traceback
+        traceback.print_exc()
         db.session.rollback()
         flash('Error deleting order. Please try again.', 'error')
-        print(f"Error deleting order: {e}")
     
     return redirect(url_for('my_orders'))
 
