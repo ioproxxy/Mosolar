@@ -2656,7 +2656,6 @@ def stripe_success():
         if session.payment_status == 'paid':
             # Update order status
             order.status = 'paid'
-            order.payment_method = 'Credit/Debit Card (Stripe)'
             order.payment_reference = session.payment_intent
             db.session.commit()
             
@@ -2669,7 +2668,6 @@ def stripe_success():
     except stripe.error.AuthenticationError:
         # Demo mode fallback
         order.status = 'paid'
-        order.payment_method = 'Credit/Debit Card (Demo)'
         order.payment_reference = f'DEMO-STRIPE-{order_id}'
         db.session.commit()
         
@@ -2699,7 +2697,6 @@ def stripe_demo_success():
     
     # Update order status for demo
     order.status = 'paid'
-    order.payment_method = 'Credit/Debit Card (Demo)'
     order.payment_reference = f'DEMO-STRIPE-{order_id}'
     db.session.commit()
     
