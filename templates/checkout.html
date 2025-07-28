@@ -269,9 +269,12 @@ let selectedDeliveryOption = null;
 
 // Transportation Calculator
 function calculateDeliveryCost() {
+    console.log('Calculate delivery button clicked');
     const shippingAddress = document.getElementById('shipping_address').value;
     const shippingCity = document.getElementById('shipping_city').value;
     const shippingCountry = document.getElementById('shipping_country').value;
+    
+    console.log('Address fields:', { shippingAddress, shippingCity, shippingCountry });
     
     if (!shippingAddress || !shippingCity) {
         alert('Please fill in the shipping address and city before calculating delivery cost');
@@ -290,17 +293,20 @@ function calculateDeliveryCost() {
         headers: {
             'Content-Type': 'application/json',
         },
+        credentials: 'include', // Include session cookies for authentication
         body: JSON.stringify({
             customer_address: fullAddress
         })
     })
     .then(response => response.json())
     .then(data => {
+        console.log('Transportation API response:', data);
         document.getElementById('delivery-options-loading').classList.add('hidden');
         
         if (data.success) {
             displayDeliveryOptions(data.transportation_options);
         } else {
+            console.error('Transportation calculation failed:', data.message);
             showDeliveryError(data.message || 'Failed to calculate delivery cost');
         }
     })
