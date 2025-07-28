@@ -542,7 +542,8 @@ function initiatePayment() {
     // Create order first, then process payment
     fetch('/checkout', {
         method: 'POST',
-        body: formData
+        body: formData,
+        credentials: 'same-origin'
     })
     .then(response => {
         if (response.redirected) {
@@ -574,6 +575,7 @@ function initiatePayment() {
 function processPayment(orderId, paymentMethodId, phoneNumber) {
     return fetch(`/payment/process/${orderId}`, {
         method: 'POST',
+        credentials: 'same-origin',
         headers: {
             'Content-Type': 'application/json',
         },
@@ -670,7 +672,8 @@ function initiateFlutterwavePayment() {
     
     fetch('/checkout', {
         method: 'POST',
-        body: formData
+        body: formData,
+        credentials: 'same-origin'
     })
     .then(response => {
         if (response.redirected) {
@@ -696,6 +699,7 @@ function initiateFlutterwavePayment() {
 function createFlutterwaveCheckoutSession(orderId) {
     return fetch('/create-flutterwave-checkout-session', {
         method: 'POST',
+        credentials: 'same-origin',
         headers: {
             'Content-Type': 'application/json',
         },

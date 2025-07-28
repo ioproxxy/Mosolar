@@ -612,6 +612,8 @@ def checkout():
         if request.method == 'POST':
             print(f"DEBUG: Processing POST request")
             print(f"DEBUG: All form fields: {dict(request.form)}")
+            print(f"DEBUG: Cart items count: {len(cart_items)}")
+            print(f"DEBUG: Cart total: {total}")
             
             # Get form data
             payment_method_id = request.form.get('payment_method_id', type=int)
@@ -725,13 +727,18 @@ def checkout():
                 
                 db.session.commit()
                 
+                print(f"DEBUG: Order created successfully with ID: {order.id}")
+                print(f"DEBUG: Payment method code: {payment_method.code}")
+                
                 # Redirect to payment page
                 if payment_method.code == 'card':
+                    print(f"DEBUG: Redirecting to card payment for order {order.id}")
                     return redirect(url_for('payment', order_id=order.id, payment_type='card'))
                 elif payment_method.code == 'mpesa':
+                    print(f"DEBUG: Redirecting to mpesa payment for order {order.id}")
                     return redirect(url_for('payment', order_id=order.id, payment_type='mpesa'))
-
                 else:
+                    print(f"DEBUG: Invalid payment method code: {payment_method.code}")
                     flash('Invalid payment method', 'danger')
                     return redirect(url_for('checkout'))
                     
