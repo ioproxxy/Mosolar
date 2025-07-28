@@ -13,12 +13,12 @@ def update_user_phone_numbers():
         try:
             # Define phone numbers for existing users
             user_phone_updates = {
-                'admin': '+254712345678',        # Admin user
-                'support': '+254723456789',      # Support user  
-                'customer': '+254734567890',     # Customer user
-                'john.mwangi': '+254745678901',  # John Mwangi
-                'installer': '+254756789012',    # Installer user
-                'driver': '+254767890123'        # Driver user
+                'admin': '+254712000001',        # Admin user
+                'support': '+254713000002',      # Support user  
+                'customer': '+254714000003',     # Customer user
+                'john.mwangi': '+254715000004',  # John Mwangi
+                'installer': '+254716000005',    # Installer user
+                'driver': '+254717000006'        # Driver user
             }
             
             print("Updating user phone numbers...")
@@ -35,7 +35,7 @@ def update_user_phone_numbers():
             
             # Also update users by email if they don't have usernames
             email_phone_updates = {
-                'erp@pm.me': '+254778901234'  # For any user with this email
+                'erp@pm.me': '+254718000007'  # For any user with this email
             }
             
             for email, phone_number in email_phone_updates.items():
