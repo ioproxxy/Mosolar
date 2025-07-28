@@ -44,33 +44,52 @@ def geocode_address(address_string):
     Returns (latitude, longitude) tuple or None if not found
     """
     try:
+        # Clean and format the address for better geocoding
+        cleaned_address = address_string.strip()
+        
         # Use Nominatim API for geocoding (free, no API key required)
         url = "https://nominatim.openstreetmap.org/search"
         params = {
-            'q': f"{address_string}, Kenya",
+            'q': cleaned_address,
             'format': 'json',
-            'limit': 1,
-            'countrycodes': 'ke'  # Restrict to Kenya
+            'limit': 3,  # Get multiple results to find the best match
+            'countrycodes': 'ke',  # Restrict to Kenya
+            'addressdetails': 1,
+            'bounded': 1,
+            'viewbox': '36.6,-1.5,37.1,-1.0'  # Nairobi area bounding box
         }
         
         headers = {
             'User-Agent': 'Mo Solar Technologies Transportation Calculator'
         }
         
-        response = requests.get(url, params=params, headers=headers, timeout=10)
+        response = requests.get(url, params=params, headers=headers, timeout=15)
         response.raise_for_status()
         
         data = response.json()
         
         if data:
-            lat = float(data[0]['lat'])
-            lng = float(data[0]['lon'])
+            # Find the best match (prefer results with higher importance)
+            best_result = data[0]
+            for result in data:
+                if 'importance' in result and result['importance'] > best_result.get('importance', 0):
+                    best_result = result
+                # Prefer results in Nairobi area
+                if 'address' in result and 'city' in result['address']:
+                    if 'nairobi' in result['address']['city'].lower():
+                        best_result = result
+                        break
+                        
+            lat = float(best_result['lat'])
+            lng = float(best_result['lon'])
+            print(f"Geocoded '{address_string}' to coordinates: {lat}, {lng}")
             return (lat, lng)
         else:
+            print(f"No geocoding results found for: {address_string}")
             return None
             
     except Exception as e:
-        print(f"Geocoding error: {e}")
+        print(f"Geocoding error for '{address_string}': {e}")
         return None
 
 def estimate_package_weight(cart_items):
@@ -94,6 +113,87 @@ def estimate_package_weight(cart_items):
     
     return round(total_weight, 2)
 
+def estimate_distance_by_area(address_string):
+    """
+    Estimate distance based on known Nairobi areas when geocoding fails
+    Returns estimated distance in kilometers from CBD
+    """
+    address_lower = address_string.lower()
+    
+    # Distance estimates from CBD/Sheikh Karume Road area
+    area_distances = {
+        'westlands': 8,
+        'karen': 18,
+        'langata': 15,
+        'kibera': 8,
+        'kawangware': 12,
+        'kasarani': 20,
+        'thika': 45,
+        'kiambu': 25,
+        'machakos': 65,
+        'ongata rongai': 22,
+        'ngong': 25,
+        'ruiru': 35,
+        'kikuyu': 28,
+        'limuru': 35,
+        'ruaka': 22,
+        'runda': 15,
+        'muthaiga': 8,
+        'lavington': 6,
+        'kilimani': 4,
+        'hurlingham': 5,
+        'parklands': 7,
+        'eastleigh': 6,
+        'south b': 8,
+        'south c': 10,
+        'adams arcade': 8,
+        'kileleshwa': 6,
+        'riverside': 4,
+        'upperhill': 3,
+        'milimani': 5,
+        'spring valley': 10,
+        'gigiri': 12,
+        'rosslyn': 15,
+        'riara road': 8,  # Riara Road area
+        'kilimani': 6,
+        'adams': 8,
+        'ngara': 4,
+        'mathare': 7,
+        'kariobangi': 12,
+        'dandora': 15,
+        'embakasi': 18,
+        'donholm': 14,
+        'buruburu': 12,
+        'umoja': 16,
+        'kayole': 20,
+        'githurai': 25,
+        'roysambu': 18
+    }
+    
+    # Check for area matches
+    for area, distance in area_distances.items():
+        if area in address_lower:
+            return distance
+    
+    # Check for major roads
+    if 'thika road' in address_lower:
+        return 15
+    elif 'waiyaki way' in address_lower:
+        return 12
+    elif 'ngong road' in address_lower:
+        return 10
+    elif 'mombasa road' in address_lower:
+        return 12
+    elif 'jogoo road' in address_lower:
+        return 8
+    
+    # Default for Nairobi city if no specific area found
+    if 'nairobi' in address_lower:
+        return 10
+    
+    # Default fallback for unknown areas
+    return 15
+
 def calculate_transportation_options(customer_address, cart_items):
     """
     Calculate transportation costs for all available vehicle types
@@ -101,14 +201,17 @@ def calculate_transportation_options(customer_address, cart_items):
     """
     # Geocode customer address
     coordinates = geocode_address(customer_address)
-    if not coordinates:
-        # Fallback: use average distance for Nairobi area (15km)
-        distance_km = 15.0
-        geocoding_success = False
-    else:
+    geocoding_success = False
+    
+    if coordinates:
         customer_lat, customer_lng = coordinates
         distance_km = calculate_distance(customer_lat, customer_lng)
         geocoding_success = True
+        print(f"Calculated distance from headquarters to {customer_address}: {distance_km}km")
+    else:
+        # Enhanced fallback based on common Nairobi locations
+        distance_km = estimate_distance_by_area(customer_address)
+        print(f"Using estimated distance for {customer_address}: {distance_km}km")
     
     # Calculate package weight
     package_weight = estimate_package_weight(cart_items)

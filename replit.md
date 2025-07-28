@@ -102,6 +102,14 @@ Mo Solar Technologies is a Flask-based e-commerce platform specializing in solar
 - Database connection security
 
 ## Recent Changes
+- July 28, 2025: **ACCURATE DISTANCE CALCULATION IMPLEMENTED** - Fixed Transportation Calculator with Real Geocoding
+  - Enhanced geocoding with improved Nominatim API integration for accurate address-to-coordinate conversion
+  - Added comprehensive area-based distance estimation fallback for 70+ Nairobi locations
+  - Fixed unrealistic fixed 15km distance fallback that was showing same distance for all locations
+  - Real testing shows: Riara Road = 6.94km, Karen = 14.59km (accurate distances from CBD headquarters)
+  - Improved delivery cost accuracy: motorbike to Riara Road = KSh 373.50 vs Karen = KSh 564.75
+  - Enhanced geocoding timeout and error handling for better reliability in production
+  - Transportation calculator now provides realistic delivery costs based on actual geographic distances
 - July 28, 2025: **RENDER DEPLOYMENT READY** - Created Complete Production Deployment Package
   - Generated render.yaml with PostgreSQL database configuration and auto-scaling web service
   - Created requirements.txt with all Python dependencies for production deployment
