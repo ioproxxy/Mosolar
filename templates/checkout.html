@@ -745,6 +745,8 @@ function initiateFlutterwavePayment() {
 }
 
 function createFlutterwaveCheckoutSession(orderId) {
+    console.log('Creating Flutterwave checkout session for order:', orderId);
+    
     return fetch('/create-flutterwave-checkout-session', {
         method: 'POST',
         credentials: 'same-origin',
@@ -755,22 +757,29 @@ function createFlutterwaveCheckoutSession(orderId) {
             order_id: orderId
         })
     })
-    .then(response => response.json())
+    .then(response => {
+        console.log('Flutterwave session response status:', response.status);
+        return response.json();
+    })
     .then(data => {
+        console.log('Flutterwave session response data:', data);
+        
         if (data.payment_url) {
+            console.log('Redirecting to payment URL:', data.payment_url);
             // Redirect to Flutterwave checkout or demo success page
             window.location.href = data.payment_url;
         } else if (data.demo_mode) {
             // Handle demo mode
+            console.log('Demo mode detected, redirecting to orders page');
             alert('Demo mode: ' + data.message);
             window.location.href = '/orders';
         } else {
-            throw new Error(data.message || 'Failed to create Flutterwave checkout session');
+            throw new Error(data.error || data.message || 'Failed to create Flutterwave checkout session');
         }
     })
     .catch(error => {
         console.error('Flutterwave checkout error:', error);
-        alert('Error processing payment. Please try again.');
+        alert('Error processing payment: ' + error.message);
         resetFlutterwavePayButton();
     });
 }
