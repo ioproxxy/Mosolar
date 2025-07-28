@@ -301,9 +301,13 @@ function calculateDeliveryCost() {
     const fullAddress = `${shippingAddress}, ${shippingCity}, ${shippingCountry}`;
     
     // Show loading state
-    document.getElementById('delivery-options-loading').classList.remove('hidden');
-    document.getElementById('delivery-options-error').classList.add('hidden');
-    document.getElementById('delivery-options-container').classList.add('hidden');
+    const loadingEl = document.getElementById('delivery-options-loading');
+    const errorEl = document.getElementById('delivery-options-error');
+    const containerEl = document.getElementById('delivery-options-container');
+    
+    if (loadingEl) loadingEl.classList.remove('hidden');
+    if (errorEl) errorEl.classList.add('hidden');
+    if (containerEl) containerEl.classList.add('hidden');
     
     fetch('/api/transportation/calculate', {
         method: 'POST',
@@ -318,7 +322,8 @@ function calculateDeliveryCost() {
     .then(response => response.json())
     .then(data => {
         console.log('Transportation API response:', data);
-        document.getElementById('delivery-options-loading').classList.add('hidden');
+        const loadingEl = document.getElementById('delivery-options-loading');
+        if (loadingEl) loadingEl.classList.add('hidden');
         
         if (data.success) {
             displayDeliveryOptions(data.transportation_options);
@@ -329,13 +334,20 @@ function calculateDeliveryCost() {
     })
     .catch(error => {
         console.error('Delivery calculation error:', error);
-        document.getElementById('delivery-options-loading').classList.add('hidden');
+        const loadingEl = document.getElementById('delivery-options-loading');
+        if (loadingEl) loadingEl.classList.add('hidden');
         showDeliveryError('Network error calculating delivery cost');
     });
 }
 
 function displayDeliveryOptions(options) {
     const container = document.getElementById('delivery-options-container');
+    
+    if (!container) {
+        console.error('Delivery options container not found');
+        showDeliveryError('Page error - please refresh');
+        return;
+    }
     
     let optionsHTML = '';
     
@@ -392,9 +404,13 @@ function selectDeliveryOption(vehicleType, cost, distance) {
     };
     
     // Update hidden form fields
-    document.getElementById('selected_vehicle_type').value = vehicleType;
-    document.getElementById('delivery_cost').value = cost;
-    document.getElementById('estimated_distance').value = distance;
+    const vehicleTypeField = document.getElementById('selected_vehicle_type');
+    const deliveryCostField = document.getElementById('delivery_cost');
+    const distanceField = document.getElementById('estimated_distance');
+    
+    if (vehicleTypeField) vehicleTypeField.value = vehicleType;
+    if (deliveryCostField) deliveryCostField.value = cost;
+    if (distanceField) distanceField.value = distance;
     
     // Update delivery cost display
     currentDeliveryCost = cost;
@@ -406,8 +422,13 @@ function selectDeliveryOption(vehicleType, cost, distance) {
     });
     
     // Highlight selected option
-    const selectedElement = document.querySelector(`input[value="${vehicleType}"]`).closest('.delivery-option');
-    selectedElement.classList.add('border-solar-blue', 'bg-solar-gray');
+    const selectedInput = document.querySelector(`input[value="${vehicleType}"]`);
+    if (selectedInput) {
+        const selectedElement = selectedInput.closest('.delivery-option');
+        if (selectedElement) {
+            selectedElement.classList.add('border-solar-blue', 'bg-solar-gray');
+        }
+    }
 }
 
 function updateTotalDisplay() {
@@ -439,11 +460,11 @@ function updateTotalDisplay() {
     const stripePayBtn = document.getElementById('stripePayBtn');
     
     if (selectedDeliveryOption && currentDeliveryCost >= 0) {
-        payNowBtn.disabled = false;
-        stripePayBtn.disabled = false;
+        if (payNowBtn) payNowBtn.disabled = false;
+        if (stripePayBtn) stripePayBtn.disabled = false;
     } else {
-        payNowBtn.disabled = true;
-        stripePayBtn.disabled = true;
+        if (payNowBtn) payNowBtn.disabled = true;
+        if (stripePayBtn) stripePayBtn.disabled = true;
     }
 }
 
