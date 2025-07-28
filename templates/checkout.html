@@ -20,7 +20,7 @@
             <!-- Checkout Form -->
             <div class="lg:col-span-2">
                 <div class="bg-white rounded-lg shadow-md p-6">
-                    <form id="checkout-form" action="{{ url_for('checkout') }}" method="post">
+                    <form id="checkout-form" action="{{ url_for('checkout') }}" method="post" onsubmit="return false;">
                         <!-- Shipping Information -->
                         <div class="mb-8">
                             <div class="flex justify-between items-center mb-4">
@@ -539,11 +539,14 @@ function initiatePayment() {
     payNowText.textContent = 'Processing...';
     payNowSpinner.classList.remove('hidden');
     
+    console.log('About to send POST request to /checkout for M-Pesa');
+    
     // Create order first, then process payment
     fetch('/checkout', {
         method: 'POST',
         body: formData,
-        credentials: 'same-origin'
+        credentials: 'same-origin',
+        mode: 'same-origin'
     })
     .then(response => {
         if (response.redirected) {
@@ -670,19 +673,22 @@ function initiateFlutterwavePayment() {
         console.log(`${key}: ${value}`);
     }
     
-    fetch('/checkout', {
-        method: 'POST',
-        body: formData,
-        credentials: 'same-origin'
-    })
-    .then(response => {
-        console.log('Checkout response status:', response.status);
-        console.log('Checkout response redirected:', response.redirected);
-        console.log('Checkout response URL:', response.url);
+    console.log('About to send POST request to /checkout for Flutterwave');
+    
+    // Try XMLHttpRequest instead of fetch for better compatibility
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', '/checkout');
+    xhr.withCredentials = true;
+    
+    xhr.onload = function() {
+        console.log('XHR response status:', xhr.status);
+        console.log('XHR response headers:', xhr.getAllResponseHeaders());
+        console.log('XHR response URL:', xhr.responseURL);
+        console.log('XHR response text:', xhr.responseText);
         
-        if (response.redirected) {
+        if (xhr.status === 302 || xhr.responseURL.includes('/payment/')) {
             // Order created successfully, extract order ID from redirect URL
-            const url = new URL(response.url);
+            const url = new URL(xhr.responseURL);
             const pathParts = url.pathname.split('/');
             console.log('Redirect URL path parts:', pathParts);
             
@@ -691,23 +697,20 @@ function initiateFlutterwavePayment() {
             if (paymentIndex >= 0 && pathParts[paymentIndex + 1]) {
                 const orderId = pathParts[paymentIndex + 1];
                 console.log('Extracted order ID:', orderId);
-                return createFlutterwaveCheckoutSession(orderId);
+                createFlutterwaveCheckoutSession(orderId);
+                return;
             }
         }
         
-        // If not redirected, check if it's an error
-        return response.text().then(text => {
-            console.log('Response text:', text);
-            throw new Error('Failed to create order - no redirect received');
-        });
-    })
-    .catch(error => {
-        console.error('Detailed error:', error);
-        console.error('Error message:', error.message);
-        console.error('Error stack:', error.stack);
-        alert('Error creating order: ' + error.message + '. Please check console for details.');
-        resetFlutterwavePayButton();
-    });
+        throw new Error('Failed to create order - no redirect received');
+    };
+    
+    xhr.onerror = function() {
+        console.error('XHR network error');
+        throw new Error('Network error creating order');
+    };
+    
+    xhr.send(formData);
 }
 
 function createFlutterwaveCheckoutSession(orderId) {

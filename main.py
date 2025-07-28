@@ -2551,6 +2551,15 @@ def calculate_transportation_cost():
 
 
 # Flutterwave Integration Routes
+@app.route('/test-post', methods=['POST'])
+@login_required
+def test_post():
+    """Test endpoint to verify POST requests work"""
+    print(f"DEBUG: Test POST endpoint called successfully")
+    print(f"DEBUG: Form data received: {dict(request.form)}")
+    print(f"DEBUG: Headers: {dict(request.headers)}")
+    return jsonify({"success": True, "message": "POST request working"})
+
 @app.route('/create-flutterwave-checkout-session', methods=['POST'])
 @login_required
 def create_flutterwave_checkout_session():
