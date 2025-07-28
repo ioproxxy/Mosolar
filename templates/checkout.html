@@ -255,11 +255,11 @@
                             </div>
                         </button>
                         
-                        <!-- Stripe Credit Card Button -->
-                        <button id="stripePayBtn" onclick="initiateStripePayment()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 px-4 rounded-lg transition-colors duration-200 flex items-center justify-center shadow-lg disabled:opacity-50 disabled:cursor-not-allowed">
-                            <i class="fab fa-cc-stripe mr-3 text-xl"></i>
-                            <span id="stripePayText">Pay with Credit/Debit Card - KSh {{ "%.2f"|format(total|float) }}</span>
-                            <div id="stripePaySpinner" class="hidden ml-3">
+                        <!-- Flutterwave Credit Card Button -->
+                        <button id="flutterwavePayBtn" onclick="initiateFlutterwavePayment()" class="w-full bg-orange-500 hover:bg-orange-600 text-white font-bold py-4 px-4 rounded-lg transition-colors duration-200 flex items-center justify-center shadow-lg disabled:opacity-50 disabled:cursor-not-allowed">
+                            <i class="fas fa-credit-card mr-3 text-xl"></i>
+                            <span id="flutterwavePayText">Pay with Credit/Debit Card - KSh {{ "%.2f"|format(total|float) }}</span>
+                            <div id="flutterwavePaySpinner" class="hidden ml-3">
                                 <div class="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
                             </div>
                         </button>
@@ -565,8 +565,8 @@ function resetPayButton() {
     payNowSpinner.classList.add('hidden');
 }
 
-// New function for Stripe payment
-function initiateStripePayment() {
+// New function for Flutterwave payment
+function initiateFlutterwavePayment() {
     // Validate form first
     const form = document.getElementById('checkout-form');
     if (!form.checkValidity()) {
@@ -585,15 +585,15 @@ function initiateStripePayment() {
     }
     
     // Show loading state
-    const stripePayBtn = document.getElementById('stripePayBtn');
-    const stripePayText = document.getElementById('stripePayText');
-    const stripePaySpinner = document.getElementById('stripePaySpinner');
+    const flutterwavePayBtn = document.getElementById('flutterwavePayBtn');
+    const flutterwavePayText = document.getElementById('flutterwavePayText');
+    const flutterwavePaySpinner = document.getElementById('flutterwavePaySpinner');
     
-    stripePayBtn.disabled = true;
-    stripePayText.textContent = 'Creating order...';
-    stripePaySpinner.classList.remove('hidden');
+    flutterwavePayBtn.disabled = true;
+    flutterwavePayText.textContent = 'Creating order...';
+    flutterwavePaySpinner.classList.remove('hidden');
     
-    // Create order first, then redirect to Stripe checkout
+    // Create order first, then redirect to Flutterwave checkout
     const formData = new FormData(form);
     
     fetch('/checkout', {
@@ -609,7 +609,7 @@ function initiateStripePayment() {
             const paymentIndex = pathParts.indexOf('payment');
             if (paymentIndex >= 0 && pathParts[paymentIndex + 1]) {
                 const orderId = pathParts[paymentIndex + 1];
-                return createStripeCheckoutSession(orderId);
+                return createFlutterwaveCheckoutSession(orderId);
             }
         }
         throw new Error('Failed to create order');
@@ -617,12 +617,12 @@ function initiateStripePayment() {
     .catch(error => {
         console.error('Error:', error);
         alert('Error creating order. Please try again.');
-        resetStripePayButton();
+        resetFlutterwavePayButton();
     });
 }
 
-function createStripeCheckoutSession(orderId) {
-    return fetch('/create-stripe-checkout-session', {
+function createFlutterwaveCheckoutSession(orderId) {
+    return fetch('/create-flutterwave-checkout-session', {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
@@ -633,33 +633,33 @@ function createStripeCheckoutSession(orderId) {
     })
     .then(response => response.json())
     .then(data => {
-        if (data.url) {
-            // Redirect to Stripe checkout or demo success page
-            window.location.href = data.url;
+        if (data.payment_url) {
+            // Redirect to Flutterwave checkout or demo success page
+            window.location.href = data.payment_url;
         } else if (data.demo_mode) {
             // Handle demo mode
             alert('Demo mode: ' + data.message);
-            window.location.href = data.url;
+            window.location.href = '/orders';
         } else {
-            throw new Error(data.error || 'Failed to create Stripe checkout session');
+            throw new Error(data.message || 'Failed to create Flutterwave checkout session');
         }
     })
     .catch(error => {
-        console.error('Stripe checkout error:', error);
+        console.error('Flutterwave checkout error:', error);
         alert('Error processing payment. Please try again.');
-        resetStripePayButton();
+        resetFlutterwavePayButton();
     });
 }
 
-function resetStripePayButton() {
-    const stripePayBtn = document.getElementById('stripePayBtn');
-    const stripePayText = document.getElementById('stripePayText');
-    const stripePaySpinner = document.getElementById('stripePaySpinner');
+function resetFlutterwavePayButton() {
+    const flutterwavePayBtn = document.getElementById('flutterwavePayBtn');
+    const flutterwavePayText = document.getElementById('flutterwavePayText');
+    const flutterwavePaySpinner = document.getElementById('flutterwavePaySpinner');
     
-    stripePayBtn.disabled = false;
+    flutterwavePayBtn.disabled = false;
     const totalAmount = currentSubtotal + currentDeliveryCost;
-    stripePayText.textContent = `Pay with Credit/Debit Card - KSh ${totalAmount.toFixed(2)}`;
-    stripePaySpinner.classList.add('hidden');
+    flutterwavePayText.textContent = `Pay with Credit/Debit Card - KSh ${totalAmount.toFixed(2)}`;
+    flutterwavePaySpinner.classList.add('hidden');
 }
 
 // Event listeners

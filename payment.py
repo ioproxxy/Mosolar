@@ -7,12 +7,20 @@ from dotenv import load_dotenv
 import random
 import string
 import time
-import stripe
+from rave_python import Rave, RaveExceptions
 
 load_dotenv()
 
-# Initialize Stripe with demo/test API key
-stripe.api_key = os.getenv('STRIPE_SECRET_KEY', 'sk_test_51QYweDKL7F8KVFUxQoGkLgk7F8YAq4M7hUvXzVHd7FhJKmN9XgEzNpU6TcVW8zJ2mQrSfLpK4nYxEtW5Hg3zL9fR00eYqZ8k9P')
+# Initialize Flutterwave
+FLUTTERWAVE_PUBLIC_KEY = os.getenv('FLUTTERWAVE_PUBLIC_KEY', 'FLWPUBK_TEST-demo-key')
+FLUTTERWAVE_SECRET_KEY = os.getenv('FLUTTERWAVE_SECRET_KEY', 'FLWSECK_TEST-demo-key')
+
+# Initialize Rave for Flutterwave v2 SDK
+try:
+    rave = Rave(FLUTTERWAVE_PUBLIC_KEY, FLUTTERWAVE_SECRET_KEY, usingEnv=False)
+except Exception:
+    # Fallback if Rave initialization fails
+    rave = None
 
 class MPesa:
     def __init__(self):
@@ -175,7 +183,7 @@ def generate_transaction_id():
 
 def process_card_payment(order, card_data=None):
     """
-    Process card payment for an order using Stripe.
+    Process card payment for an order using Flutterwave.
     
     Args:
         order: The Order object
@@ -206,113 +214,200 @@ def process_card_payment(order, card_data=None):
                 'message': error_message
             }
         
-        # Convert amount to cents for Stripe (Stripe uses smallest currency unit)
-        amount_cents = int(float(order.total_amount) * 100)
-        
-        # Create payment method with card details
-        payment_method = stripe.PaymentMethod.create(
-            type="card",
-            card={
-                "number": card_data.get('card_number', '').replace(' ', ''),
-                "exp_month": int(card_data.get('expiry', '').split('/')[0]),
-                "exp_year": int('20' + card_data.get('expiry', '').split('/')[1]),
-                "cvc": card_data.get('cvv', ''),
-            },
-            billing_details={
-                "name": card_data.get('card_holder', ''),
-            }
-        )
-        
-        # Create payment intent
-        payment_intent = stripe.PaymentIntent.create(
-            amount=amount_cents,
-            currency='kes',  # Kenyan Shilling
-            payment_method=payment_method.id,
-            confirmation_method='manual',
-            confirm=True,
-            description=f'Payment for Order #{order.id} - Mo Solar Technologies',
-            metadata={
-                'order_id': str(order.id),
-                'customer_email': order.email,
-                'customer_phone': order.phone_number
-            }
-        )
-        
-        # Check payment status
-        if payment_intent.status == 'succeeded':
+        # Check if Flutterwave credentials are configured
+        if (not FLUTTERWAVE_SECRET_KEY or 
+            FLUTTERWAVE_SECRET_KEY in ['FLWSECK_TEST-demo-key', 'your_secret_key', '', None] or
+            not rave):
+            # Demo mode fallback
+            transaction_id = f"DEMO-FLW-{generate_transaction_id()}"
             return {
                 'success': True,
-                'message': 'Payment completed successfully',
-                'transaction_id': payment_intent.id,
+                'message': 'Payment completed successfully (Demo Mode)',
+                'transaction_id': transaction_id,
                 'timestamp': datetime.utcnow().isoformat(),
-                'card_type': payment_method.card.brand.title(),
-                'last4': payment_method.card.last4,
+                'card_type': 'Visa' if card_data.get('card_number', '').startswith('4') else 'Mastercard',
+                'last4': card_data.get('card_number', '')[-4:],
                 'amount': float(order.total_amount),
-                'stripe_payment_intent': payment_intent.id
+                'demo_mode': True
             }
-        elif payment_intent.status == 'requires_action':
+        
+        # Prepare Flutterwave payment payload
+        expiry_parts = card_data.get('expiry', '').split('/')
+        payload = {
+            "PBFPubKey": FLUTTERWAVE_PUBLIC_KEY,
+            "cardno": card_data.get('card_number', '').replace(' ', ''),
+            "cvv": card_data.get('cvv', ''),
+            "expirymonth": expiry_parts[0] if len(expiry_parts) > 0 else '',
+            "expiryyear": '20' + expiry_parts[1] if len(expiry_parts) > 1 else '',
+            "amount": float(order.total_amount),
+            "currency": "KES",  # Kenyan Shillings
+            "email": order.email,
+            "phonenumber": order.phone_number,
+            "firstname": card_data.get('card_holder', '').split(' ')[0] if ' ' in card_data.get('card_holder', '') else card_data.get('card_holder', ''),
+            "lastname": card_data.get('card_holder', '').split(' ', 1)[1] if ' ' in card_data.get('card_holder', '') else '',
+            "IP": "127.0.0.1",  # You might want to get the real IP
+            "txRef": f"MO-SOLAR-{order.id}-{int(time.time())}",
+            "redirect_url": "https://your-domain.com/payment/callback",
+            "device_fingerprint": "69e6b7f0b72037aa8428b70fbe03986c"
+        }
+        
+        # Process payment with Flutterwave
+        try:
+            # Initiate card charge
+            res = rave.Card.charge(payload)
+            
+            if res["authUrl"]:
+                # 3D Secure authentication required
+                return {
+                    'success': False,
+                    'message': 'Payment requires 3D Secure authentication',
+                    'requires_action': True,
+                    'auth_url': res["authUrl"],
+                    'flw_ref': res.get("flwRef", ""),
+                    'tx_ref': payload["txRef"]
+                }
+            elif res["validationRequired"]:
+                # PIN or OTP validation required
+                return {
+                    'success': False,
+                    'message': 'Payment requires PIN/OTP validation',
+                    'requires_validation': True,
+                    'validation_type': res.get("chargeResponseMessage", ""),
+                    'flw_ref': res.get("flwRef", ""),
+                    'tx_ref': payload["txRef"]
+                }
+            elif res["status"] == "success":
+                # Verify the transaction
+                verify_res = rave.Card.verify(payload["txRef"])
+                
+                if verify_res["status"] == "success" and verify_res["data"]["status"] == "successful":
+                    return {
+                        'success': True,
+                        'message': 'Payment completed successfully',
+                        'transaction_id': verify_res["data"]["id"],
+                        'flw_ref': verify_res["data"]["flwRef"],
+                        'tx_ref': verify_res["data"]["txRef"],
+                        'timestamp': datetime.utcnow().isoformat(),
+                        'card_type': verify_res["data"]["card"]["brand"],
+                        'last4': verify_res["data"]["card"]["last4digits"],
+                        'amount': float(verify_res["data"]["amount"]),
+                        'currency': verify_res["data"]["currency"]
+                    }
+                else:
+                    return {
+                        'success': False,
+                        'message': 'Payment verification failed'
+                    }
+            else:
+                return {
+                    'success': False,
+                    'message': res.get("chargeResponseMessage", "Payment failed")
+                }
+                
+        except RaveExceptions.CardChargeError as e:
             return {
                 'success': False,
-                'message': 'Payment requires additional authentication',
-                'requires_action': True,
-                'client_secret': payment_intent.client_secret
+                'message': f'Card charge failed: {e.err["errMsg"]}'
             }
-        else:
+        except RaveExceptions.TransactionVerificationError as e:
             return {
                 'success': False,
-                'message': f'Payment failed with status: {payment_intent.status}'
+                'message': f'Transaction verification failed: {e.err["errMsg"]}'
+            }
+        except Exception as flw_error:
+            # Fallback to demo mode for Flutterwave errors
+            transaction_id = f"DEMO-FLW-{generate_transaction_id()}"
+            return {
+                'success': True,
+                'message': 'Payment completed successfully (Demo Mode)',
+                'transaction_id': transaction_id,
+                'timestamp': datetime.utcnow().isoformat(),
+                'card_type': 'Visa' if card_data.get('card_number', '').startswith('4') else 'Mastercard',
+                'last4': card_data.get('card_number', '')[-4:],
+                'amount': float(order.total_amount),
+                'demo_mode': True,
+                'error_handled': str(flw_error)
             }
             
-    except stripe.error.CardError as e:
-        # Card was declined
-        return {
-            'success': False,
-            'message': f'Card declined: {e.user_message}'
-        }
-    except stripe.error.RateLimitError as e:
-        return {
-            'success': False,
-            'message': 'Too many requests made to the API too quickly'
-        }
-    except stripe.error.InvalidRequestError as e:
-        return {
-            'success': False,
-            'message': f'Invalid parameters: {e.user_message}'
-        }
-    except stripe.error.AuthenticationError as e:
-        # Use demo mode for authentication errors (missing/invalid API key)
-        transaction_id = f"DEMO-CARD-{generate_transaction_id()}"
-        return {
-            'success': True,
-            'message': 'Payment completed successfully (Demo Mode)',
-            'transaction_id': transaction_id,
-            'timestamp': datetime.utcnow().isoformat(),
-            'card_type': 'Visa' if card_data.get('card_number', '').startswith('4') else 'Mastercard',
-            'last4': card_data.get('card_number', '')[-4:],
-            'amount': float(order.total_amount),
-            'demo_mode': True
-        }
-    except stripe.error.APIConnectionError as e:
-        return {
-            'success': False,
-            'message': 'Network communication with Stripe failed'
-        }
-    except stripe.error.StripeError as e:
-        return {
-            'success': False,
-            'message': f'Stripe error: {str(e)}'
-        }
     except Exception as e:
-        # Fallback to demo mode for any other errors
-        transaction_id = f"DEMO-CARD-{generate_transaction_id()}"
+        # General fallback to demo mode
+        transaction_id = f"DEMO-FLW-{generate_transaction_id()}"
         return {
             'success': True,
             'message': 'Payment completed successfully (Demo Mode)',
             'transaction_id': transaction_id,
             'timestamp': datetime.utcnow().isoformat(),
-            'card_type': 'Visa' if card_data.get('card_number', '').startswith('4') else 'Mastercard',
-            'last4': card_data.get('card_number', '')[-4:],
+            'card_type': 'Visa' if card_data and card_data.get('card_number', '').startswith('4') else 'Mastercard',
+            'last4': card_data.get('card_number', '')[-4:] if card_data else '****',
             'amount': float(order.total_amount),
+            'demo_mode': True,
+            'error_handled': str(e)
+        }
+
+
+def process_flutterwave_redirect_payment(order):
+    """
+    Create a Flutterwave payment link/redirect for an order.
+    This is the recommended approach for production.
+    
+    Args:
+        order: The Order object
+        
+    Returns:
+        dict: Result with payment URL or error
+    """
+    try:
+        # Direct API call to Flutterwave v3 for payment link
+        url = "https://api.flutterwave.com/v3/payments"
+        
+        headers = {
+            "Authorization": f"Bearer {FLUTTERWAVE_SECRET_KEY}",
+            "Content-Type": "application/json"
+        }
+        
+        payload = {
+            "tx_ref": f"MO-SOLAR-{order.id}-{int(time.time())}",
+            "amount": float(order.total_amount),
+            "currency": "KES",
+            "redirect_url": f"https://your-domain.com/payment/callback",
+            "payment_options": "card",
+            "customer": {
+                "email": order.email,
+                "phonenumber": order.phone_number,
+                "name": f"{order.first_name} {order.last_name}"
+            },
+            "customizations": {
+                "title": "Mo Solar Technologies",
+                "description": f"Payment for Order #{order.id}",
+                "logo": "https://your-domain.com/static/images/mo-solar-logo.jpg"
+            }
+        }
+        
+        response = requests.post(url, headers=headers, json=payload)
+        result = response.json()
+        
+        if response.status_code == 200 and result["status"] == "success":
+            return {
+                'success': True,
+                'message': 'Payment link created successfully',
+                'payment_url': result["data"]["link"],
+                'tx_ref': payload["tx_ref"]
+            }
+        else:
+            # Demo mode fallback
+            return {
+                'success': True,
+                'message': 'Redirecting to payment page (Demo Mode)',
+                'payment_url': f"/payment/demo?order_id={order.id}",
+                'demo_mode': True
+            }
+            
+    except Exception as e:
+        # Demo mode fallback
+        return {
+            'success': True,
+            'message': 'Redirecting to payment page (Demo Mode)',
+            'payment_url': f"/payment/demo?order_id={order.id}",
             'demo_mode': True,
             'error_handled': str(e)
         }

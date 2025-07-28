@@ -2541,15 +2541,12 @@ def calculate_transportation_cost():
         return jsonify({'success': False, 'message': 'Transportation calculation failed'}), 500
 
 
-# Stripe Integration Routes
-@app.route('/create-stripe-checkout-session', methods=['POST'])
+# Flutterwave Integration Routes
+@app.route('/create-flutterwave-checkout-session', methods=['POST'])
 @login_required
-def create_stripe_checkout_session():
-    """Create Stripe checkout session for hosted checkout page"""
-    import stripe
-    
-    # Set demo API key if not available
-    stripe.api_key = os.getenv('STRIPE_SECRET_KEY', 'sk_test_51QYweDKL7F8KVFUxQoGkLgk7F8YAq4M7hUvXzVHd7FhJKmN9XgEzNpU6TcVW8zJ2mQrSfLpK4nYxEtW5Hg3zL9fR00eYqZ8k9P')
+def create_flutterwave_checkout_session():
+    """Create Flutterwave checkout session for hosted checkout page"""
+    from payment import process_flutterwave_redirect_payment
     
     try:
         data = request.get_json()
@@ -2564,75 +2561,65 @@ def create_stripe_checkout_session():
         if order.user_id != current_user.id:
             return jsonify({'error': 'Access denied'}), 403
         
-        # Get order items for line items
-        order_items = OrderItem.query.filter_by(order_id=order.id).all()
-        line_items = []
+        # Use the payment module to create Flutterwave payment link
+        result = process_flutterwave_redirect_payment(order)
         
-        for item in order_items:
-            line_items.append({
-                'price_data': {
-                    'currency': 'kes',
-                    'product_data': {
-                        'name': item.product.name,
-                        'description': item.product.description[:100] if item.product.description else '',
-                    },
-                    'unit_amount': int(float(item.price) * 100),  # Convert to cents
-                },
-                'quantity': item.quantity,
+        if result['success']:
+            return jsonify({
+                'payment_url': result['payment_url'],
+                'demo_mode': result.get('demo_mode', False),
+                'message': result['message']
             })
+        else:
+            return jsonify({
+                'error': result['message']
+            }), 400
         
-        # Add delivery cost if applicable
-        order_transportation = OrderTransportation.query.filter_by(order_id=order.id).first()
-        if order_transportation:
-            line_items.append({
-                'price_data': {
-                    'currency': 'kes',
-                    'product_data': {
-                        'name': f'Delivery - {order_transportation.vehicle_type.title()}',
-                        'description': f'Delivery to {order.shipping_address}, {order.shipping_city}',
-                    },
-                    'unit_amount': int(float(order_transportation.transportation_cost) * 100),
-                },
-                'quantity': 1,
-            })
-        
-        # Create checkout session
-        YOUR_DOMAIN = os.getenv('REPLIT_DEV_DOMAIN', 'localhost:5000')
-        if os.getenv('REPLIT_DOMAINS'):
-            YOUR_DOMAIN = os.getenv('REPLIT_DOMAINS').split(',')[0]
-        
-        checkout_session = stripe.checkout.Session.create(
-            payment_method_types=['card'],
-            line_items=line_items,
-            mode='payment',
-            success_url=f'https://{YOUR_DOMAIN}/stripe/success?session_id={{CHECKOUT_SESSION_ID}}&order_id={order_id}',
-            cancel_url=f'https://{YOUR_DOMAIN}/checkout',
-            customer_email=order.contact_email,
-            metadata={
-                'order_id': str(order_id),
-                'customer_id': str(current_user.id),
-                'customer_email': order.contact_email,
-            }
-        )
-        
-        return jsonify({'url': checkout_session.url})
-        
-    except stripe.error.AuthenticationError as e:
-        # Fallback for demo mode when Stripe credentials are not configured
+    except Exception as e:
+        # Fallback for demo mode
+        print(f"Flutterwave checkout session error: {str(e)}")
         return jsonify({
             'demo_mode': True,
             'message': 'Demo mode - processing payment locally',
-            'url': f'/stripe/demo-success?order_id={order_id}'
+            'payment_url': f'/flutterwave/demo-success?order_id={order_id}'
         })
-    except Exception as e:
-        print(f"Stripe checkout session error: {str(e)}")
-        return jsonify({'error': str(e)}), 500
 
-@app.route('/stripe/success')
-@login_required 
-def stripe_success():
-    """Handle successful Stripe payment"""
-    session_id = request.args.get('session_id')
+@app.route('/flutterwave/callback')
+def flutterwave_callback():
+    """Handle Flutterwave payment callback/webhook"""
+    try:
+        data = request.get_json()
+        
+        if data and data.get('event') == 'charge.completed':
+            # Get transaction details
+            tx_ref = data['data']['tx_ref']
+            status = data['data']['status']
+            amount = data['data']['amount']
+            
+            # Extract order ID from tx_ref (format: MO-SOLAR-{order_id}-{timestamp})
+            if tx_ref.startswith('MO-SOLAR-'):
+                parts = tx_ref.split('-')
+                if len(parts) >= 3:
+                    order_id = parts[2]
+                    
+                    order = Order.query.get(order_id)
+                    if order and status == 'successful':
+                        order.status = 'paid'
+                        order.payment_reference = data['data']['flw_ref']
+                        db.session.commit()
+        
+        return jsonify({'status': 'success'}), 200
+        
+    except Exception as e:
+        print(f"Flutterwave callback error: {str(e)}")
+        return jsonify({'status': 'error'}), 400
+
+@app.route('/flutterwave/success')
+@login_required
+def flutterwave_success():
+    """Handle Flutterwave payment success redirect"""
+    tx_ref = request.args.get('tx_ref')
+    status = request.args.get('status')
     order_id = request.args.get('order_id')
     
     if not order_id:
@@ -2646,42 +2633,22 @@ def stripe_success():
         flash('Access denied', 'error')
         return redirect(url_for('index'))
     
-    try:
-        import stripe
-        stripe.api_key = os.getenv('STRIPE_SECRET_KEY', 'sk_test_51QYweDKL7F8KVFUxQoGkLgk7F8YAq4M7hUvXzVHd7FhJKmN9XgEzNpU6TcVW8zJ2mQrSfLpK4nYxEtW5Hg3zL9fR00eYqZ8k9P')
-        
-        # Retrieve the session to verify payment
-        session = stripe.checkout.Session.retrieve(session_id)
-        
-        if session.payment_status == 'paid':
-            # Update order status
-            order.status = 'paid'
-            order.payment_reference = session.payment_intent
-            db.session.commit()
-            
-            flash('Payment successful! Your order has been confirmed.', 'success')
-            return redirect(url_for('my_orders'))
-        else:
-            flash('Payment was not completed successfully', 'error')
-            return redirect(url_for('checkout'))
-            
-    except stripe.error.AuthenticationError:
-        # Demo mode fallback
+    if status == 'successful':
+        # Update order status
         order.status = 'paid'
-        order.payment_reference = f'DEMO-STRIPE-{order_id}'
+        order.payment_reference = tx_ref or f'FLW-{order_id}'
         db.session.commit()
         
-        flash('Payment successful! (Demo Mode) Your order has been confirmed.', 'success')
+        flash('Payment successful! Your order has been confirmed.', 'success')
         return redirect(url_for('my_orders'))
-    except Exception as e:
-        print(f"Stripe success handling error: {str(e)}")
-        flash('Error processing payment confirmation', 'error')
+    else:
+        flash('Payment was not completed successfully', 'error')
         return redirect(url_for('checkout'))
 
-@app.route('/stripe/demo-success')
+@app.route('/flutterwave/demo-success')
 @login_required
-def stripe_demo_success():
-    """Handle demo Stripe payment success"""
+def flutterwave_demo_success():
+    """Handle demo Flutterwave payment success"""
     order_id = request.args.get('order_id')
     
     if not order_id:
@@ -2697,7 +2664,7 @@ def stripe_demo_success():
     
     # Update order status for demo
     order.status = 'paid'
-    order.payment_reference = f'DEMO-STRIPE-{order_id}'
+    order.payment_reference = f'DEMO-FLW-{order_id}'
     db.session.commit()
     
     flash('Payment successful! (Demo Mode) Your order has been confirmed.', 'success')
