@@ -477,18 +477,20 @@ function updateTotalDisplay() {
     const totalAmount = currentSubtotal + currentDeliveryCost;
     if (totalAmountDisplay) totalAmountDisplay.textContent = `KSh ${totalAmount.toFixed(2)}`;
     if (payNowText) payNowText.textContent = `Pay with M-Pesa - KSh ${totalAmount.toFixed(2)}`;
-    if (stripePayText) stripePayText.textContent = `Pay with Credit/Debit Card - KSh ${totalAmount.toFixed(2)}`;
+    
+    const flutterwavePayText = document.getElementById('flutterwavePayText');
+    if (flutterwavePayText) flutterwavePayText.textContent = `Pay with Credit/Debit Card - KSh ${totalAmount.toFixed(2)}`;
     
     // Enable/disable payment buttons based on delivery selection
     const payNowBtn = document.getElementById('payNowBtn');
-    const stripePayBtn = document.getElementById('stripePayBtn');
+    const flutterwavePayBtn = document.getElementById('flutterwavePayBtn');
     
     if (selectedDeliveryOption && currentDeliveryCost >= 0) {
         if (payNowBtn) payNowBtn.disabled = false;
-        if (stripePayBtn) stripePayBtn.disabled = false;
+        if (flutterwavePayBtn) flutterwavePayBtn.disabled = false;
     } else {
         if (payNowBtn) payNowBtn.disabled = true;
-        if (stripePayBtn) stripePayBtn.disabled = true;
+        if (flutterwavePayBtn) flutterwavePayBtn.disabled = true;
     }
 }
 
@@ -608,10 +610,25 @@ function resetPayButton() {
     const payNowText = document.getElementById('payNowText');
     const payNowSpinner = document.getElementById('payNowSpinner');
     
-    payNowBtn.disabled = false;
-    const totalAmount = currentSubtotal + currentDeliveryCost;
-    payNowText.textContent = `Pay with M-Pesa - KSh ${totalAmount.toFixed(2)}`;
-    payNowSpinner.classList.add('hidden');
+    if (payNowBtn) payNowBtn.disabled = false;
+    if (payNowText) {
+        const totalAmount = currentSubtotal + currentDeliveryCost;
+        payNowText.textContent = `Pay with M-Pesa - KSh ${totalAmount.toFixed(2)}`;
+    }
+    if (payNowSpinner) payNowSpinner.classList.add('hidden');
+}
+
+function resetFlutterwavePayButton() {
+    const flutterwavePayBtn = document.getElementById('flutterwavePayBtn');
+    const flutterwavePayText = document.getElementById('flutterwavePayText');
+    const flutterwavePaySpinner = document.getElementById('flutterwavePaySpinner');
+    
+    if (flutterwavePayBtn) flutterwavePayBtn.disabled = false;
+    if (flutterwavePayText) {
+        const totalAmount = currentSubtotal + currentDeliveryCost;
+        flutterwavePayText.textContent = `Pay with Credit/Debit Card - KSh ${totalAmount.toFixed(2)}`;
+    }
+    if (flutterwavePaySpinner) flutterwavePaySpinner.classList.add('hidden');
 }
 
 // New function for Flutterwave payment
@@ -638,9 +655,9 @@ function initiateFlutterwavePayment() {
     const flutterwavePayText = document.getElementById('flutterwavePayText');
     const flutterwavePaySpinner = document.getElementById('flutterwavePaySpinner');
     
-    flutterwavePayBtn.disabled = true;
-    flutterwavePayText.textContent = 'Creating order...';
-    flutterwavePaySpinner.classList.remove('hidden');
+    if (flutterwavePayBtn) flutterwavePayBtn.disabled = true;
+    if (flutterwavePayText) flutterwavePayText.textContent = 'Creating order...';
+    if (flutterwavePaySpinner) flutterwavePaySpinner.classList.remove('hidden');
     
     // Create order first, then redirect to Flutterwave checkout
     const formData = new FormData(form);
