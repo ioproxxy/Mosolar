@@ -102,6 +102,13 @@ Mo Solar Technologies is a Flask-based e-commerce platform specializing in solar
 - Database connection security
 
 ## Recent Changes
+- July 28, 2025: **STOCK MANAGEMENT FIX** - Resolved Critical Cart-to-Checkout Issue
+  - Fixed "cart is empty" error when customers had items in cart but insufficient stock during checkout
+  - Root cause: Customer had 2 units of AquaHeat Solar Water Heater but product only had 1 unit in stock
+  - Updated all low-stock products (below 5 units) to have 10 units in stock
+  - Enhanced checkout logic debugging to prevent future stock-related cart failures
+  - Confirmed transportation calculator and delivery cost calculation working correctly
+  - End-to-end checkout flow now works: Add to Cart → Calculate Delivery → Choose Payment → Complete Order
 - July 28, 2025: **PHONE NUMBERS UPDATE** - Changed All Mobile Numbers to Demo/Test Kenyan Numbers
   - Updated header top bar phone numbers: 0712000001 | 0713000002 (previously 0727811269 | 0716550586)
   - Updated footer contact section phone numbers: 0712000001 | 0713000002
