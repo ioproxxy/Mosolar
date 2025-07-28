@@ -2687,6 +2687,14 @@ def flutterwave_demo_success():
         flash('Access denied', 'error')
         return redirect(url_for('index'))
     
+    # Mark payment as successful in demo mode
+    order.status = 'paid'
+    order.payment_reference = f'DEMO-{order_id}-{int(time.time())}'
+    db.session.commit()
+    
+    flash('Payment successful! Your order has been confirmed.', 'success')
+    return redirect(url_for('my_orders'))
+    
     # Update order status for demo
     order.status = 'paid'
     order.payment_reference = f'DEMO-FLW-{order_id}'

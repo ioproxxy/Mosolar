@@ -365,21 +365,28 @@ def process_flutterwave_redirect_payment(order):
             "Content-Type": "application/json"
         }
         
+        # Get the domain from environment or use demo
+        domain = os.getenv('REPLIT_DEV_DOMAIN', 'demo.mo-solar.co.ke')
+        if 'replit.dev' not in domain:
+            domain = f"https://{domain}"
+        else:
+            domain = f"https://{domain}"
+        
         payload = {
             "tx_ref": f"MO-SOLAR-{order.id}-{int(time.time())}",
             "amount": float(order.total_amount),
             "currency": "KES",
-            "redirect_url": f"https://your-domain.com/payment/callback",
+            "redirect_url": f"{domain}/flutterwave/success?order_id={order.id}",
             "payment_options": "card",
             "customer": {
-                "email": order.email,
-                "phonenumber": order.phone_number,
-                "name": f"{order.first_name} {order.last_name}"
+                "email": order.contact_email,
+                "phonenumber": order.contact_phone,
+                "name": f"Customer {order.id}"
             },
             "customizations": {
                 "title": "Mo Solar Technologies",
                 "description": f"Payment for Order #{order.id}",
-                "logo": "https://your-domain.com/static/images/mo-solar-logo.jpg"
+                "logo": f"{domain}/static/images/mo-solar-logo.jpg"
             }
         }
         
