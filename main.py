@@ -109,16 +109,25 @@ def login():
         return redirect(url_for('index'))
         
     if request.method == 'POST':
-        login_identifier = request.form.get('username') or request.form.get('email')  # Can be email or username
+        login_identifier = request.form.get('email')  # The form field is named 'email' but accepts username or email
         password = request.form.get('password')
         remember = 'remember' in request.form
         
         print(f"DEBUG LOGIN: identifier={login_identifier}, password={'*' * len(password) if password else None}")
         
+        if not login_identifier or not password:
+            flash('Please enter both username/email and password.', 'danger')
+            return render_template('login.html')
+        
         # Try to find user by email first, then by username
         user = User.query.filter_by(email=login_identifier).first()
         if not user:
             user = User.query.filter_by(username=login_identifier).first()
+        
+        print(f"DEBUG LOGIN: Found user: {user.username if user else 'None'}")
+        if user:
+            password_check = user.check_password(password)
+            print(f"DEBUG LOGIN: Password check result: {password_check}")
         
         if user and user.check_password(password):
             login_user(user, remember=remember)
