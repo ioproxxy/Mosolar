@@ -675,42 +675,59 @@ function initiateFlutterwavePayment() {
     
     console.log('About to send POST request to /checkout for Flutterwave');
     
-    // Try XMLHttpRequest instead of fetch for better compatibility
-    const xhr = new XMLHttpRequest();
-    xhr.open('POST', '/checkout');
-    xhr.withCredentials = true;
-    
-    xhr.onload = function() {
-        console.log('XHR response status:', xhr.status);
-        console.log('XHR response headers:', xhr.getAllResponseHeaders());
-        console.log('XHR response URL:', xhr.responseURL);
-        console.log('XHR response text:', xhr.responseText);
+    // Use fetch with proper headers and handle redirects manually
+    fetch('/checkout', {
+        method: 'POST',
+        body: formData,
+        credentials: 'same-origin',
+        redirect: 'manual'  // Handle redirects manually to get the redirect URL
+    })
+    .then(response => {
+        console.log('Fetch response status:', response.status);
+        console.log('Fetch response type:', response.type);
+        console.log('Fetch response URL:', response.url);
+        console.log('Fetch response redirected:', response.redirected);
         
-        if (xhr.status === 302 || xhr.responseURL.includes('/payment/')) {
-            // Order created successfully, extract order ID from redirect URL
-            const url = new URL(xhr.responseURL);
-            const pathParts = url.pathname.split('/');
-            console.log('Redirect URL path parts:', pathParts);
+        if (response.status === 302 || response.type === 'opaqueredirect') {
+            // Handle 302 redirect manually - the redirect location should be in headers
+            const location = response.headers.get('Location');
+            console.log('Redirect location header:', location);
             
-            // URL format: /payment/orderId/...
-            const paymentIndex = pathParts.indexOf('payment');
-            if (paymentIndex >= 0 && pathParts[paymentIndex + 1]) {
-                const orderId = pathParts[paymentIndex + 1];
-                console.log('Extracted order ID:', orderId);
-                createFlutterwaveCheckoutSession(orderId);
-                return;
+            if (location && location.includes('/payment/')) {
+                // Extract order ID from redirect URL
+                const pathParts = location.split('/');
+                const paymentIndex = pathParts.indexOf('payment');
+                if (paymentIndex >= 0 && pathParts[paymentIndex + 1]) {
+                    const orderId = pathParts[paymentIndex + 1];
+                    console.log('Extracted order ID from redirect:', orderId);
+                    createFlutterwaveCheckoutSession(orderId);
+                    return;
+                }
             }
+            
+            // If no proper redirect URL found, try to extract from response
+            throw new Error('Order creation redirect did not include payment URL');
+        } else if (response.ok) {
+            // If 200 OK, check response content for redirect info
+            return response.text().then(text => {
+                console.log('Response text preview:', text.substring(0, 200));
+                
+                // Check if we got redirected to cart (cart empty issue)
+                if (text.includes('Shopping Cart') || response.url.includes('/cart')) {
+                    throw new Error('Your cart is empty. Please add items to your cart before checkout. You will be redirected to the product catalog.');
+                }
+                
+                throw new Error('Order creation did not redirect to payment page');
+            });
+        } else {
+            throw new Error(`Server error: ${response.status} ${response.statusText}`);
         }
-        
-        throw new Error('Failed to create order - no redirect received');
-    };
-    
-    xhr.onerror = function() {
-        console.error('XHR network error');
-        throw new Error('Network error creating order');
-    };
-    
-    xhr.send(formData);
+    })
+    .catch(error => {
+        console.error('Order creation error:', error);
+        alert('Error creating order: ' + error.message);
+        resetFlutterwavePayButton();
+    });
 }
 
 function createFlutterwaveCheckoutSession(orderId) {
