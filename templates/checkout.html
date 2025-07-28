@@ -713,7 +713,7 @@ function initiateFlutterwavePayment() {
                 
                 // Check if we got redirected to cart (cart empty issue)
                 if (text.includes('Shopping Cart') || response.url.includes('/cart')) {
-                    throw new Error('Your cart is empty. Please add items to your cart before checkout. You will be redirected to the product catalog.');
+                    throw new Error('Your cart is empty. Please add items to your cart first, then return to checkout.');
                 }
                 
                 // If we reach here, the order might have been created successfully

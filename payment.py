@@ -405,7 +405,7 @@ def process_flutterwave_redirect_payment(order):
             return {
                 'success': True,
                 'message': 'Redirecting to payment page (Demo Mode)',
-                'payment_url': f"/payment/demo?order_id={order.id}",
+                'payment_url': f"/flutterwave/demo-success?order_id={order.id}",
                 'demo_mode': True
             }
             
@@ -414,7 +414,7 @@ def process_flutterwave_redirect_payment(order):
         return {
             'success': True,
             'message': 'Redirecting to payment page (Demo Mode)',
-            'payment_url': f"/payment/demo?order_id={order.id}",
+            'payment_url': f"/flutterwave/demo-success?order_id={order.id}",
             'demo_mode': True,
             'error_handled': str(e)
         }
