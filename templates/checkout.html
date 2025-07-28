@@ -35,12 +35,25 @@
                             
                             {% if not user.address %}
                             <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4">
-                                <div class="flex items-center">
-                                    <i class="fas fa-info-circle text-blue-600 mr-2"></i>
-                                    <p class="text-sm text-blue-700">
-                                        You can save this address to your profile for faster checkout in future orders. 
-                                        <a href="{{ url_for('profile') }}" class="underline font-medium">Update profile</a>
-                                    </p>
+                                <div class="flex items-start">
+                                    <div class="flex-shrink-0">
+                                        <i class="fas fa-map-marker-alt text-blue-600 mt-0.5"></i>
+                                    </div>
+                                    <div class="ml-3">
+                                        <h4 class="text-sm font-medium text-blue-800">Update Your Address for Accurate Delivery Costs</h4>
+                                        <p class="text-sm text-blue-700 mt-1">
+                                            For precise delivery cost calculations, please update your address in your profile. 
+                                            This ensures accurate geocoding and realistic shipping costs based on your exact location.
+                                        </p>
+                                        <div class="mt-2">
+                                            <a href="{{ url_for('profile') }}" class="inline-flex items-center text-sm font-medium text-blue-600 hover:text-blue-500">
+                                                Update Profile Address
+                                                <svg class="ml-1 h-4 w-4" fill="currentColor" viewBox="0 0 20 20">
+                                                    <path fill-rule="evenodd" d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z" clip-rule="evenodd"></path>
+                                                </svg>
+                                            </a>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                             {% else %}
@@ -112,7 +125,7 @@
                                     <div class="flex items-center">
                                         <i class="fas fa-truck text-blue-600 mr-2"></i>
                                         <p class="text-sm text-blue-700">
-                                            Delivery costs calculated from our headquarters in CBD, Sheikh Karume Road to your address.
+                                            Delivery costs calculated from our headquarters in CBD, Sheikh Karume Road to your address using precise geocoding.
                                         </p>
                                     </div>
                                     <button type="button" id="calculate-delivery-btn" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium px-3 py-1 rounded transition-colors duration-200">
@@ -296,6 +309,17 @@ function calculateDeliveryCost() {
     if (!shippingAddress || !shippingCity) {
         alert('Please fill in the shipping address and city before calculating delivery cost');
         return;
+    }
+    
+    // Check if address is too generic and suggest being more specific
+    const addressLower = shippingAddress.toLowerCase();
+    if (addressLower === 'nairobi' || addressLower === 'kenya' || addressLower.length < 5) {
+        if (confirm('For more accurate delivery costs, please provide a specific street address or area (e.g., "Riara Road", "Karen Shopping Centre"). \n\nClick OK to continue with current address, or Cancel to update it.')) {
+            // Continue with calculation
+        } else {
+            document.getElementById('shipping_address').focus();
+            return;
+        }
     }
     
     const fullAddress = `${shippingAddress}, ${shippingCity}, ${shippingCountry}`;
