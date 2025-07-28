@@ -2607,11 +2607,11 @@ def create_stripe_checkout_session():
             mode='payment',
             success_url=f'https://{YOUR_DOMAIN}/stripe/success?session_id={{CHECKOUT_SESSION_ID}}&order_id={order_id}',
             cancel_url=f'https://{YOUR_DOMAIN}/checkout',
-            customer_email=order.email,
+            customer_email=order.contact_email,
             metadata={
                 'order_id': str(order_id),
                 'customer_id': str(current_user.id),
-                'customer_email': order.email,
+                'customer_email': order.contact_email,
             }
         )
         
