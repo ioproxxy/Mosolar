@@ -689,31 +689,23 @@ function initiateFlutterwavePayment() {
         console.log('Fetch response redirected:', response.redirected);
         
         if (response.status === 302 || response.type === 'opaqueredirect') {
-            // Handle 302 redirect manually - the redirect location should be in headers
-            const location = response.headers.get('Location');
-            console.log('Redirect location header:', location);
+            // For opaqueredirect, we can't access the Location header directly
+            // Fall back to getting the latest order ID since order creation likely succeeded
+            console.log('Detected redirect response, attempting to get latest order...');
             
-            if (location && location.includes('/payment/')) {
-                // Extract order ID from redirect URL
-                const pathParts = location.split('/');
-                const paymentIndex = pathParts.indexOf('payment');
-                if (paymentIndex >= 0 && pathParts[paymentIndex + 1]) {
-                    const orderId = pathParts[paymentIndex + 1];
-                    console.log('Extracted order ID from redirect:', orderId);
-                    createFlutterwaveCheckoutSession(orderId);
-                    return;
+            return fetch('/api/latest-order', {
+                method: 'GET',
+                credentials: 'same-origin'
+            })
+            .then(orderResponse => orderResponse.json())
+            .then(orderData => {
+                if (orderData.success && orderData.order_id) {
+                    console.log('Found latest order ID for payment:', orderData.order_id);
+                    createFlutterwaveCheckoutSession(orderData.order_id);
+                } else {
+                    throw new Error('Could not retrieve order information after creation');
                 }
-            }
-            
-            // Check if order was created but redirect failed
-            if (location && location.includes('/checkout')) {
-                // This might be a successful order creation that didn't redirect properly
-                console.log('Order might have been created but redirect failed');
-                throw new Error('Order created but payment redirect failed. Please check your orders page.');
-            }
-            
-            // If no proper redirect URL found, try to extract from response
-            throw new Error('Order creation redirect did not include payment URL');
+            });
         } else if (response.ok) {
             // If 200 OK, check response content for redirect info
             return response.text().then(text => {
