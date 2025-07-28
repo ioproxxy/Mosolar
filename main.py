@@ -2109,7 +2109,21 @@ def delete_order(order_id):
                 print(f"DEBUG: Returning {item.quantity} units of product {product.name} to stock")
                 product.stock += item.quantity
         
-        # Delete the order (this will cascade delete order items)
+        # Explicitly delete order transportation data first if it exists
+        from models import OrderTransportation
+        order_transport = OrderTransportation.query.filter_by(order_id=order_id).first()
+        if order_transport:
+            print(f"DEBUG: Deleting order transportation data")
+            db.session.delete(order_transport)
+        
+        # Delete order items first (in case cascade isn't working properly)
+        from models import OrderItem
+        order_items = OrderItem.query.filter_by(order_id=order_id).all()
+        for item in order_items:
+            print(f"DEBUG: Deleting order item {item.id}")
+            db.session.delete(item)
+        
+        # Delete the order
         print(f"DEBUG: Deleting order from database")
         db.session.delete(order)
         db.session.commit()
