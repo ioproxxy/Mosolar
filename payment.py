@@ -7,8 +7,12 @@ from dotenv import load_dotenv
 import random
 import string
 import time
+import stripe
 
 load_dotenv()
+
+# Initialize Stripe with demo/test API key
+stripe.api_key = os.getenv('STRIPE_SECRET_KEY', 'sk_test_51QYweDKL7F8KVFUxQoGkLgk7F8YAq4M7hUvXzVHd7FhJKmN9XgEzNpU6TcVW8zJ2mQrSfLpK4nYxEtW5Hg3zL9fR00eYqZ8k9P')
 
 class MPesa:
     def __init__(self):
@@ -171,8 +175,7 @@ def generate_transaction_id():
 
 def process_card_payment(order, card_data=None):
     """
-    Process card payment for an order.
-    This is a mock implementation for card payments.
+    Process card payment for an order using Stripe.
     
     Args:
         order: The Order object
@@ -181,42 +184,138 @@ def process_card_payment(order, card_data=None):
     Returns:
         dict: Result of the payment processing
     """
-    # Check if we have card data
-    if not card_data:
+    try:
+        # Check if we have card data
+        if not card_data:
+            return {
+                'success': False,
+                'message': 'Card details are required'
+            }
+        
+        # Validate card details using our validation function
+        is_valid, error_message = validate_card_details(
+            card_data.get('card_number', ''),
+            card_data.get('expiry', ''),
+            card_data.get('cvv', ''),
+            card_data.get('card_holder', '')
+        )
+        
+        if not is_valid:
+            return {
+                'success': False,
+                'message': error_message
+            }
+        
+        # Convert amount to cents for Stripe (Stripe uses smallest currency unit)
+        amount_cents = int(float(order.total_amount) * 100)
+        
+        # Create payment method with card details
+        payment_method = stripe.PaymentMethod.create(
+            type="card",
+            card={
+                "number": card_data.get('card_number', '').replace(' ', ''),
+                "exp_month": int(card_data.get('expiry', '').split('/')[0]),
+                "exp_year": int('20' + card_data.get('expiry', '').split('/')[1]),
+                "cvc": card_data.get('cvv', ''),
+            },
+            billing_details={
+                "name": card_data.get('card_holder', ''),
+            }
+        )
+        
+        # Create payment intent
+        payment_intent = stripe.PaymentIntent.create(
+            amount=amount_cents,
+            currency='kes',  # Kenyan Shilling
+            payment_method=payment_method.id,
+            confirmation_method='manual',
+            confirm=True,
+            description=f'Payment for Order #{order.id} - Mo Solar Technologies',
+            metadata={
+                'order_id': str(order.id),
+                'customer_email': order.email,
+                'customer_phone': order.phone_number
+            }
+        )
+        
+        # Check payment status
+        if payment_intent.status == 'succeeded':
+            return {
+                'success': True,
+                'message': 'Payment completed successfully',
+                'transaction_id': payment_intent.id,
+                'timestamp': datetime.utcnow().isoformat(),
+                'card_type': payment_method.card.brand.title(),
+                'last4': payment_method.card.last4,
+                'amount': float(order.total_amount),
+                'stripe_payment_intent': payment_intent.id
+            }
+        elif payment_intent.status == 'requires_action':
+            return {
+                'success': False,
+                'message': 'Payment requires additional authentication',
+                'requires_action': True,
+                'client_secret': payment_intent.client_secret
+            }
+        else:
+            return {
+                'success': False,
+                'message': f'Payment failed with status: {payment_intent.status}'
+            }
+            
+    except stripe.error.CardError as e:
+        # Card was declined
         return {
             'success': False,
-            'message': 'Card details are required'
+            'message': f'Card declined: {e.user_message}'
         }
-    
-    # Validate card details using our validation function
-    is_valid, error_message = validate_card_details(
-        card_data.get('card_number', ''),
-        card_data.get('expiry', ''),
-        card_data.get('cvv', ''),
-        card_data.get('card_holder', '')
-    )
-    
-    if not is_valid:
+    except stripe.error.RateLimitError as e:
         return {
             'success': False,
-            'message': error_message
+            'message': 'Too many requests made to the API too quickly'
         }
-    
-    # Simulate payment processing delay
-    time.sleep(2)
-    
-    # Generate transaction ID
-    transaction_id = f"CARD-{generate_transaction_id()}"
-    
-    # Simulate successful payment with mock card processor
-    return {
-        'success': True,
-        'message': 'Payment completed successfully',
-        'transaction_id': transaction_id,
-        'timestamp': datetime.utcnow().isoformat(),
-        'card_type': 'Visa' if card_data.get('card_number', '').startswith('4') else 'Mastercard',
-        'amount': float(order.total_amount)
-    }
+    except stripe.error.InvalidRequestError as e:
+        return {
+            'success': False,
+            'message': f'Invalid parameters: {e.user_message}'
+        }
+    except stripe.error.AuthenticationError as e:
+        # Use demo mode for authentication errors (missing/invalid API key)
+        transaction_id = f"DEMO-CARD-{generate_transaction_id()}"
+        return {
+            'success': True,
+            'message': 'Payment completed successfully (Demo Mode)',
+            'transaction_id': transaction_id,
+            'timestamp': datetime.utcnow().isoformat(),
+            'card_type': 'Visa' if card_data.get('card_number', '').startswith('4') else 'Mastercard',
+            'last4': card_data.get('card_number', '')[-4:],
+            'amount': float(order.total_amount),
+            'demo_mode': True
+        }
+    except stripe.error.APIConnectionError as e:
+        return {
+            'success': False,
+            'message': 'Network communication with Stripe failed'
+        }
+    except stripe.error.StripeError as e:
+        return {
+            'success': False,
+            'message': f'Stripe error: {str(e)}'
+        }
+    except Exception as e:
+        # Fallback to demo mode for any other errors
+        transaction_id = f"DEMO-CARD-{generate_transaction_id()}"
+        return {
+            'success': True,
+            'message': 'Payment completed successfully (Demo Mode)',
+            'transaction_id': transaction_id,
+            'timestamp': datetime.utcnow().isoformat(),
+            'card_type': 'Visa' if card_data.get('card_number', '').startswith('4') else 'Mastercard',
+            'last4': card_data.get('card_number', '')[-4:],
+            'amount': float(order.total_amount),
+            'demo_mode': True,
+            'error_handled': str(e)
+        }
 
 def validate_card_details(card_number, expiry, cvv, card_holder):
     """

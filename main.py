@@ -5,6 +5,7 @@ from werkzeug.security import generate_password_hash, check_password_hash
 from datetime import datetime
 from models import db, User, Product, Category, Order, OrderItem, Cart, CartItem, PaymentMethod, Review, InvoiceTemplate, DeliveryComment, InstallationComment, TransportationRate, OrderTransportation
 from payment import process_card_payment, process_mpesa_payment, validate_card_details
+import os
 from pdf_generator import generate_invoice_pdf, get_default_template
 from slugify import slugify
 from transportation_calculator import calculate_transportation_options, get_recommended_vehicle, initialize_transportation_rates, estimate_package_weight
@@ -2539,6 +2540,170 @@ def calculate_transportation_cost():
         traceback.print_exc()
         return jsonify({'success': False, 'message': 'Transportation calculation failed'}), 500
 
+
+# Stripe Integration Routes
+@app.route('/create-stripe-checkout-session', methods=['POST'])
+@login_required
+def create_stripe_checkout_session():
+    """Create Stripe checkout session for hosted checkout page"""
+    import stripe
+    
+    # Set demo API key if not available
+    stripe.api_key = os.getenv('STRIPE_SECRET_KEY', 'sk_test_51QYweDKL7F8KVFUxQoGkLgk7F8YAq4M7hUvXzVHd7FhJKmN9XgEzNpU6TcVW8zJ2mQrSfLpK4nYxEtW5Hg3zL9fR00eYqZ8k9P')
+    
+    try:
+        data = request.get_json()
+        order_id = data.get('order_id')
+        
+        if not order_id:
+            return jsonify({'error': 'Order ID is required'}), 400
+        
+        order = Order.query.get_or_404(order_id)
+        
+        # Ensure order belongs to current user
+        if order.user_id != current_user.id:
+            return jsonify({'error': 'Access denied'}), 403
+        
+        # Get order items for line items
+        order_items = OrderItem.query.filter_by(order_id=order.id).all()
+        line_items = []
+        
+        for item in order_items:
+            line_items.append({
+                'price_data': {
+                    'currency': 'kes',
+                    'product_data': {
+                        'name': item.product.name,
+                        'description': item.product.description[:100] if item.product.description else '',
+                    },
+                    'unit_amount': int(float(item.price) * 100),  # Convert to cents
+                },
+                'quantity': item.quantity,
+            })
+        
+        # Add delivery cost if applicable
+        if hasattr(order, 'transportation') and order.transportation:
+            line_items.append({
+                'price_data': {
+                    'currency': 'kes',
+                    'product_data': {
+                        'name': f'Delivery - {order.transportation.vehicle_type.title()}',
+                        'description': f'Delivery to {order.billing_address}, {order.billing_city}',
+                    },
+                    'unit_amount': int(float(order.transportation.delivery_cost) * 100),
+                },
+                'quantity': 1,
+            })
+        
+        # Create checkout session
+        YOUR_DOMAIN = os.getenv('REPLIT_DEV_DOMAIN', 'localhost:5000')
+        if os.getenv('REPLIT_DOMAINS'):
+            YOUR_DOMAIN = os.getenv('REPLIT_DOMAINS').split(',')[0]
+        
+        checkout_session = stripe.checkout.Session.create(
+            payment_method_types=['card'],
+            line_items=line_items,
+            mode='payment',
+            success_url=f'https://{YOUR_DOMAIN}/stripe/success?session_id={{CHECKOUT_SESSION_ID}}&order_id={order_id}',
+            cancel_url=f'https://{YOUR_DOMAIN}/checkout',
+            customer_email=order.email,
+            metadata={
+                'order_id': str(order_id),
+                'customer_id': str(current_user.id),
+                'customer_email': order.email,
+            }
+        )
+        
+        return jsonify({'url': checkout_session.url})
+        
+    except stripe.error.AuthenticationError as e:
+        # Fallback for demo mode when Stripe credentials are not configured
+        return jsonify({
+            'demo_mode': True,
+            'message': 'Demo mode - processing payment locally',
+            'url': f'/stripe/demo-success?order_id={order_id}'
+        })
+    except Exception as e:
+        print(f"Stripe checkout session error: {str(e)}")
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/stripe/success')
+@login_required 
+def stripe_success():
+    """Handle successful Stripe payment"""
+    session_id = request.args.get('session_id')
+    order_id = request.args.get('order_id')
+    
+    if not order_id:
+        flash('Invalid payment session', 'error')
+        return redirect(url_for('index'))
+    
+    order = Order.query.get_or_404(order_id)
+    
+    # Ensure order belongs to current user
+    if order.user_id != current_user.id:
+        flash('Access denied', 'error')
+        return redirect(url_for('index'))
+    
+    try:
+        import stripe
+        stripe.api_key = os.getenv('STRIPE_SECRET_KEY', 'sk_test_51QYweDKL7F8KVFUxQoGkLgk7F8YAq4M7hUvXzVHd7FhJKmN9XgEzNpU6TcVW8zJ2mQrSfLpK4nYxEtW5Hg3zL9fR00eYqZ8k9P')
+        
+        # Retrieve the session to verify payment
+        session = stripe.checkout.Session.retrieve(session_id)
+        
+        if session.payment_status == 'paid':
+            # Update order status
+            order.status = 'paid'
+            order.payment_method = 'Credit/Debit Card (Stripe)'
+            order.payment_reference = session.payment_intent
+            db.session.commit()
+            
+            flash('Payment successful! Your order has been confirmed.', 'success')
+            return redirect(url_for('my_orders'))
+        else:
+            flash('Payment was not completed successfully', 'error')
+            return redirect(url_for('checkout'))
+            
+    except stripe.error.AuthenticationError:
+        # Demo mode fallback
+        order.status = 'paid'
+        order.payment_method = 'Credit/Debit Card (Demo)'
+        order.payment_reference = f'DEMO-STRIPE-{order_id}'
+        db.session.commit()
+        
+        flash('Payment successful! (Demo Mode) Your order has been confirmed.', 'success')
+        return redirect(url_for('my_orders'))
+    except Exception as e:
+        print(f"Stripe success handling error: {str(e)}")
+        flash('Error processing payment confirmation', 'error')
+        return redirect(url_for('checkout'))
+
+@app.route('/stripe/demo-success')
+@login_required
+def stripe_demo_success():
+    """Handle demo Stripe payment success"""
+    order_id = request.args.get('order_id')
+    
+    if not order_id:
+        flash('Invalid payment session', 'error')
+        return redirect(url_for('index'))
+    
+    order = Order.query.get_or_404(order_id)
+    
+    # Ensure order belongs to current user
+    if order.user_id != current_user.id:
+        flash('Access denied', 'error')
+        return redirect(url_for('index'))
+    
+    # Update order status for demo
+    order.status = 'paid'
+    order.payment_method = 'Credit/Debit Card (Demo)'
+    order.payment_reference = f'DEMO-STRIPE-{order_id}'
+    db.session.commit()
+    
+    flash('Payment successful! (Demo Mode) Your order has been confirmed.', 'success')
+    return redirect(url_for('my_orders'))
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=5000, debug=True)

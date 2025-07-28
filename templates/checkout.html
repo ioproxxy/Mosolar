@@ -244,16 +244,33 @@
                         </div>
                     </div>
                     
-                    <!-- Pay Now Button -->
-                    <div class="mt-6">
+                    <!-- Payment Options -->
+                    <div class="mt-6 space-y-3">
+                        <!-- M-Pesa Payment Button -->
                         <button id="payNowBtn" onclick="initiatePayment()" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-4 px-4 rounded-lg transition-colors duration-200 flex items-center justify-center shadow-lg disabled:opacity-50 disabled:cursor-not-allowed">
-                            <i class="fas fa-credit-card mr-3"></i>
-                            <span id="payNowText">Pay Now - KSh {{ "%.2f"|format(total|float) }}</span>
+                            <img src="/static/images/mpesa.svg" alt="M-Pesa" class="h-6 w-6 mr-3">
+                            <span id="payNowText">Pay with M-Pesa - KSh {{ "%.2f"|format(total|float) }}</span>
                             <div id="payNowSpinner" class="hidden ml-3">
                                 <div class="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
                             </div>
                         </button>
-                        <p class="text-sm text-gray-600 text-center mt-2">Complete your order details above, then click Pay Now</p>
+                        
+                        <!-- Stripe Credit Card Button -->
+                        <button id="stripePayBtn" onclick="initiateStripePayment()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 px-4 rounded-lg transition-colors duration-200 flex items-center justify-center shadow-lg disabled:opacity-50 disabled:cursor-not-allowed">
+                            <i class="fab fa-cc-stripe mr-3 text-xl"></i>
+                            <span id="stripePayText">Pay with Credit/Debit Card - KSh {{ "%.2f"|format(total|float) }}</span>
+                            <div id="stripePaySpinner" class="hidden ml-3">
+                                <div class="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
+                            </div>
+                        </button>
+                        
+                        <div class="flex items-center justify-center space-x-4 mt-2">
+                            <i class="fab fa-cc-visa text-blue-600 text-2xl"></i>
+                            <i class="fab fa-cc-mastercard text-red-500 text-2xl"></i>
+                            <i class="fab fa-cc-amex text-blue-400 text-2xl"></i>
+                        </div>
+                        
+                        <p class="text-sm text-gray-600 text-center mt-2">Complete your order details above, then choose your payment method</p>
                     </div>
                 </div>
             </div>
@@ -397,6 +414,7 @@ function updateTotalDisplay() {
     const deliveryCostDisplay = document.getElementById('delivery-cost-display');
     const totalAmountDisplay = document.getElementById('total-amount-display');
     const payNowText = document.getElementById('payNowText');
+    const stripePayText = document.getElementById('stripePayText');
     
     if (currentDeliveryCost > 0) {
         deliveryCostDisplay.textContent = `KSh ${currentDeliveryCost.toFixed(2)}`;
@@ -409,7 +427,20 @@ function updateTotalDisplay() {
     
     const totalAmount = currentSubtotal + currentDeliveryCost;
     totalAmountDisplay.textContent = `KSh ${totalAmount.toFixed(2)}`;
-    payNowText.textContent = `Pay Now - KSh ${totalAmount.toFixed(2)}`;
+    payNowText.textContent = `Pay with M-Pesa - KSh ${totalAmount.toFixed(2)}`;
+    stripePayText.textContent = `Pay with Credit/Debit Card - KSh ${totalAmount.toFixed(2)}`;
+    
+    // Enable/disable payment buttons based on delivery selection
+    const payNowBtn = document.getElementById('payNowBtn');
+    const stripePayBtn = document.getElementById('stripePayBtn');
+    
+    if (selectedDeliveryOption && currentDeliveryCost >= 0) {
+        payNowBtn.disabled = false;
+        stripePayBtn.disabled = false;
+    } else {
+        payNowBtn.disabled = true;
+        stripePayBtn.disabled = true;
+    }
 }
 
 function showDeliveryError(message) {
@@ -530,8 +561,105 @@ function resetPayButton() {
     
     payNowBtn.disabled = false;
     const totalAmount = currentSubtotal + currentDeliveryCost;
-    payNowText.textContent = `Pay Now - KSh ${totalAmount.toFixed(2)}`;
+    payNowText.textContent = `Pay with M-Pesa - KSh ${totalAmount.toFixed(2)}`;
     payNowSpinner.classList.add('hidden');
+}
+
+// New function for Stripe payment
+function initiateStripePayment() {
+    // Validate form first
+    const form = document.getElementById('checkout-form');
+    if (!form.checkValidity()) {
+        form.reportValidity();
+        return;
+    }
+    
+    // Check if delivery method is selected
+    if (!selectedDeliveryOption) {
+        alert('Please calculate and select a delivery method before proceeding');
+        document.getElementById('calculate-delivery-btn').scrollIntoView({ 
+            behavior: 'smooth', 
+            block: 'center' 
+        });
+        return;
+    }
+    
+    // Show loading state
+    const stripePayBtn = document.getElementById('stripePayBtn');
+    const stripePayText = document.getElementById('stripePayText');
+    const stripePaySpinner = document.getElementById('stripePaySpinner');
+    
+    stripePayBtn.disabled = true;
+    stripePayText.textContent = 'Creating order...';
+    stripePaySpinner.classList.remove('hidden');
+    
+    // Create order first, then redirect to Stripe checkout
+    const formData = new FormData(form);
+    
+    fetch('/checkout', {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => {
+        if (response.redirected) {
+            // Order created successfully, extract order ID from redirect URL
+            const url = new URL(response.url);
+            const pathParts = url.pathname.split('/');
+            // URL format: /payment/orderId/...
+            const paymentIndex = pathParts.indexOf('payment');
+            if (paymentIndex >= 0 && pathParts[paymentIndex + 1]) {
+                const orderId = pathParts[paymentIndex + 1];
+                return createStripeCheckoutSession(orderId);
+            }
+        }
+        throw new Error('Failed to create order');
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Error creating order. Please try again.');
+        resetStripePayButton();
+    });
+}
+
+function createStripeCheckoutSession(orderId) {
+    return fetch('/create-stripe-checkout-session', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+            order_id: orderId
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.url) {
+            // Redirect to Stripe checkout or demo success page
+            window.location.href = data.url;
+        } else if (data.demo_mode) {
+            // Handle demo mode
+            alert('Demo mode: ' + data.message);
+            window.location.href = data.url;
+        } else {
+            throw new Error(data.error || 'Failed to create Stripe checkout session');
+        }
+    })
+    .catch(error => {
+        console.error('Stripe checkout error:', error);
+        alert('Error processing payment. Please try again.');
+        resetStripePayButton();
+    });
+}
+
+function resetStripePayButton() {
+    const stripePayBtn = document.getElementById('stripePayBtn');
+    const stripePayText = document.getElementById('stripePayText');
+    const stripePaySpinner = document.getElementById('stripePaySpinner');
+    
+    stripePayBtn.disabled = false;
+    const totalAmount = currentSubtotal + currentDeliveryCost;
+    stripePayText.textContent = `Pay with Credit/Debit Card - KSh ${totalAmount.toFixed(2)}`;
+    stripePaySpinner.classList.add('hidden');
 }
 
 // Event listeners
