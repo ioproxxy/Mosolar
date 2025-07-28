@@ -119,9 +119,13 @@ def calculate_transportation_options(customer_address, cart_items):
     options = []
     
     for rate in transportation_rates:
-        cost = rate.calculate_cost(distance_km, package_weight)
+        # Check if vehicle can handle the weight
+        can_deliver = package_weight <= rate.max_weight
         
-        if cost is not None:  # Vehicle can handle the weight
+        if can_deliver:
+            # Calculate cost using the model's method
+            cost = rate.calculate_cost(distance_km, package_weight)
+            
             options.append({
                 'vehicle_type': rate.vehicle_type,
                 'vehicle_name': rate.vehicle_type.title(),
@@ -132,7 +136,7 @@ def calculate_transportation_options(customer_address, cart_items):
                 'package_weight': package_weight,
                 'base_rate': float(rate.base_rate),
                 'rate_per_km': float(rate.rate_per_km),
-                'total_cost': round(cost, 2),
+                'total_cost': round(cost, 2) if cost else 0,
                 'geocoding_success': geocoding_success,
                 'can_deliver': True
             })
@@ -151,7 +155,7 @@ def calculate_transportation_options(customer_address, cart_items):
                 'total_cost': 0,
                 'geocoding_success': geocoding_success,
                 'can_deliver': False,
-                'reason': f'Package too heavy (max: {rate.max_weight}kg)'
+                'reason': f'Package too heavy ({package_weight}kg > {rate.max_weight}kg max)'
             })
     
     # Sort by cost (available options first, then by price)

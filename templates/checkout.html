@@ -417,18 +417,22 @@ function updateTotalDisplay() {
     const stripePayText = document.getElementById('stripePayText');
     
     if (currentDeliveryCost > 0) {
-        deliveryCostDisplay.textContent = `KSh ${currentDeliveryCost.toFixed(2)}`;
-        deliveryCostDisplay.classList.remove('text-green-600');
-        deliveryCostDisplay.classList.add('font-medium');
+        if (deliveryCostDisplay) {
+            deliveryCostDisplay.textContent = `KSh ${currentDeliveryCost.toFixed(2)}`;
+            deliveryCostDisplay.classList.remove('text-green-600');
+            deliveryCostDisplay.classList.add('font-medium');
+        }
     } else {
-        deliveryCostDisplay.textContent = 'Select delivery method';
-        deliveryCostDisplay.classList.add('text-gray-500');
+        if (deliveryCostDisplay) {
+            deliveryCostDisplay.textContent = 'Select delivery method';
+            deliveryCostDisplay.classList.add('text-gray-500');
+        }
     }
     
     const totalAmount = currentSubtotal + currentDeliveryCost;
-    totalAmountDisplay.textContent = `KSh ${totalAmount.toFixed(2)}`;
-    payNowText.textContent = `Pay with M-Pesa - KSh ${totalAmount.toFixed(2)}`;
-    stripePayText.textContent = `Pay with Credit/Debit Card - KSh ${totalAmount.toFixed(2)}`;
+    if (totalAmountDisplay) totalAmountDisplay.textContent = `KSh ${totalAmount.toFixed(2)}`;
+    if (payNowText) payNowText.textContent = `Pay with M-Pesa - KSh ${totalAmount.toFixed(2)}`;
+    if (stripePayText) stripePayText.textContent = `Pay with Credit/Debit Card - KSh ${totalAmount.toFixed(2)}`;
     
     // Enable/disable payment buttons based on delivery selection
     const payNowBtn = document.getElementById('payNowBtn');
@@ -447,8 +451,8 @@ function showDeliveryError(message) {
     const errorContainer = document.getElementById('delivery-options-error');
     const errorMessage = document.getElementById('delivery-error-message');
     
-    errorMessage.textContent = message;
-    errorContainer.classList.remove('hidden');
+    if (errorMessage) errorMessage.textContent = message;
+    if (errorContainer) errorContainer.classList.remove('hidden');
 }
 
 function initiatePayment() {
