@@ -705,6 +705,13 @@ function initiateFlutterwavePayment() {
                 }
             }
             
+            // Check if order was created but redirect failed
+            if (location && location.includes('/checkout')) {
+                // This might be a successful order creation that didn't redirect properly
+                console.log('Order might have been created but redirect failed');
+                throw new Error('Order created but payment redirect failed. Please check your orders page.');
+            }
+            
             // If no proper redirect URL found, try to extract from response
             throw new Error('Order creation redirect did not include payment URL');
         } else if (response.ok) {
@@ -717,7 +724,22 @@ function initiateFlutterwavePayment() {
                     throw new Error('Your cart is empty. Please add items to your cart before checkout. You will be redirected to the product catalog.');
                 }
                 
-                throw new Error('Order creation did not redirect to payment page');
+                // If we reach here, the order might have been created successfully
+                // Try to get the latest order for this user and proceed with payment
+                console.log('Order may have been created, attempting to get latest order ID...');
+                return fetch('/api/latest-order', {
+                    method: 'GET',
+                    credentials: 'same-origin'
+                })
+                .then(orderResponse => orderResponse.json())
+                .then(orderData => {
+                    if (orderData.success && orderData.order_id) {
+                        console.log('Found latest order ID:', orderData.order_id);
+                        createFlutterwaveCheckoutSession(orderData.order_id);
+                    } else {
+                        throw new Error('Could not retrieve order information after creation');
+                    }
+                });
             });
         } else {
             throw new Error(`Server error: ${response.status} ${response.statusText}`);

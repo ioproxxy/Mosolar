@@ -733,7 +733,7 @@ def checkout():
                 print(f"DEBUG: Payment method code: {payment_method.code}")
                 
                 # Redirect to payment page
-                if payment_method.code == 'card':
+                if payment_method.code == 'card' or payment_method.code == 'flutterwave':
                     print(f"DEBUG: Redirecting to card payment for order {order.id}")
                     return redirect(url_for('payment', order_id=order.id, payment_type='card'))
                 elif payment_method.code == 'mpesa':
@@ -2551,14 +2551,21 @@ def calculate_transportation_cost():
 
 
 # Flutterwave Integration Routes
-@app.route('/test-post', methods=['POST'])
+@app.route('/api/latest-order', methods=['GET'])
 @login_required
-def test_post():
-    """Test endpoint to verify POST requests work"""
-    print(f"DEBUG: Test POST endpoint called successfully")
-    print(f"DEBUG: Form data received: {dict(request.form)}")
-    print(f"DEBUG: Headers: {dict(request.headers)}")
-    return jsonify({"success": True, "message": "POST request working"})
+def get_latest_order():
+    """Get the latest order for the current user"""
+    try:
+        latest_order = Order.query.filter_by(user_id=current_user.id).order_by(Order.created_at.desc()).first()
+        if latest_order:
+            print(f"DEBUG: Latest order found: {latest_order.id}")
+            return jsonify({"success": True, "order_id": latest_order.id})
+        else:
+            print(f"DEBUG: No orders found for user {current_user.id}")
+            return jsonify({"success": False, "message": "No orders found"})
+    except Exception as e:
+        print(f"DEBUG: Error getting latest order: {str(e)}")
+        return jsonify({"success": False, "message": "Error retrieving order"})
 
 @app.route('/create-flutterwave-checkout-session', methods=['POST'])
 @login_required
