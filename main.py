@@ -571,6 +571,8 @@ def checkout():
     print(f"DEBUG: Form data: {request.form}")
     print(f"DEBUG: Current user authenticated: {current_user.is_authenticated}")
     print(f"DEBUG: Current user: {current_user}")
+    print(f"DEBUG: Request headers: {dict(request.headers)}")
+    print(f"DEBUG: Request content type: {request.content_type}")
     
     if not current_user.is_authenticated:
         print("DEBUG: User not authenticated, redirecting to login")

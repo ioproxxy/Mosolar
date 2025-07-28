@@ -676,22 +676,36 @@ function initiateFlutterwavePayment() {
         credentials: 'same-origin'
     })
     .then(response => {
+        console.log('Checkout response status:', response.status);
+        console.log('Checkout response redirected:', response.redirected);
+        console.log('Checkout response URL:', response.url);
+        
         if (response.redirected) {
             // Order created successfully, extract order ID from redirect URL
             const url = new URL(response.url);
             const pathParts = url.pathname.split('/');
+            console.log('Redirect URL path parts:', pathParts);
+            
             // URL format: /payment/orderId/...
             const paymentIndex = pathParts.indexOf('payment');
             if (paymentIndex >= 0 && pathParts[paymentIndex + 1]) {
                 const orderId = pathParts[paymentIndex + 1];
+                console.log('Extracted order ID:', orderId);
                 return createFlutterwaveCheckoutSession(orderId);
             }
         }
-        throw new Error('Failed to create order');
+        
+        // If not redirected, check if it's an error
+        return response.text().then(text => {
+            console.log('Response text:', text);
+            throw new Error('Failed to create order - no redirect received');
+        });
     })
     .catch(error => {
-        console.error('Error:', error);
-        alert('Error creating order. Please try again.');
+        console.error('Detailed error:', error);
+        console.error('Error message:', error.message);
+        console.error('Error stack:', error.stack);
+        alert('Error creating order: ' + error.message + '. Please check console for details.');
         resetFlutterwavePayButton();
     });
 }
