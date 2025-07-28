@@ -2582,15 +2582,16 @@ def create_stripe_checkout_session():
             })
         
         # Add delivery cost if applicable
-        if hasattr(order, 'transportation') and order.transportation:
+        order_transportation = OrderTransportation.query.filter_by(order_id=order.id).first()
+        if order_transportation:
             line_items.append({
                 'price_data': {
                     'currency': 'kes',
                     'product_data': {
-                        'name': f'Delivery - {order.transportation.vehicle_type.title()}',
-                        'description': f'Delivery to {order.billing_address}, {order.billing_city}',
+                        'name': f'Delivery - {order_transportation.vehicle_type.title()}',
+                        'description': f'Delivery to {order.shipping_address}, {order.shipping_city}',
                     },
-                    'unit_amount': int(float(order.transportation.delivery_cost) * 100),
+                    'unit_amount': int(float(order_transportation.transportation_cost) * 100),
                 },
                 'quantity': 1,
             })
