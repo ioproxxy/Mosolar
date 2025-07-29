@@ -454,10 +454,11 @@ def update_cart():
             # Get cart total
             cart = Cart.query.filter_by(user_id=current_user.id).first()
             total = 0
-            for item in cart.items:
-                product = Product.query.get(item.product_id)
-                if product:
-                    total += float(product.price) * item.quantity
+            if cart:
+                for item in cart.items:
+                    product = Product.query.get(item.product_id)
+                    if product:
+                        total += float(product.price) * item.quantity
             
             return jsonify({
                 'success': True,
@@ -725,7 +726,8 @@ def checkout():
                     db.session.add(order_transportation)
                 
                 # Empty cart
-                CartItem.query.filter_by(cart_id=cart.id).delete()
+                if cart:
+                    CartItem.query.filter_by(cart_id=cart.id).delete()
                 
                 db.session.commit()
                 
@@ -1479,7 +1481,7 @@ def add_product():
         product.updated_at = datetime.utcnow()
         
         # Only update stock if it's different
-        if int(stock) != product.stock:
+        if stock is not None and int(stock) != product.stock:
             product.stock = stock
             
         db.session.commit()

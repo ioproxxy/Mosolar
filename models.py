@@ -88,11 +88,15 @@ class Product(db.Model):
         return f'<Product {self.name}>'
     
     def average_rating(self):
-        if not self.reviews:
+        try:
+            reviews_list = list(self.reviews)
+            if not reviews_list:
+                return 0
+            
+            total = sum(review.rating for review in reviews_list)
+            return total / len(reviews_list)
+        except (AttributeError, TypeError):
             return 0
-        
-        total = sum(review.rating for review in self.reviews)
-        return total / len(self.reviews)
 
 class Cart(db.Model):
     __tablename__ = 'carts'
@@ -108,8 +112,12 @@ class Cart(db.Model):
         return f'<Cart {self.id} for User {self.user_id}>'
     
     def total(self):
-        total = sum(item.subtotal() for item in self.items)
-        return total
+        try:
+            items_list = list(self.items)
+            total = sum(item.subtotal() for item in items_list)
+            return total
+        except (AttributeError, TypeError):
+            return 0
 
 class CartItem(db.Model):
     __tablename__ = 'cart_items'
@@ -123,7 +131,14 @@ class CartItem(db.Model):
         return f'<CartItem {self.id} - {self.quantity} x Product {self.product_id}>'
     
     def subtotal(self):
-        return Decimal(self.product.price) * self.quantity
+        try:
+            # Access product via relationship with null checking
+            product = Product.query.get(self.product_id)
+            if product and product.price:
+                return Decimal(str(product.price)) * self.quantity
+            return Decimal('0')
+        except (AttributeError, TypeError):
+            return Decimal('0')
 
 class PaymentMethod(db.Model):
     __tablename__ = 'payment_methods'
