@@ -48,5 +48,9 @@ args = "python main.py"
 localPort = 5000
 externalPort = 80
 
+[[ports]]
+localPort = 43927
+externalPort = 3000
+
 [agent]
 integrations = ["flask_stripe==1.0.0"]
